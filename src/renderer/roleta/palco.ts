@@ -1,7 +1,7 @@
 ﻿import * as T from 'three'
-import { escolherPokemon } from '../../compartilhado/pokemon'
 import type { CenaDaRoleta } from '../../compartilhado/roleta'
-import { criarMiniatura, lerAtlas } from './miniatura'
+import { criarDestaque, escolherRetrato, lerAtlas } from './colecao'
+import { criarMiniatura } from './miniatura'
 import { acharAngulo, acharPosicao, calcularAvanco } from './movimento'
 import { criarBase, criarBola, volta } from './objetos'
 import { criarParticulas } from './particulas'
@@ -38,6 +38,7 @@ export function montarPalco(
   cena.add(base, bola, roda, particulas)
 
   let atlas: T.Texture | null = null
+  const destaque = criarDestaque(motor)
   const grade = new T.PlaneGeometry(1, 1, 88, 88)
   const bonecos: ReturnType<typeof criarMiniatura>[] = []
   let fechado = false
@@ -84,6 +85,8 @@ export function montarPalco(
     const avanco = giro ? calcularAvanco(giro, agora) : 0
     const naRoda = giro?.roleta === 'roda'
     const faixa = giro?.roleta === 'faixa'
+    const foco = fase.tipo === 'aberto' ? dados.chegaram.at(-1)?.id : fase.sorteado.id
+    destaque.preparar(foco ? escolherRetrato(dados.id, foco) : 0)
     roda.visible = naRoda
     base.visible = !faixa
     bola.visible = !faixa
@@ -101,7 +104,9 @@ export function montarPalco(
     ) {
       const b = bonecos[indice]
       if (!b || lado < 1) return
-      b.mostrar(escolherPokemon(dados.id, id), luz)
+      const numero = escolherRetrato(dados.id, id)
+      const folha = !giro || avanco === 1 ? destaque.obter(numero) : undefined
+      b.mostrar(numero, luz, agora, folha)
       b.malha.visible = true
       b.malha.position.set(x, y, 110)
       b.malha.scale.setScalar(lado)
@@ -148,7 +153,7 @@ export function montarPalco(
         animar(tempo, fase.tipo)
         aproximacao = resgate ? 0.12 * salto((tempo - 0.84) / 0.86) : 0.11 * salto(tempo / 1.35)
       }
-      const id = chamada ? dados.chegaram.at(-1)?.id : fase.sorteado.id
+      const id = foco
       const centro = -390
       base.position.set(centro, -185, 0)
       base.scale.setScalar(1)
@@ -243,6 +248,7 @@ export function montarPalco(
       window.removeEventListener('resize', ajustar)
       face.map?.dispose()
       particulas.dispose()
+      destaque.fechar()
       atlas?.image.close()
       atlas?.dispose()
       cena.traverse((peca) => {

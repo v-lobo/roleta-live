@@ -22,6 +22,20 @@ npm run typecheck
 
 `npm run test:app` usa a mesma porta do programa. Feche o PokeRoleta antes de rodar.
 
+## Sprites WebP da roleta
+
+Para usar uma pasta local de sprites frontais de Champions, com o programa fechado, rode
+
+```powershell
+npm run importar:champions -- "C:\caminho\generation-ix\champions"
+npm run dev
+```
+
+Sem argumento, o importador lê `assets/champions`. Ele aceita nomes como `25.webp` e
+`666-fancy.webp` e ignora subpastas. Só os arquivos convertidos em
+`src/renderer/roleta/champions` são necessários para o build offline.
+Sem essa coleção, a roleta usa as miniaturas originais. Rankings e mural mantêm os PNGs.
+
 ## Onde fica cada coisa
 
 | Pasta | O que tem |

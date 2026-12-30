@@ -16,3 +16,11 @@ it('espalha IDs seguidos por todos os Pokémon', () => {
   expect(Math.max(...muitos)).toBe(TOTAL_DE_POKEMON)
   expect(new Set(deCem('a')).size).toBeGreaterThan(80)
 })
+
+it('aceita uma coleção própria da roleta e mantém a escolha padrão dos rankings', () => {
+  const antes = deCem('a')
+  const numeros = antes.map((_, i) => escolherPokemon('a', String(1000 + i), 3))
+  expect(new Set(numeros)).toEqual(new Set([1, 2, 3]))
+  expect(escolherPokemon('a', '1000', 3)).toBe(numeros[0])
+  expect(deCem('a')).toEqual(antes)
+})

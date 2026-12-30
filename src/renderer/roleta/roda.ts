@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { escolherPokemon } from '../../compartilhado/pokemon'
+import { champions, colunas, escolherRetrato } from './colecao'
 import { somarCasas, type FaseDeGiro } from './movimento'
 import { aro, disco, montar, volta } from './objetos'
 
@@ -17,7 +17,8 @@ export function pintarRoda(giro: FaseDeGiro, sorteio: string, atlas: T.Texture |
   c.fillStyle = '#233957'
   c.fillRect(-raio, -raio, raio * 2, raio * 2)
   const retrato = document.createElement('canvas')
-  retrato.width = retrato.height = 128
+  const tamanho = atlas ? atlas.image.width / colunas : 128
+  retrato.width = retrato.height = tamanho
   const r = retrato.getContext('2d', { willReadFrequently: true })!
   let inicio = 0
   giro.casas.forEach(({ peso, nome, id }, i) => {
@@ -41,22 +42,25 @@ export function pintarRoda(giro: FaseDeGiro, sorteio: string, atlas: T.Texture |
     const lado = Math.min(grande ? 169 : 115, arco * 254)
     const cabe = lado >= 58
     if (cabe && atlas) {
-      const indice = escolherPokemon(sorteio, id) - 1
-      r.clearRect(0, 0, 128, 128)
+      const indice = escolherRetrato(sorteio, id) - 1
+      r.clearRect(0, 0, tamanho, tamanho)
       r.drawImage(
         atlas.image as ImageBitmap,
-        (indice % 20) * 128,
-        Math.floor(indice / 20) * 128,
-        128,
-        128,
+        (indice % colunas) * tamanho,
+        Math.floor(indice / colunas) * tamanho,
+        tamanho,
+        tamanho,
         0,
         0,
-        128,
-        128
+        tamanho,
+        tamanho
       )
-      const dados = r.getImageData(0, 0, 128, 128)
-      for (let j = 3; j < dados.data.length; j += 4) if (dados.data[j]) dados.data[j] = 255
-      r.putImageData(dados, 0, 0)
+      // Só o atlas original codifica altura no lugar da transparência.
+      if (!champions) {
+        const dados = r.getImageData(0, 0, tamanho, tamanho)
+        for (let j = 3; j < dados.data.length; j += 4) if (dados.data[j]) dados.data[j] = 255
+        r.putImageData(dados, 0, 0)
+      }
       if (giro.casas.length === 1) {
         for (let j = 0; j < 6; j++) {
           c.drawImage(retrato, 171, -lado / 2, lado, lado)

@@ -27,6 +27,7 @@ beforeEach(async () => {
   await mkdir(join(raiz, 'telas/assets'), { recursive: true })
   await writeFile(join(raiz, 'telas/roleta.html'), '<p>roleta</p>')
   await writeFile(join(raiz, 'telas/assets/a.js'), '1')
+  await writeFile(join(raiz, 'telas/assets/atlas.webp'), 'webp')
   await mkdir(join(raiz, 'telas/pokemon/icone'), { recursive: true })
   await writeFile(join(raiz, 'telas/pokemon/icone/25.png'), '')
   await writeFile(join(raiz, 'segredo.js'), 'segredo')
@@ -56,6 +57,9 @@ const pedir = (caminho: string, host = `127.0.0.1:${porta}`) =>
 it('entrega a página e os arquivos dela', async () => {
   expect(await pedir('/roleta')).toBe(200)
   expect(await pedir('/assets/a.js')).toBe(200)
+  const atlas = await fetch(`http://127.0.0.1:${porta}/assets/atlas.webp`)
+  expect(atlas.headers.get('content-type')).toBe('image/webp')
+  expect(await atlas.text()).toBe('webp')
   expect(await pedir('/assets/nada.js')).toBe(404)
   expect(await pedir('/pokemon/icone/25.png')).toBe(200)
 })
