@@ -265,18 +265,31 @@ legend,
   overflow-y: auto;
 }
 
+.regras {
+  display: grid;
+  gap: 24px;
+}
+
+.regras h2 {
+  margin-bottom: 4px;
+}
+
 .regra {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  min-height: 52px;
+  min-height: 44px;
   border-bottom: 1px solid var(--relevo);
 }
 
-.regra select {
+.regra :is(select, input[type='number']) {
   width: auto;
-  padding: 6px 8px;
+  padding: 4px 8px;
+}
+
+.regra input[type='number'] {
+  width: 76px;
 }
 
 .marcar {
