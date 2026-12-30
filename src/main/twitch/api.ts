@@ -2,6 +2,7 @@ import type { Conta } from '../../compartilhado/painel'
 import type { ContaTwitch } from './conta'
 
 const PRAZO_MS = 15_000
+const PAGINAS_DO_CHAT = 5
 
 /** A Twitch entendeu o pedido e disse não. */
 export class PedidoRecusado extends Error {
@@ -53,6 +54,27 @@ export class ApiDaTwitch {
     const corpo = await this.#pedirComo(conta, 'GET', `channels/followers?${consulta}`)
     const [follow] = corpo['data'] as { followed_at: string }[]
     return follow ? Date.parse(follow.followed_at) : null
+  }
+
+  /** Quem está com o chat aberto agora. A Twitch atualiza essa lista com algum atraso. */
+  async listarChat(conta: ContaTwitch, idDoCanal: string): Promise<Conta[]> {
+    const contas: Conta[] = []
+    let cursor = ''
+    for (let pagina = 0; pagina < PAGINAS_DO_CHAT; pagina++) {
+      const consulta = new URLSearchParams({
+        broadcaster_id: idDoCanal,
+        moderator_id: idDoCanal,
+        first: '1000',
+        ...(cursor && { after: cursor })
+      })
+      const corpo = await this.#pedirComo(conta, 'GET', `chat/chatters?${consulta}`)
+      for (const c of corpo['data'] as { user_id: string; user_login: string; user_name: string }[]) {
+        contas.push({ id: c.user_id, nome: c.user_name || c.user_login })
+      }
+      cursor = (corpo['pagination'] as { cursor?: string } | undefined)?.cursor ?? ''
+      if (!cursor) break
+    }
+    return contas
   }
 
   async #pedirComo(conta: ContaTwitch, metodo: string, caminho: string, corpo?: unknown) {

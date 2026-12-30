@@ -15,9 +15,16 @@ const SEGUIDORES = [
 const SUBS = ['Ana', 'DudaPlays', 'Gabs', 'JoaoDoPokemon']
 
 const twitch = new TwitchFalsa()
-SEGUIDORES.forEach((nome) => twitch.seguidores.set(nome, new Date('2026-01-10')))
+for (const nome of SEGUIDORES) {
+  twitch.seguidores.set(nome, new Date('2026-01-10'))
+  twitch.contas.set(nome.toLowerCase(), { id: nome, nome })
+}
 twitch.contas.set('nightbot', { id: 'Nightbot', nome: 'Nightbot' })
 twitch.seguidores.set('Nightbot', new Date('2026-01-10'))
+twitch.contas.set('novato', { id: 'Novato', nome: 'Novato' })
+// Está no chat sem seguir o canal: só pode vencer em uma disputa externa.
+twitch.contas.set('zeca', { id: 'Zeca', nome: 'Zeca' })
+twitch.noChat = [CANAL, ...['Nightbot', 'Zeca', ...SEGUIDORES].map((nome) => ({ id: nome, nome }))]
 await twitch.iniciar()
 await mkdir(CAPTURAS, { recursive: true })
 const dados = await mkdtemp(join(tmpdir(), 'pokeroleta-app-'))
@@ -43,6 +50,24 @@ try {
   const fotografar = (pagina: Page, nome: string) =>
     pagina.screenshot({ path: join(CAPTURAS, `${nome}.png`) })
   const clicar = (nome: string) => painel.getByRole('button', { name: nome, exact: true }).click()
+  const preencher = (nome: string, valor: string) =>
+    painel.getByRole('textbox', { name: nome, exact: true }).fill(valor)
+  const abrirAba = (nome: string) =>
+    painel.getByRole('navigation').getByRole('button', { name: nome }).click()
+  /** Vitórias, KK, DD, especiais e pendente de um vencedor. A tela muda logo depois do clique. */
+  const conferirLinha = async (nome: string, esperado: string[]) => {
+    const linha = painel
+      .locator('tbody tr')
+      .filter({ has: painel.getByRole('rowheader', { name: nome, exact: true }) })
+    const ler = async () =>
+      (await linha.locator('th, td').allInnerTexts())
+        .slice(1, 6)
+        .map((texto) => texto.replace(/\s+/g, ' '))
+    for (let vez = 0; vez < 20 && (await ler()).join() !== esperado.join(); vez++) {
+      await painel.waitForTimeout(50)
+    }
+    assert.deepEqual(await ler(), esperado)
+  }
   const nomeEmDestaque = () => painel.locator('.momento strong').textContent()
   vigiar(painel, 'painel')
 
@@ -77,7 +102,12 @@ try {
   twitch.autorizado = true
   await painel.getByText('Lendo o chat').waitFor()
 
-  // Bloqueados e regras
+  // Sem um bloco não há sorteio de verdade
+  await fotografar(painel, '03-iniciar-bloco')
+  await clicar('Iniciar bloco')
+  await painel.getByText('0 vitórias').waitFor()
+
+  // Bloqueados, regras e atalhos
   await painel.getByLabel('Nick para bloquear').fill('ninguem')
   await clicar('Bloquear')
   await painel.getByText('Não existe uma conta "ninguem" na Twitch.').waitFor()
@@ -86,8 +116,18 @@ try {
   await painel.getByRole('button', { name: 'Desbloquear Nightbot' }).waitFor()
   assert.equal(await painel.getByRole('alert').count(), 0, 'o erro some quando dá certo')
   await painel.getByLabel('Prazo para resgatar').selectOption('15')
-  await painel.getByLabel('Quantia em KK').fill('1,5')
-  await fotografar(painel, '03-novo-sorteio')
+  await clicar('10 DD')
+  await painel.getByRole('button', { name: 'Abrir sorteio de 10 DD' }).waitFor()
+  await painel.getByRole('radio', { name: 'KK' }).check()
+  await preencher('Quantia em KK', '1,5')
+  await clicar('Editar atalhos')
+  await clicar('Adicionar 1,5 KK')
+  await painel.getByRole('button', { name: 'Remover atalho 1,5 KK' }).waitFor()
+  await clicar('Remover atalho 1 KK')
+  await painel.getByRole('button', { name: 'Remover atalho 1 KK' }).waitFor({ state: 'detached' })
+  await clicar('Pronto')
+  await painel.getByRole('button', { name: '1,5 KK', exact: true }).waitFor()
+  await fotografar(painel, '04-novo-sorteio')
 
   // Entradas
   await clicar('Abrir sorteio de 1,5 KK')
@@ -104,8 +144,8 @@ try {
   await painel.getByText('12,5%').first().waitFor()
   assert.equal(await painel.getByText('12,5%').count(), 4, 'cada sub tem 2 de 16')
   assert.equal(await painel.getByText('6,3%').count(), 8, 'cada um dos outros tem 1 de 16')
-  await fotografar(painel, '04-participantes')
-  await fotografar(roleta, '05-roleta-aberta')
+  await fotografar(painel, '05-participantes')
+  await fotografar(roleta, '06-roleta-aberta')
   await clicar('Remover elisa99')
   await roleta.getByText('11 participantes').waitFor()
   falar('elisa99', '!pokebola')
@@ -123,22 +163,22 @@ try {
       const { left, right } = li.getBoundingClientRect()
       return left <= innerWidth / 2 && right >= innerWidth / 2
     })?.textContent`)
-  await fotografar(roleta, '06-roleta-parando')
+  await fotografar(roleta, '07-roleta-parando')
 
   // Resgate no chat
   await painel.getByText('Esperando uma mensagem no chat').waitFor()
   const primeiro = (await nomeEmDestaque()) ?? ''
   assert.equal(noMarcador, primeiro, 'a roleta para no nome que o painel mostra')
   assert.notEqual(primeiro, 'elisa99', 'quem foi removido não concorre')
-  await fotografar(painel, '07-resgate')
-  await fotografar(roleta, '08-roleta-resgate')
+  await fotografar(painel, '08-resgate')
+  await fotografar(roleta, '09-roleta-resgate')
   falar('Intruso', 'sou eu!')
   falar(primeiro, 'EUUU')
   await painel.getByText('Capturado!').waitFor()
   await painel.getByText('EUUU').waitFor()
   await roleta.getByText('Capturou 1,5 KK!').waitFor()
-  await fotografar(painel, '09-capturado')
-  await fotografar(roleta, '10-roleta-capturado')
+  await fotografar(painel, '10-capturado')
+  await fotografar(roleta, '11-roleta-capturado')
   await roleta.getByText('10 participantes').waitFor({ timeout: 10_000 })
 
   // Fuga, com o login vencendo no meio, e o streamer aceitando mesmo assim
@@ -146,8 +186,8 @@ try {
   await painel.getByText('Escapou! Não respondeu a tempo').waitFor({ timeout: 30_000 })
   const segundo = (await nomeEmDestaque()) ?? ''
   assert.notEqual(segundo, primeiro)
-  await fotografar(painel, '11-escapou')
-  await fotografar(roleta, '12-roleta-escapou')
+  await fotografar(painel, '12-escapou')
+  await fotografar(roleta, '13-roleta-escapou')
   falar(segundo, '!pokebola')
   await painel.locator('.participantes').getByText(segundo, { exact: true }).waitFor()
   await clicar(`Aceitar ${segundo} mesmo assim`)
@@ -156,7 +196,130 @@ try {
   await clicar('Encerrar sorteio')
   await roleta.locator('.cena').waitFor({ state: 'detached' })
 
-  // Fechar e abrir de novo mantém login, bloqueados, regras e a fonte do OBS
+  await painel.getByText('2 vitórias').waitFor()
+
+  // Disputa externa: sugestões do chat, nick que não existe e nada registrado pela metade
+  await painel.getByRole('radio', { name: 'Disputa externa' }).check()
+  await painel.getByRole('combobox', { name: 'Disputa' }).fill('mar')
+  await painel.getByRole('option', { name: 'Marbles' }).click()
+  const nick = () => painel.getByRole('combobox', { name: 'Nick do vencedor' })
+  await nick().click()
+  await painel.getByRole('option', { name: 'FehMestre' }).waitFor()
+  assert.equal(
+    await painel.getByRole('listbox').getByRole('option').count(),
+    13,
+    'sem o canal e sem o bloqueado'
+  )
+  await nick().fill('ec')
+  await painel.getByRole('option', { name: 'Zeca' }).waitFor()
+  await fotografar(painel, '14-disputa-sugestoes')
+  await nick().press('ArrowDown')
+  await nick().press('Enter')
+  assert.equal(await nick().inputValue(), 'Zeca')
+  await clicar('5 KK')
+  await clicar('Mais um vencedor')
+  await nick().nth(1).fill('ninguem')
+  await nick().nth(1).press('Escape')
+  const segundoVencedor = painel.getByRole('region', { name: 'Vencedor 2' })
+  await segundoVencedor.getByRole('radio', { name: 'Especial' }).check()
+  await segundoVencedor.getByRole('textbox', { name: 'Item ou Pokémon' }).fill('Eevee shiny')
+  await fotografar(painel, '15-disputa')
+  await clicar('Registrar 2 vitórias')
+  await painel.getByText('Não existe uma conta "ninguem" na Twitch.').waitFor()
+  await painel.getByText('2 vitórias', { exact: true }).waitFor()
+  await nick().nth(1).fill('novato')
+  await clicar('Registrar 2 vitórias')
+  await painel.getByText('Registrado: Zeca (5 KK), novato (Eevee shiny).').waitFor()
+  await painel.getByText('4 vitórias').waitFor()
+
+  // Lista: envio, desfazer, correção e anulação
+  await abrirAba('Lista')
+  await painel.getByText('Falta enviar para 4 pessoas').waitFor()
+  await conferirLinha(primeiro, ['1', '1,5', '–', '–', '1,5 KK'])
+  await conferirLinha('Zeca', ['1', '5', '–', '–', '5 KK'])
+  await conferirLinha('Novato', ['1', '–', '–', 'Eevee shiny', 'Eevee shiny'])
+  await clicar(`Marcar ${primeiro} como enviado`)
+  await painel.getByText('Falta enviar para 3 pessoas').waitFor()
+  await conferirLinha(primeiro, ['1', '1,5', '–', '–', '–'])
+  await clicar(`Desfazer envio de ${primeiro}`)
+  await painel.getByText('Falta enviar para 4 pessoas').waitFor()
+  await clicar(`Marcar ${primeiro} como enviado`)
+  await clicar('Zeca')
+  await clicar('Corrigir')
+  await preencher('Quantia em KK', '7,25')
+  await fotografar(painel, '16-lista-correcao')
+  await clicar('Salvar correção')
+  await painel.getByRole('cell', { name: '7,25 KK', exact: true }).waitFor()
+  await clicar('Zeca')
+  await clicar('Novato')
+  await clicar('Anular')
+  await clicar('Anular vitória')
+  await painel.getByRole('rowheader', { name: 'Novato' }).waitFor({ state: 'detached' })
+  await clicar('Zeca')
+  await painel.getByText('Falta enviar para 2 pessoas').waitFor()
+  await fotografar(painel, '17-lista')
+  await abrirAba('Bloco')
+  assert.equal(
+    await painel.getByRole('combobox', { name: 'Disputa' }).inputValue(),
+    'Marbles',
+    'trocar de aba não apaga o que foi digitado'
+  )
+
+  // Quem já venceu no bloco fica de fora quando a regra está ligada
+  await painel.getByRole('radio', { name: 'Sorteio' }).check()
+  await painel.getByLabel('Impedir quem já venceu no bloco').check()
+  await clicar('Abrir sorteio de 1,5 KK')
+  const novos = SEGUIDORES.filter((nome) => ![primeiro, segundo].includes(nome)).slice(0, 3)
+  ;[primeiro, 'Zeca', ...novos].forEach((nome) => falar(nome, '!pokebola'))
+  await roleta.getByText('3 participantes').waitFor()
+  assert.ok(await painel.getByRole('button', { name: 'Encerrar bloco' }).isDisabled())
+  await painel.getByText('2 pessoas não entraram').click()
+  assert.equal(await painel.getByText('já venceu neste bloco').count(), 2)
+
+  // Fechar o programa no meio do resgate não perde o sorteio
+  await clicar('Girar roleta')
+  await painel.getByText('Esperando uma mensagem no chat').waitFor({ timeout: 20_000 })
+  const terceiro = (await nomeEmDestaque()) ?? ''
+  await programa.close()
+  programa = await abrirPrograma()
+  painel = await programa.firstWindow()
+  vigiar(painel, 'painel retomado')
+  await painel.getByText('Lendo o chat').waitFor()
+  await painel.getByText('Esperando uma mensagem no chat').waitFor()
+  assert.equal(await nomeEmDestaque(), terceiro)
+  assert.equal(await painel.locator('.participantes > ul > li').count(), 2)
+  falar(terceiro, 'voltei')
+  await painel.getByText('Capturado!').waitFor()
+  await clicar('Encerrar sorteio')
+  await painel.getByText('4 vitórias').waitFor()
+
+  // Fim do bloco: a lista abre sozinha e aceita uma vitória esquecida
+  await clicar('Encerrar bloco')
+  await painel.getByText('Ele não pode ser reaberto.').waitFor()
+  await fotografar(painel, '18-encerrar-bloco')
+  await clicar('Encerrar')
+  await painel.getByText('Falta enviar para 3 pessoas').waitFor()
+  await clicar('Adicionar vitória')
+  await nick().fill(primeiro)
+  await nick().press('Escape')
+  await clicar('10 DD')
+  await fotografar(painel, '19-adicionar-vitoria')
+  await clicar('Registrar vitória')
+  await painel.getByText(`Registrado: ${primeiro} (10 DD).`).waitFor()
+  await conferirLinha(primeiro, ['2', '1,5', '10', '–', '10 DD'])
+
+  // O que ficou pendente aparece no bloco seguinte
+  await abrirAba('Bloco')
+  await clicar('Iniciar bloco')
+  await painel.getByText('0 vitórias').waitFor()
+  await abrirAba('Lista')
+  await painel.getByText('Falta enviar para 4 pessoas').waitFor()
+  await conferirLinha(primeiro, ['–', '–', '–', '–', '10 DD inclui outros blocos'])
+  await fotografar(painel, '20-lista-pendencias')
+  await painel.getByRole('combobox', { name: 'Bloco' }).selectOption({ index: 1 })
+  await painel.getByRole('cell', { name: '10 DD', exact: true }).waitFor()
+
+  // Fechar e abrir de novo mantém login, bloqueados, regras, bloco e a fonte do OBS
   await programa.close()
   programa = await abrirPrograma()
   painel = await programa.firstWindow()
@@ -166,11 +329,24 @@ try {
   await painel.getByRole('button', { name: 'Desbloquear Nightbot' }).waitFor()
   assert.equal(await painel.getByLabel('Prazo para resgatar').inputValue(), '15')
   await painel.getByRole('button', { name: 'Abrir sorteio de 1,5 KK' }).waitFor()
+  assert.ok(await painel.getByLabel('Impedir quem já venceu no bloco').isChecked())
+
+  // Um bloco sem vitórias não deixa rastro
+  await clicar('Encerrar bloco')
+  await clicar('Encerrar')
+  await painel.getByRole('button', { name: 'Iniciar bloco' }).waitFor()
+  await abrirAba('Lista')
+  await painel.getByRole('combobox', { name: 'Bloco' }).waitFor()
+  assert.equal(await painel.getByRole('combobox', { name: 'Bloco' }).locator('option').count(), 1)
 
   // Com o programa fechado, a roleta perde a conexão e o navegador registra isso como erro
   const inesperados = erros.filter((erro) => !/ERR_(CONNECTION|INCOMPLETE_CHUNKED)/.test(erro))
   assert.deepEqual(inesperados, [])
   console.log(`Programa inteiro: ok. Vencedores: ${primeiro} e ${segundo}. Capturas em ${CAPTURAS}`)
+} catch (erro) {
+  const janela = programa.windows()[0]
+  await janela?.screenshot({ path: join(CAPTURAS, 'falha.png') }).catch(() => undefined)
+  throw erro
 } finally {
   await programa.close().catch(() => undefined)
   await navegador.close()

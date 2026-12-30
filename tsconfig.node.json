@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "lib": ["ES2023"], "types": ["node"], "allowImportingTsExtensions": true },
+  "compilerOptions": { "lib": ["ES2024"], "types": ["node"], "allowImportingTsExtensions": true },
   "include": ["src/main", "src/preload", "src/nucleo", "src/compartilhado", "testes", "electron.vite.config.ts", "vitest.config.mts"]
 }

@@ -9,6 +9,7 @@ import type { Pedir } from './Painel'
 
 const MOTIVOS: Record<Barrado['motivo'], string> = {
   'nao-e-sub': 'não é sub',
+  'venceu-no-bloco': 'já venceu neste bloco',
   'nao-segue': 'não segue o canal',
   'follow-recente': 'segue há pouco tempo',
   'sem-conferencia': 'não deu para conferir o follow'

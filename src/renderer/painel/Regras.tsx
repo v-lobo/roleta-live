@@ -1,12 +1,12 @@
 import { LIMITES } from '../../compartilhado/sorteio'
 import type { Editar } from './FormularioDoSorteio'
-import type { Rascunho } from './rascunho'
+import type { RascunhoDeSorteio } from './rascunho'
 
 const PRAZOS = [15, 20, 30, 45, 60, 90, 120]
 
-export function Regras({ rascunho, editar }: { rascunho: Rascunho; editar: Editar }) {
+export function Regras({ rascunho, editar }: { rascunho: RascunhoDeSorteio; editar: Editar }) {
   const { regras } = rascunho
-  const mudar = (mudanca: Partial<Rascunho['regras']>) =>
+  const mudar = (mudanca: Partial<RascunhoDeSorteio['regras']>) =>
     editar({ regras: { ...regras, ...mudanca } })
 
   return (
@@ -43,6 +43,16 @@ export function Regras({ rascunho, editar }: { rascunho: Rascunho; editar: Edita
             onChange={(e) => mudar({ soSubs: e.target.checked })}
           />
           Só subs
+        </label>
+      </div>
+      <div className="regra">
+        <label className="marcar">
+          <input
+            type="checkbox"
+            checked={regras.umaVitoriaPorBloco}
+            onChange={(e) => mudar({ umaVitoriaPorBloco: e.target.checked })}
+          />
+          Impedir quem já venceu no bloco
         </label>
       </div>
       <label className={`regra ${regras.soSubs ? 'desligada' : ''}`}>

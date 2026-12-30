@@ -9,13 +9,24 @@ const CHAT: Record<EstadoDoChat['tipo'], { texto: string; sinal: string }> = {
   recusado: { texto: 'Sem acesso ao chat', sinal: 'ruim' }
 }
 
+export type Aba = 'bloco' | 'lista'
+
+const ABAS: { valor: Aba; nome: string }[] = [
+  { valor: 'bloco', nome: 'Bloco' },
+  { valor: 'lista', nome: 'Lista' }
+]
+
 export function Cabecalho({
   conta,
   chat,
+  aba,
+  mudarDeAba,
   pedir
 }: {
   conta: EstadoDaConta
   chat: EstadoDoChat
+  aba: Aba
+  mudarDeAba: (aba: Aba) => void
   pedir: Pedir
 }) {
   const { texto, sinal } = CHAT[chat.tipo]
@@ -25,6 +36,17 @@ export function Cabecalho({
         <span className="pokebola" aria-hidden="true" />
         PokeRoleta
       </h1>
+      <nav aria-label="Telas">
+        {ABAS.map(({ valor, nome }) => (
+          <button
+            key={valor}
+            aria-current={aba === valor ? 'page' : undefined}
+            onClick={() => mudarDeAba(valor)}
+          >
+            {nome}
+          </button>
+        ))}
+      </nav>
       {conta.tipo === 'conectada' && (
         <div className="situacao">
           <span className={`sinal ${sinal}`} role="status">

@@ -38,10 +38,23 @@ body {
   color: var(--texto);
 }
 
+[hidden] {
+  display: none !important;
+}
+
+.painel,
+.tela {
+  display: flex;
+  flex-direction: column;
+}
+
 .painel {
-  display: grid;
-  grid-template-rows: auto auto 1fr auto;
   height: 100vh;
+}
+
+.tela {
+  flex: 1;
+  min-height: 0;
 }
 
 header,
@@ -54,13 +67,28 @@ footer {
 }
 
 header {
-  grid-row: 1;
-  justify-content: space-between;
   border-bottom: 1px solid var(--linha);
 }
 
+nav {
+  display: flex;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+nav button {
+  padding: 5px 14px;
+  border-color: transparent;
+  background: none;
+  color: var(--apoio);
+}
+
+nav button[aria-current] {
+  background: var(--relevo);
+  color: var(--texto);
+}
+
 footer {
-  grid-row: 4;
   border-top: 1px solid var(--linha);
   color: var(--apoio);
 }
@@ -91,6 +119,7 @@ h2 {
 
 .situacao {
   display: flex;
+  margin-left: auto;
   align-items: center;
   gap: 16px;
 }
@@ -128,7 +157,6 @@ h2 {
 }
 
 .erro {
-  grid-row: 2;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -138,7 +166,7 @@ h2 {
 }
 
 main {
-  grid-row: 3;
+  flex: 1;
   display: grid;
   grid-template-columns: minmax(320px, 5fr) 6fr;
   gap: 24px;
@@ -154,6 +182,7 @@ select {
 }
 
 button {
+  color: var(--texto);
   padding: 8px 16px;
   border: 1px solid var(--linha);
   border-radius: 8px;

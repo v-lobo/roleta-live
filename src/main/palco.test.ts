@@ -3,6 +3,7 @@ import {
   REGRAS_INICIAIS,
   type ConfiguracaoDoSorteio,
   type Participante,
+  type Premio,
   type Regras
 } from '../compartilhado/sorteio'
 import { DURACAO_DO_GIRO_MS } from '../nucleo/sorteio'
@@ -21,6 +22,8 @@ const configurar = (regras: Partial<Regras> = {}): ConfiguracaoDoSorteio => ({
 
 const buscarFollow = vi.fn<(id: string) => Promise<number | null>>()
 let bloqueados: string[]
+let venceramNoBloco: string[]
+let vitorias: [string, Premio][]
 let palco: Palco
 
 const nomes = () => palco.sorteio?.participantes.map((p) => p.nome)
@@ -31,10 +34,14 @@ beforeEach(() => {
   vi.useFakeTimers()
   buscarFollow.mockReset()
   bloqueados = []
+  venceramNoBloco = []
+  vitorias = []
   palco = new Palco({
     aoMudar: () => undefined,
     buscarFollow,
     nuncaEntra: (id) => id === 'dono' || bloqueados.includes(id),
+    jaVenceuNoBloco: (id) => venceramNoBloco.includes(id),
+    aoVencer: ({ nome }, premio) => vitorias.push([nome, premio]),
     aleatorio: () => 0
   })
 })
@@ -58,13 +65,16 @@ describe('do giro ao resgate', () => {
     vi.advanceTimersByTime(29_000)
     palco.receberMensagem(ANA, 'eu')
     expect(fase()).toBe('capturado')
+    palco.receberMensagem(ANA, 'obrigada!')
     vi.advanceTimersByTime(60_000)
     expect(fase()).toBe('capturado')
+    expect(vitorias).toEqual([['Ana', configurar().premio]])
   })
 
   it('deixa escapar no fim do prazo, e a palavra-chave traz a pessoa de volta', () => {
     vi.advanceTimersByTime(30_000)
     expect(fase()).toBe('escapou')
+    expect(vitorias).toEqual([])
     expect(nomes()).toEqual(['Beto'])
     pedir(ANA)
     expect(nomes()).toEqual(['Beto', 'Ana'])
@@ -75,6 +85,7 @@ describe('do giro ao resgate', () => {
     vi.advanceTimersByTime(60_000)
     expect(fase()).toBe('capturado')
     expect(palco.sorteio?.vencedores).toEqual([ANA])
+    expect(vitorias).toHaveLength(1)
   })
 
   it('não deixa um relógio antigo mexer no sorteio seguinte', () => {
@@ -85,6 +96,37 @@ describe('do giro ao resgate', () => {
   })
 })
 
+describe('retomada', () => {
+  it('continua o resgate com o prazo inteiro, sem registrar de novo quem já venceu', () => {
+    palco.abrir(configurar())
+    pedir(ANA)
+    pedir(BETO)
+    palco.girar()
+    vi.advanceTimersByTime(DURACAO_DO_GIRO_MS)
+    palco.receberMensagem(ANA, 'eu')
+    palco.girar()
+    const guardado = structuredClone(palco.sorteio)
+    palco.encerrar()
+
+    vi.advanceTimersByTime(3_600_000)
+    if (guardado) palco.retomar(guardado)
+    expect(fase()).toBe('resgate')
+    vi.advanceTimersByTime(29_000)
+    palco.receberMensagem(BETO, 'cheguei')
+    expect(fase()).toBe('capturado')
+    expect(vitorias.map(([nome]) => nome)).toEqual(['Ana', 'Beto'])
+  })
+
+  it('parar desliga os relógios mas mantém o sorteio', () => {
+    palco.abrir(configurar())
+    pedir(ANA)
+    palco.girar()
+    palco.parar()
+    vi.advanceTimersByTime(60_000)
+    expect(fase()).toBe('girando')
+  })
+})
+
 describe('portaria', () => {
   it('nunca deixa entrar o dono do canal nem os bloqueados', () => {
     bloqueados = ['beto']
@@ -92,6 +134,15 @@ describe('portaria', () => {
     ;[ANA, BETO, DONO].forEach(pedir)
     expect(nomes()).toEqual(['Ana'])
     expect(palco.portaria.barrados).toEqual([])
+  })
+
+  it('explica quando barra quem já venceu no bloco', () => {
+    venceramNoBloco = ['ana']
+    palco.abrir(configurar({ umaVitoriaPorBloco: true }))
+    pedir(ANA)
+    pedir(BETO)
+    expect(nomes()).toEqual(['Beto'])
+    expect(palco.portaria.barrados).toEqual([{ id: 'ana', nome: 'Ana', motivo: 'venceu-no-bloco' }])
   })
 
   it('espera a Twitch dizer que a pessoa segue o canal', async () => {
@@ -190,5 +241,6 @@ describe('sorteio de teste', () => {
       return fase()
     })
     expect(finais).toEqual(['capturado', 'escapou'])
+    expect(vitorias).toEqual([])
   })
 })

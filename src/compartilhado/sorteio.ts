@@ -16,6 +16,8 @@ export interface Regras {
   /** Há quantos dias a pessoa precisa seguir o canal. Zero aceita quem acabou de seguir. */
   diasDeFollow: number
   soSubs: boolean
+  /** Impede quem já tem uma vitória no bloco de participar. */
+  umaVitoriaPorBloco: boolean
   multiplicadorDeSub: number
   /** Contagem até a hora do primeiro giro. Zero abre o sorteio sem cronômetro. */
   segundosParaGirar: number
@@ -32,6 +34,7 @@ export const REGRAS_INICIAIS: Regras = {
   soSeguidores: true,
   diasDeFollow: 0,
   soSubs: false,
+  umaVitoriaPorBloco: false,
   multiplicadorDeSub: 2,
   segundosParaGirar: 120,
   segundosParaResgatar: 30
@@ -82,6 +85,7 @@ export interface Sorteio {
 export type Barreira =
   | 'participando'
   | 'venceu'
+  | 'venceu-no-bloco'
   | 'removido'
   | 'nao-e-sub'
   | 'nao-segue'
@@ -101,9 +105,13 @@ const formatoDeChance = new Intl.NumberFormat('pt-BR', {
   maximumFractionDigits: 1
 })
 
+export function descreverQuantia(quantia: number): string {
+  return formatoDeQuantia.format(quantia)
+}
+
 export function descreverPremio(premio: Premio): string {
   return premio.tipo === 'moeda'
-    ? `${formatoDeQuantia.format(premio.quantia)} ${premio.moeda}`
+    ? `${descreverQuantia(premio.quantia)} ${premio.moeda}`
     : premio.descricao
 }
 

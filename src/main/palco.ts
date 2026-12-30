@@ -1,6 +1,12 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import type { Barrado, Portaria } from '../compartilhado/painel'
-import type { ConfiguracaoDoSorteio, Participante, Sorteio } from '../compartilhado/sorteio'
+import type {
+  ConfiguracaoDoSorteio,
+  Participante,
+  Premio,
+  Sorteio
+} from '../compartilhado/sorteio'
+import { RegraViolada } from '../nucleo/regra-violada'
 import {
   abrirSorteio,
   acharBarreira,
@@ -12,8 +18,8 @@ import {
   ouvirSorteado,
   pararRoleta,
   pedeEntrada,
-  RegraViolada,
   remover,
+  retomar,
   type Aleatorio
 } from '../nucleo/sorteio'
 import { ConferenteDeFollows, type BuscarFollow } from './conferente'
@@ -37,6 +43,8 @@ export class Palco {
   readonly #aoMudar: () => void
   readonly #buscarFollow: BuscarFollow
   readonly #nuncaEntra: (id: string) => boolean
+  readonly #jaVenceuNoBloco: (id: string) => boolean
+  readonly #aoVencer: (vencedor: Participante, premio: Premio) => void
   readonly #aleatorio: Aleatorio
 
   constructor(opcoes: {
@@ -44,11 +52,16 @@ export class Palco {
     buscarFollow: BuscarFollow
     /** O dono do canal e os bloqueados. */
     nuncaEntra: (id: string) => boolean
+    jaVenceuNoBloco: (id: string) => boolean
+    /** Só para sorteios de verdade, no momento em que o resgate é confirmado. */
+    aoVencer: (vencedor: Participante, premio: Premio) => void
     aleatorio?: Aleatorio
   }) {
     this.#aoMudar = opcoes.aoMudar
     this.#buscarFollow = opcoes.buscarFollow
     this.#nuncaEntra = opcoes.nuncaEntra
+    this.#jaVenceuNoBloco = opcoes.jaVenceuNoBloco
+    this.#aoVencer = opcoes.aoVencer
     this.#aleatorio = opcoes.aleatorio ?? ((n) => randomInt(n))
   }
 
@@ -63,9 +76,17 @@ export class Palco {
   abrir(configuracao: ConfiguracaoDoSorteio): void {
     this.#exigirPalcoLivre()
     const sorteio = abrirSorteio(randomUUID(), configuracao, Date.now())
-    const parar = new AbortController()
-    this.#conferente = { fila: new ConferenteDeFollows(this.#buscarFollow, parar.signal), parar }
+    this.#abrirPortaria()
     this.#trocar(sorteio)
+  }
+
+  /** Continua o sorteio que estava aberto quando o programa fechou. */
+  retomar(guardado: Sorteio): void {
+    this.#exigirPalcoLivre()
+    const sorteio = retomar(guardado, Date.now())
+    this.#abrirPortaria()
+    this.#trocar(sorteio)
+    this.#vigiarResgate()
   }
 
   abrirTeste(configuracao: ConfiguracaoDoSorteio, quantos: number): void {
@@ -100,8 +121,7 @@ export class Palco {
   }
 
   confirmarResgate(): void {
-    this.#trocar(confirmarResgate(this.#exigirSorteio(), Date.now()))
-    this.#desmarcarHora()
+    this.#capturar(confirmarResgate(this.#exigirSorteio(), Date.now()))
   }
 
   remover(id: string): void {
@@ -110,6 +130,12 @@ export class Palco {
   }
 
   encerrar(): void {
+    this.parar()
+    this.#trocar(null)
+  }
+
+  /** Desliga os relógios e as consultas sem encerrar o sorteio, para o programa poder fechar. */
+  parar(): void {
     this.#desmarcarHora()
     clearInterval(this.#teste?.chegada)
     this.#teste = null
@@ -117,18 +143,26 @@ export class Palco {
     this.#conferente = null
     this.#conferindo.clear()
     this.#barrados.clear()
-    this.#trocar(null)
+  }
+
+  #abrirPortaria(): void {
+    const parar = new AbortController()
+    this.#conferente = { fila: new ConferenteDeFollows(this.#buscarFollow, parar.signal), parar }
   }
 
   #abrirResgate(): void {
     if (!this.#sorteio) return
-    const resgate = pararRoleta(this.#sorteio, Date.now())
-    this.#trocar(resgate)
-    if (resgate.fase.tipo !== 'resgate') return
-    this.#marcarHora(resgate.fase.fim, () => {
+    this.#trocar(pararRoleta(this.#sorteio, Date.now()))
+    this.#vigiarResgate()
+  }
+
+  #vigiarResgate(): void {
+    const fase = this.#sorteio?.fase
+    if (fase?.tipo !== 'resgate') return
+    this.#marcarHora(fase.fim, () => {
       if (this.#sorteio) this.#trocar(esgotarResgate(this.#sorteio, Date.now()))
     })
-    this.#responderPeloFalso(resgate.fase.sorteado.id)
+    this.#responderPeloFalso(fase.sorteado.id)
   }
 
   /** No teste, um sorteado responde e o seguinte deixa escapar, para o streamer ver os dois finais. */
@@ -143,15 +177,23 @@ export class Palco {
     if (!this.#sorteio) return
     const depois = ouvirSorteado(this.#sorteio, id, texto, Date.now())
     const resgatou = this.#sorteio.fase.tipo === 'resgate' && depois.fase.tipo === 'capturado'
-    if (resgatou) this.#desmarcarHora()
-    this.#trocar(depois)
+    if (resgatou) this.#capturar(depois)
+    else this.#trocar(depois)
+  }
+
+  /** Registra a vitória antes de mostrar a captura: se o registro falhar, o resgate continua aberto. */
+  #capturar(capturado: Sorteio): void {
+    const vencedor = capturado.vencedores.at(-1)
+    if (vencedor && !capturado.teste) this.#aoVencer(vencedor, capturado.premio)
+    this.#desmarcarHora()
+    this.#trocar(capturado)
   }
 
   #receberNaPorta(autor: Participante): void {
     const sorteio = this.#sorteio
     if (!sorteio || this.#nuncaEntra(autor.id) || this.#conferindo.has(autor.id)) return
-    const barreira = acharBarreira(sorteio, autor)
-    if (barreira === 'nao-e-sub') return this.#barrar(autor, barreira)
+    const barreira = acharBarreira(sorteio, autor, this.#jaVenceuNoBloco(autor.id))
+    if (barreira === 'nao-e-sub' || barreira === 'venceu-no-bloco') return this.#barrar(autor, barreira)
     if (barreira) return
     if (!sorteio.regras.soSeguidores) return this.#deixarEntrar(autor)
     void this.#conferirFollow(sorteio, autor)

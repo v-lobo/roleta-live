@@ -19,7 +19,8 @@ import {
   ouvirSorteado,
   pararRoleta,
   pedeEntrada,
-  remover
+  remover,
+  retomar
 } from './sorteio'
 
 const premio: Premio = { tipo: 'moeda', moeda: 'KK', quantia: 5 }
@@ -60,6 +61,13 @@ describe('entrada', () => {
     const sorteio = abrir({ soSubs: true })
     expect(acharBarreira(sorteio, pessoa('Ana'))).toBe('nao-e-sub')
     expect(acharBarreira(sorteio, pessoa('Beto', true))).toBeNull()
+  })
+
+  it('barra quem já venceu no bloco só quando a regra pede', () => {
+    expect(acharBarreira(abrir(), pessoa('Ana'), true)).toBeNull()
+    const restrito = abrir({ umaVitoriaPorBloco: true })
+    expect(acharBarreira(restrito, pessoa('Ana'), true)).toBe('venceu-no-bloco')
+    expect(acharBarreira(restrito, pessoa('Ana'), false)).toBeNull()
   })
 
   it('não deixa quem foi removido voltar', () => {
@@ -189,6 +197,20 @@ describe('resgate', () => {
     const segunda = confirmarResgate(sortear(primeira), 9_000)
     expect(acharBarreira(segunda, pessoa('Ana'))).toBe('venceu')
     expect(nomes(segunda.vencedores)).toEqual(['Ana', 'Beto'])
+  })
+})
+
+describe('retomada depois de fechar o programa', () => {
+  it('dá o prazo inteiro de novo a quem já tinha sido sorteado', () => {
+    const girando = girar(comPessoas(abrir(), 'Ana'), 0, sempre(0))
+    const esperado = { tipo: 'resgate', sorteado: { nome: 'Ana' }, inicio: 90_000, fim: 120_000 }
+    expect(retomar(girando, 90_000).fase).toMatchObject(esperado)
+    expect(retomar(pararRoleta(girando, 8_000), 90_000).fase).toMatchObject(esperado)
+  })
+
+  it('não mexe nas outras fases', () => {
+    const aberto = comPessoas(abrir(), 'Ana')
+    expect(retomar(aberto, 90_000)).toBe(aberto)
   })
 })
 

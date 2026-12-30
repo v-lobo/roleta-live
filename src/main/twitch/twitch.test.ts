@@ -144,6 +144,15 @@ describe('consultas', () => {
   })
 })
 
+describe('quem está no chat', () => {
+  it('junta todas as páginas', async () => {
+    await conectar()
+    twitch.noChat = ['Ana', 'Beto', 'Caio'].map((nome, i) => ({ id: String(i), nome }))
+    twitch.pessoasPorPagina = 2
+    expect(await api.listarChat(conta, '1000')).toEqual(twitch.noChat)
+  })
+})
+
 describe('chat', () => {
   let estados: EstadoDoChat['tipo'][]
   let recebidas: string[]

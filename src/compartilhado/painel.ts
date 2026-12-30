@@ -1,4 +1,5 @@
-import type { Barreira, ConfiguracaoDoSorteio, Sorteio } from './sorteio'
+import type { Barreira, ConfiguracaoDoSorteio, Premio, Sorteio } from './sorteio'
+import type { Bloco, ListaDoBloco, Origem, VencedorInformado } from './vitorias'
 
 export interface Conta {
   id: string
@@ -43,11 +44,16 @@ export interface EstadoDoPainel {
   conta: EstadoDaConta
   chat: EstadoDoChat
   servidor: EstadoDoServidor
+  /** O bloco aberto agora. */
+  bloco: Bloco | null
   sorteio: Sorteio | null
   portaria: Portaria
   bloqueados: Conta[]
+  atalhos: Premio[]
   /** A do último sorteio aberto, para o próximo começar igual. */
   ultimaConfiguracao: ConfiguracaoDoSorteio | null
+  /** Muda sempre que um bloco, uma vitória ou uma entrega muda: hora de refazer as consultas. */
+  versaoDosDados: number
 }
 
 export type Resposta = { ok: true } | { ok: false; erro: string }
@@ -59,6 +65,10 @@ export interface Acoes {
   desconectarConta(): Promise<Resposta>
   abrirPaginaDeLogin(): Promise<Resposta>
   copiar(texto: string): Promise<Resposta>
+
+  iniciarBloco(): Promise<Resposta>
+  encerrarBloco(): Promise<Resposta>
+
   abrirSorteio(configuracao: ConfiguracaoDoSorteio): Promise<Resposta>
   /** Abre um sorteio de teste, com participantes falsos. */
   testarSorteio(configuracao: ConfiguracaoDoSorteio, participantes: number): Promise<Resposta>
@@ -66,9 +76,22 @@ export interface Acoes {
   confirmarResgate(): Promise<Resposta>
   encerrarSorteio(): Promise<Resposta>
   removerParticipante(id: string): Promise<Resposta>
+
   bloquearConta(conta: Conta): Promise<Resposta>
   bloquearNick(nick: string): Promise<Resposta>
   desbloquearConta(id: string): Promise<Resposta>
+  gravarAtalhos(atalhos: Premio[]): Promise<Resposta>
+
+  /** Registra vitórias informadas à mão: disputas externas ou algo que ficou esquecido. */
+  registrarVitorias(
+    idDoBloco: number,
+    origem: Origem,
+    vencedores: VencedorInformado[]
+  ): Promise<Resposta>
+  corrigirVitoria(id: number, vencedor: VencedorInformado): Promise<Resposta>
+  anularVitoria(id: number): Promise<Resposta>
+  entregar(idDoViewer: string): Promise<Resposta>
+  desfazerEntrega(idDaEntrega: number): Promise<Resposta>
 }
 
 export const NOMES_DAS_ACOES = [
@@ -77,6 +100,8 @@ export const NOMES_DAS_ACOES = [
   'desconectarConta',
   'abrirPaginaDeLogin',
   'copiar',
+  'iniciarBloco',
+  'encerrarBloco',
   'abrirSorteio',
   'testarSorteio',
   'girar',
@@ -85,15 +110,37 @@ export const NOMES_DAS_ACOES = [
   'removerParticipante',
   'bloquearConta',
   'bloquearNick',
-  'desbloquearConta'
+  'desbloquearConta',
+  'gravarAtalhos',
+  'registrarVitorias',
+  'corrigirVitoria',
+  'anularVitoria',
+  'entregar',
+  'desfazerEntrega'
 ] as const satisfies (keyof Acoes)[]
 
-export interface PonteDoPainel extends Acoes {
+/** O que o painel pode perguntar ao programa sem mudar nada. */
+export interface Consultas {
   lerEstado(): Promise<EstadoDoPainel>
+  listarBlocos(): Promise<Bloco[]>
+  lerLista(idDoBloco: number): Promise<ListaDoBloco>
+  listarDisputas(): Promise<string[]>
+  sugerirContas(texto: string): Promise<Conta[]>
+}
+
+export const NOMES_DAS_CONSULTAS = [
+  'lerEstado',
+  'listarBlocos',
+  'lerLista',
+  'listarDisputas',
+  'sugerirContas'
+] as const satisfies (keyof Consultas)[]
+
+export interface PonteDoPainel extends Acoes, Consultas {
   /** Devolve a função que cancela a escuta. */
   aoMudar(ouvinte: (estado: EstadoDoPainel) => void): () => void
 }
 
 export const CANAL_DO_ESTADO = 'estado'
-export const CANAL_LER_ESTADO = 'ler-estado'
 export const CANAL_DE_ACAO = 'acao'
+export const CANAL_DE_CONSULTA = 'consulta'

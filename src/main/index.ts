@@ -1,15 +1,17 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import type { DatabaseSync } from 'node:sqlite'
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, shell } from 'electron'
 import {
   CANAL_DE_ACAO,
+  CANAL_DE_CONSULTA,
   CANAL_DO_ESTADO,
-  CANAL_LER_ESTADO,
   type Acoes,
+  type Consultas,
   type Resposta
 } from '../compartilhado/painel'
-import { Banco } from './banco'
 import { CofreEmArquivo } from './cofre'
+import { abrirBanco } from './dados/banco'
 import { Programa } from './programa'
 import { TWITCH, type EnderecosDaTwitch } from './twitch/enderecos'
 
@@ -31,7 +33,7 @@ if (app.requestSingleInstanceLock()) {
 
 async function iniciar(): Promise<void> {
   Menu.setApplicationMenu(null)
-  const banco = abrirBanco()
+  const banco = abrirDados()
   if (!banco) return app.quit()
   const programa = new Programa({
     banco,
@@ -44,18 +46,22 @@ async function iniciar(): Promise<void> {
     }
   })
   registrarAcoes(programa)
+  registrarConsultas(programa)
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => programa.encerrar())
+  app.on('will-quit', () => {
+    programa.encerrar()
+    banco.close()
+  })
 
   janela = abrirPainel()
   await programa.iniciar()
 }
 
-function abrirBanco(): Banco | null {
+function abrirDados(): DatabaseSync | null {
   const pasta = app.getPath('userData')
   try {
     mkdirSync(pasta, { recursive: true })
-    return new Banco(join(pasta, 'pokeroleta.db'))
+    return abrirBanco(join(pasta, 'pokeroleta.db'))
   } catch (erro) {
     dialog.showErrorBox(
       'O PokeRoleta não conseguiu abrir os seus dados',
@@ -68,7 +74,7 @@ function abrirBanco(): Banco | null {
 function abrirPainel(): BrowserWindow {
   const painel = new BrowserWindow({
     width: 1080,
-    height: 720,
+    height: 800,
     minWidth: 820,
     minHeight: 560,
     title: 'PokeRoleta',
@@ -84,8 +90,14 @@ function abrirPainel(): BrowserWindow {
   return painel
 }
 
+type Atendente<Pedidos> = {
+  [Nome in keyof Pedidos]: Pedidos[Nome] extends (...dados: infer Dados) => unknown
+    ? (...dados: Dados) => unknown
+    : never
+}
+
 function registrarAcoes(programa: Programa): void {
-  const acoes: { [Nome in keyof Acoes]: (...dados: Parameters<Acoes[Nome]>) => unknown } = {
+  const acoes: Atendente<Acoes> = {
     conectarConta: () => programa.conta.conectar(),
     cancelarLogin: () => programa.conta.cancelarLogin(),
     desconectarConta: () => programa.desconectarConta(),
@@ -99,30 +111,50 @@ function registrarAcoes(programa: Programa): void {
       return shell.openExternal(conta.endereco)
     },
     copiar: (texto) => clipboard.writeText(texto),
+    iniciarBloco: () => programa.iniciarBloco(),
+    encerrarBloco: () => programa.encerrarBloco(),
     abrirSorteio: (configuracao) => programa.abrirSorteio(configuracao),
-    testarSorteio: (configuracao, quantos) => programa.testarSorteio(configuracao, quantos),
+    testarSorteio: (configuracao, quantos) => programa.palco.abrirTeste(configuracao, quantos),
     girar: () => programa.palco.girar(),
     confirmarResgate: () => programa.palco.confirmarResgate(),
     encerrarSorteio: () => programa.palco.encerrar(),
     removerParticipante: (id) => programa.palco.remover(id),
     bloquearConta: (conta) => programa.bloquear(conta),
     bloquearNick: (nick) => programa.bloquearNick(nick),
-    desbloquearConta: (id) => programa.desbloquear(id)
+    desbloquearConta: (id) => programa.desbloquear(id),
+    gravarAtalhos: (atalhos) => programa.gravarAtalhos(atalhos),
+    registrarVitorias: (bloco, origem, vencedores) =>
+      programa.registrarVitorias(bloco, origem, vencedores),
+    corrigirVitoria: (id, vencedor) => programa.corrigirVitoria(id, vencedor),
+    anularVitoria: (id) => programa.anularVitoria(id),
+    entregar: (idDoViewer) => programa.entregar(idDoViewer),
+    desfazerEntrega: (idDaEntrega) => programa.desfazerEntrega(idDaEntrega)
   }
 
-  ipcMain.handle(CANAL_LER_ESTADO, () => programa.estado)
-  ipcMain.handle(
-    CANAL_DE_ACAO,
-    async (_evento, nome: keyof Acoes, dados: unknown[]): Promise<Resposta> => {
-      try {
-        if (!Object.hasOwn(acoes, nome)) throw new Error('Ação desconhecida.')
-        await (acoes[nome] as (...dados: unknown[]) => unknown)(...dados)
-        return { ok: true }
-      } catch (erro) {
-        return { ok: false, erro: explicar(erro) }
-      }
+  ipcMain.handle(CANAL_DE_ACAO, async (_evento, nome, dados): Promise<Resposta> => {
+    try {
+      await atender(acoes, nome, dados)
+      return { ok: true }
+    } catch (erro) {
+      return { ok: false, erro: explicar(erro) }
     }
-  )
+  })
+}
+
+function registrarConsultas(programa: Programa): void {
+  const consultas: Atendente<Consultas> = {
+    lerEstado: () => programa.estado,
+    listarBlocos: () => programa.vitorias.listarBlocos(),
+    lerLista: (idDoBloco) => programa.vitorias.lerLista(idDoBloco),
+    listarDisputas: () => programa.vitorias.listarDisputas(),
+    sugerirContas: (texto) => programa.sugestoes.buscar(texto)
+  }
+  ipcMain.handle(CANAL_DE_CONSULTA, (_evento, nome, dados) => atender(consultas, nome, dados))
+}
+
+function atender(pedidos: object, nome: string, dados: unknown[]): unknown {
+  if (!Object.hasOwn(pedidos, nome)) throw new Error('Pedido desconhecido.')
+  return (pedidos as Record<string, (...dados: unknown[]) => unknown>)[nome]?.(...dados)
 }
 
 function explicar(erro: unknown): string {

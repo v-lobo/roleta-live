@@ -18,6 +18,8 @@ npm run test:app   # usa o programa inteiro com uma Twitch de mentira (requer o 
 npm run typecheck
 ```
 
+`npm test` roda no Node que vem dentro do Electron, o mesmo que o programa usa.
+
 `npm run test:app` usa a mesma porta do programa. Feche o PokeRoleta antes de rodar.
 
 ## Onde fica cada coisa
@@ -25,7 +27,8 @@ npm run typecheck
 | Pasta | O que tem |
 |---|---|
 | `src/nucleo` | Regras do sorteio, sem depender de Twitch, tela ou Electron |
-| `src/main` | Programa: login e chat da Twitch, sorteio em andamento, banco de dados e servidor da roleta |
+| `src/main` | Programa: login e chat da Twitch, sorteio em andamento e servidor da roleta |
+| `src/main/dados` | Banco de dados: blocos, vitórias, entregas e ajustes |
 | `src/renderer/painel` | Painel do streamer |
 | `src/renderer/roleta` | Página que o OBS mostra |
 | `src/compartilhado` | Tipos e textos usados por mais de uma parte |

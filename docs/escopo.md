@@ -22,6 +22,8 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 - Nenhum sorteio ou disputa externa é registrado sem um bloco.
 - Vale sempre a data em que o bloco foi iniciado. Ela fica visível no painel, sem perguntas automáticas.
 - Uma vitória esquecida pode ser adicionada a um bloco antigo.
+- Só dá para encerrar o bloco depois de encerrar o sorteio. Um bloco encerrado não reabre, e um bloco sem vitórias não deixa rastro.
+- Se o programa fechar no meio de um sorteio, ele continua de onde parou na próxima abertura. Quem já tinha sido sorteado ganha o prazo de resgate inteiro de novo.
 
 ### Prêmio
 
@@ -47,6 +49,7 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 | Só subs | Desligado |
 | Impedir quem já venceu no bloco | Desligado |
 
+- Para "impedir quem já venceu no bloco", contam também as vitórias em disputas externas.
 - O streamer, a conta do bot e a lista de bloqueados nunca participam. Moderadores e VIPs participam normalmente.
 - O painel mostra os participantes ao vivo, com a chance de cada um e botões para remover ou bloquear.
 - O painel também mostra quem foi barrado e por quê. Quem passar a cumprir a regra entra digitando a palavra-chave de novo.
@@ -68,7 +71,8 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 ### Disputa externa
 
 - Tipo (marbles, corrida de carrinhos ou outro nome) e um ou mais vencedores, cada um com o seu prêmio.
-- O campo de nick sugere quem está no chat e confere se a conta existe na Twitch.
+- O campo de nick sugere quem está no chat ou já venceu antes, e confere se a conta existe na Twitch.
+- Se um dos nicks não existir, nenhuma vitória daquela disputa é registrada até ele ser corrigido.
 - Conta nos rankings e na lista como qualquer outra vitória. Não tem prazo de resgate.
 
 ### Entrega e correções
@@ -81,7 +85,7 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 ## Telas do painel
 
 - **Bloco:** controle do sorteio, participantes, resgate e disputas externas.
-- **Lista:** nick, vitórias hoje, KK hoje, DD hoje, especiais, total pendente e o botão "enviado". Quem tem pendência antiga aparece mesmo sem ter vencido hoje.
+- **Lista:** nick, vitórias hoje, KK hoje, DD hoje, especiais, total pendente e o botão "enviado". Quem tem pendência antiga aparece mesmo sem ter vencido hoje. Cada linha abre as vitórias da pessoa, para corrigir ou anular. Blocos antigos podem ser consultados, e o programa abre a lista sozinho quando o bloco é encerrado.
 - **Rankings:** tela cheia para mostrar na live, com pódio animado para os 3 primeiros e lista até o 10º.
   - Critérios: KK, DD e número de vitórias. Empates dividem a posição.
   - Períodos: diário, semanal (segunda a domingo), mensal e all time, com navegação pelos anteriores.

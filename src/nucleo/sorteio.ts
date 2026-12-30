@@ -5,18 +5,14 @@ import {
   type Barreira,
   type ConfiguracaoDoSorteio,
   type Participante,
-  type Premio,
   type Regras,
   type Sorteio
 } from '../compartilhado/sorteio'
+import { conferirPremio } from './premio'
+import { RegraViolada } from './regra-violada'
 
 /** Recebe n e devolve um inteiro de 0 a n - 1. */
 export type Aleatorio = (n: number) => number
-
-/** Um pedido que as regras do sorteio não permitem. A mensagem é mostrada ao streamer. */
-export class RegraViolada extends Error {
-  override name = 'RegraViolada'
-}
 
 export const DURACAO_DO_GIRO_MS = 8_000
 const TAMANHO_DA_FAIXA = 60
@@ -51,13 +47,18 @@ export function pedeEntrada(sorteio: Sorteio, texto: string): boolean {
 }
 
 /** O que dá para decidir sem perguntar nada à Twitch. */
-export function acharBarreira(sorteio: Sorteio, autor: Participante): Barreira | null {
+export function acharBarreira(
+  sorteio: Sorteio,
+  autor: Participante,
+  jaVenceuNoBloco = false
+): Barreira | null {
   const { fase, participantes, vencedores, removidos, regras } = sorteio
   if (participantes.some((p) => p.id === autor.id)) return 'participando'
   // O sorteado está fora da lista, mas ainda responde pelo giro atual.
   if (ehSorteadoDaVez(sorteio, autor.id) && fase.tipo !== 'escapou') return 'participando'
   if (vencedores.some((p) => p.id === autor.id)) return 'venceu'
   if (removidos.includes(autor.id)) return 'removido'
+  if (regras.umaVitoriaPorBloco && jaVenceuNoBloco) return 'venceu-no-bloco'
   if (regras.soSubs && !autor.sub) return 'nao-e-sub'
   return null
 }
@@ -145,6 +146,17 @@ export function esgotarResgate(sorteio: Sorteio, agora: number): Sorteio {
   return { ...sorteio, fase: { tipo: 'escapou', sorteado, chance, em: agora, falas: [] } }
 }
 
+/**
+ * Continua um sorteio que estava aberto quando o programa fechou. Quem já tinha sido sorteado ganha
+ * o prazo inteiro de novo, porque pode ter respondido enquanto ninguém lia o chat.
+ */
+export function retomar(sorteio: Sorteio, agora: number): Sorteio {
+  if (sorteio.fase.tipo === 'girando') return pararRoleta(sorteio, agora)
+  if (sorteio.fase.tipo !== 'resgate') return sorteio
+  const fim = agora + sorteio.regras.segundosParaResgatar * 1000
+  return { ...sorteio, fase: { ...sorteio.fase, inicio: agora, fim } }
+}
+
 function capturar(sorteio: Sorteio, falas: string[], em: number): Sorteio {
   const { fase } = sorteio
   if (fase.tipo !== 'resgate' && fase.tipo !== 'escapou') return sorteio
@@ -187,26 +199,6 @@ function conferirPalavraChave(palavraChave: string): string {
   return limpa
 }
 
-function conferirPremio(premio: Premio): Premio {
-  if (premio.tipo === 'especial') {
-    const descricao = premio.descricao.trim()
-    if (!descricao) throw new RegraViolada('Descreva o prêmio especial.')
-    if (descricao.length > 60) throw new RegraViolada('O prêmio especial pode ter até 60 caracteres.')
-    return { tipo: 'especial', descricao }
-  }
-  const { moeda, quantia } = premio
-  if (!Number.isFinite(quantia) || quantia <= 0) {
-    throw new RegraViolada('O valor do prêmio precisa ser maior que zero.')
-  }
-  if (moeda === 'DD' && !Number.isInteger(quantia)) {
-    throw new RegraViolada('DD só aceita números inteiros.')
-  }
-  if (Math.abs(quantia * 1000 - Math.round(quantia * 1000)) > 1e-6) {
-    throw new RegraViolada('KK aceita até 3 casas decimais.')
-  }
-  return { tipo: 'moeda', moeda, quantia }
-}
-
 function conferirRegras(regras: Regras): Regras {
   const conferir = (campo: keyof typeof LIMITES, nome: string): number => {
     const { minimo, maximo } = LIMITES[campo]
@@ -219,6 +211,7 @@ function conferirRegras(regras: Regras): Regras {
   return {
     soSeguidores: Boolean(regras.soSeguidores),
     soSubs: Boolean(regras.soSubs),
+    umaVitoriaPorBloco: Boolean(regras.umaVitoriaPorBloco),
     diasDeFollow: conferir('diasDeFollow', 'O tempo de follow em dias'),
     multiplicadorDeSub: conferir('multiplicadorDeSub', 'A chance dos subs'),
     segundosParaGirar: conferir('segundosParaGirar', 'O cronômetro em segundos'),

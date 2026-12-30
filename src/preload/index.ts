@@ -1,24 +1,24 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import {
   CANAL_DE_ACAO,
+  CANAL_DE_CONSULTA,
   CANAL_DO_ESTADO,
-  CANAL_LER_ESTADO,
   NOMES_DAS_ACOES,
+  NOMES_DAS_CONSULTAS,
   type Acoes,
+  type Consultas,
   type EstadoDoPainel,
   type PonteDoPainel
 } from '../compartilhado/painel'
 
-const acoes = Object.fromEntries(
-  NOMES_DAS_ACOES.map((nome) => [
-    nome,
-    (...dados: unknown[]) => ipcRenderer.invoke(CANAL_DE_ACAO, nome, dados)
-  ])
-) as unknown as Acoes
+const criarPedidos = (canal: string, nomes: readonly string[]) =>
+  Object.fromEntries(
+    nomes.map((nome) => [nome, (...dados: unknown[]) => ipcRenderer.invoke(canal, nome, dados)])
+  )
 
 const ponte: PonteDoPainel = {
-  ...acoes,
-  lerEstado: () => ipcRenderer.invoke(CANAL_LER_ESTADO) as Promise<EstadoDoPainel>,
+  ...(criarPedidos(CANAL_DE_ACAO, NOMES_DAS_ACOES) as unknown as Acoes),
+  ...(criarPedidos(CANAL_DE_CONSULTA, NOMES_DAS_CONSULTAS) as unknown as Consultas),
   aoMudar: (ouvinte) => {
     const repassar = (_evento: IpcRendererEvent, estado: EstadoDoPainel): void => ouvinte(estado)
     ipcRenderer.on(CANAL_DO_ESTADO, repassar)

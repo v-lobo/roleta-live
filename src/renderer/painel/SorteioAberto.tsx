@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { EstadoDoChat } from '../../compartilhado/painel'
 import {
   descreverChance,
@@ -8,6 +7,7 @@ import {
   type Sorteio
 } from '../../compartilhado/sorteio'
 import { calcularResto, useAgora } from '../useAgora'
+import { BotaoComPergunta } from './BotaoComPergunta'
 import type { Pedir } from './Painel'
 
 const ROTULOS_DO_GIRO: Record<Exclude<Fase['tipo'], 'resgate'>, string> = {
@@ -65,11 +65,18 @@ export function SorteioAberto({
           Aceitar {fase.sorteado.nome} mesmo assim
         </button>
       )}
-      <Encerrar
-        // Mudar de fase desfaz um pedido de confirmação que ficou para trás.
+      <BotaoComPergunta
+        // Mudar de fase desfaz uma pergunta que ficou para trás.
         key={fase.tipo}
-        perguntar={!teste && participantes.length > 0 && vencedores.length === 0}
-        aoEncerrar={() => void pedir(window.pokeroleta.encerrarSorteio())}
+        rotulo="Encerrar sorteio"
+        pergunta={
+          !teste && participantes.length > 0 && vencedores.length === 0
+            ? 'Ninguém venceu ainda. Encerrar apaga a lista de participantes.'
+            : null
+        }
+        sim="Encerrar sem vencedor"
+        nao="Continuar sorteio"
+        agir={() => void pedir(window.pokeroleta.encerrarSorteio())}
       />
 
       {vencedores.length > 0 && (
@@ -133,27 +140,6 @@ function Momento({ sorteio }: { sorteio: Sorteio }) {
       {fase.falas.map((fala, i) => (
         <q key={i}>{fala}</q>
       ))}
-    </div>
-  )
-}
-
-function Encerrar({ perguntar, aoEncerrar }: { perguntar: boolean; aoEncerrar: () => void }) {
-  const [perguntando, setPerguntando] = useState(false)
-
-  if (!perguntando) {
-    return (
-      <button onClick={() => (perguntar ? setPerguntando(true) : aoEncerrar())}>
-        Encerrar sorteio
-      </button>
-    )
-  }
-  return (
-    <div className="confirmar">
-      <p>Ninguém venceu ainda. Encerrar apaga a lista de participantes.</p>
-      <button onClick={aoEncerrar}>Encerrar sem vencedor</button>
-      <button className="discreto" onClick={() => setPerguntando(false)}>
-        Continuar sorteio
-      </button>
     </div>
   )
 }

@@ -6,37 +6,49 @@ import {
   type Regras
 } from '../../compartilhado/sorteio'
 
-/** O formulário como o streamer o deixou, inclusive com campos pela metade. */
-export interface Rascunho {
-  palavraChave: string
+/** Um prêmio como o streamer o deixou, talvez pela metade. */
+export interface RascunhoDePremio {
   tipo: Moeda | 'especial'
   quantia: string
   descricao: string
+}
+
+export interface RascunhoDeSorteio {
+  palavraChave: string
+  premio: RascunhoDePremio
   regras: Omit<Regras, 'diasDeFollow'> & { diasDeFollow: string }
 }
 
-export function criarRascunho(ultima: ConfiguracaoDoSorteio | null): Rascunho {
-  const premio = ultima?.premio
+export function criarRascunhoDePremio(premio: Premio | null): RascunhoDePremio {
+  if (premio?.tipo === 'especial') {
+    return { tipo: 'especial', quantia: '', descricao: premio.descricao }
+  }
+  return {
+    tipo: premio?.moeda ?? 'KK',
+    quantia: premio ? String(premio.quantia).replace('.', ',') : '',
+    descricao: ''
+  }
+}
+
+export function criarRascunhoDeSorteio(ultima: ConfiguracaoDoSorteio | null): RascunhoDeSorteio {
   const regras = ultima?.regras ?? REGRAS_INICIAIS
   return {
     palavraChave: ultima?.palavraChave ?? '!pokebola',
-    tipo: premio?.tipo === 'especial' ? 'especial' : (premio?.moeda ?? 'KK'),
-    quantia: premio?.tipo === 'moeda' ? String(premio.quantia).replace('.', ',') : '',
-    descricao: premio?.tipo === 'especial' ? premio.descricao : '',
+    premio: criarRascunhoDePremio(ultima?.premio ?? null),
     regras: { ...regras, diasDeFollow: String(regras.diasDeFollow) }
   }
 }
 
 /** Devolve null enquanto falta algo para abrir o sorteio. */
-export function lerRascunho(rascunho: Rascunho): ConfiguracaoDoSorteio | null {
-  const premio = lerPremio(rascunho)
+export function lerSorteio(rascunho: RascunhoDeSorteio): ConfiguracaoDoSorteio | null {
+  const premio = lerPremio(rascunho.premio)
   const palavraChave = rascunho.palavraChave.trim()
   if (!premio || !palavraChave) return null
   const diasDeFollow = Number(rascunho.regras.diasDeFollow || 0)
   return { palavraChave, premio, regras: { ...rascunho.regras, diasDeFollow } }
 }
 
-export function lerPremio({ tipo, quantia, descricao }: Rascunho): Premio | null {
+export function lerPremio({ tipo, quantia, descricao }: RascunhoDePremio): Premio | null {
   if (tipo === 'especial') {
     return descricao.trim() ? { tipo: 'especial', descricao: descricao.trim() } : null
   }

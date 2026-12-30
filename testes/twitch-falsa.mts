@@ -24,6 +24,10 @@ export class TwitchFalsa {
   seguidores = new Map<string, Date>()
   /** Contas que existem, além da do canal, por login. */
   contas = new Map<string, { id: string; nome: string }>()
+  /** Quem está com o chat aberto. */
+  noChat: { id: string; nome: string }[] = []
+  /** Quantas pessoas do chat a Twitch devolve por vez. */
+  pessoasPorPagina = 1000
   /** Segundos de validade de cada acesso novo. */
   validade = 14_400
   renovacoes = 0
@@ -167,6 +171,18 @@ export class TwitchFalsa {
       const id = consulta.get('user_id') ?? ''
       const desde = consulta.get('broadcaster_id') === CANAL.id && this.seguidores.get(id)
       return ok({ total: 1, data: desde ? [{ user_id: id, followed_at: desde.toISOString() }] : [] })
+    }
+    if (caminho === '/helix/chat/chatters') {
+      const inicio = Number(consulta.get('after') ?? 0)
+      const fim = inicio + this.pessoasPorPagina
+      return ok({
+        data: this.noChat.slice(inicio, fim).map(({ id, nome }) => ({
+          user_id: id,
+          user_login: nome.toLowerCase(),
+          user_name: nome
+        })),
+        pagination: fim < this.noChat.length ? { cursor: String(fim) } : {}
+      })
     }
     if (caminho === '/helix/eventsub/subscriptions') {
       if (this.recusarLeitura) return { status: 403, corpo: { message: 'sem permissão' } }

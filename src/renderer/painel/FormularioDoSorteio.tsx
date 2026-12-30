@@ -1,13 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { descreverPremio } from '../../compartilhado/sorteio'
+import { descreverPremio, type Premio } from '../../compartilhado/sorteio'
+import { EscolhaDoPremio } from './EscolhaDoPremio'
 import type { Pedir } from './Painel'
-import { lerPremio, lerRascunho, type Rascunho } from './rascunho'
-
-const TIPOS: { valor: Rascunho['tipo']; nome: string }[] = [
-  { valor: 'KK', nome: 'KK' },
-  { valor: 'DD', nome: 'DD' },
-  { valor: 'especial', nome: 'Especial' }
-]
+import { lerSorteio, type RascunhoDeSorteio } from './rascunho'
 
 const CRONOMETROS = [
   { segundos: 0, nome: 'Sem cronômetro' },
@@ -19,20 +14,21 @@ const CRONOMETROS = [
   { segundos: 600, nome: '10 minutos' }
 ]
 
-export type Editar = (mudanca: Partial<Rascunho>) => void
+export type Editar = (mudanca: Partial<RascunhoDeSorteio>) => void
 
 export function FormularioDoSorteio({
   rascunho,
+  atalhos,
   editar,
   pedir
 }: {
-  rascunho: Rascunho
+  rascunho: RascunhoDeSorteio
+  atalhos: Premio[]
   editar: Editar
   pedir: Pedir
 }) {
   const [falsos, setFalsos] = useState('30')
-  const premio = lerPremio(rascunho)
-  const configuracao = lerRascunho(rascunho)
+  const configuracao = lerSorteio(rascunho)
 
   const abrir = (evento: FormEvent) => {
     evento.preventDefault()
@@ -44,41 +40,12 @@ export function FormularioDoSorteio({
 
   return (
     <form className="formulario" onSubmit={abrir}>
-      <h2>Novo sorteio</h2>
-
-      <fieldset>
-        <legend>Prêmio</legend>
-        <div className="opcoes">
-          {TIPOS.map(({ valor, nome }) => (
-            <label key={valor}>
-              <input
-                type="radio"
-                name="tipo"
-                checked={rascunho.tipo === valor}
-                onChange={() => editar({ tipo: valor })}
-              />
-              <span>{nome}</span>
-            </label>
-          ))}
-        </div>
-        {rascunho.tipo === 'especial' ? (
-          <input
-            aria-label="Item ou Pokémon"
-            placeholder="Item ou Pokémon"
-            maxLength={60}
-            value={rascunho.descricao}
-            onChange={(e) => editar({ descricao: e.target.value })}
-          />
-        ) : (
-          <input
-            aria-label={`Quantia em ${rascunho.tipo}`}
-            placeholder={rascunho.tipo === 'KK' ? 'Quantia, como 5 ou 1,5' : 'Quantia, como 30'}
-            inputMode="decimal"
-            value={rascunho.quantia}
-            onChange={(e) => editar({ quantia: e.target.value })}
-          />
-        )}
-      </fieldset>
+      <EscolhaDoPremio
+        premio={rascunho.premio}
+        atalhos={atalhos}
+        mudar={(premio) => editar({ premio })}
+        pedir={pedir}
+      />
 
       <div className="lado-a-lado">
         <label className="campo">
@@ -107,7 +74,9 @@ export function FormularioDoSorteio({
       </div>
 
       <button className="principal grande" disabled={!configuracao}>
-        {premio ? `Abrir sorteio de ${descreverPremio(premio)}` : 'Abrir sorteio'}
+        {configuracao
+          ? `Abrir sorteio de ${descreverPremio(configuracao.premio)}`
+          : 'Abrir sorteio'}
       </button>
 
       <div className="testar">
