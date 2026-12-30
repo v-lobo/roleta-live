@@ -55,7 +55,7 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 - Para "impedir quem já venceu no bloco", contam também as vitórias em disputas externas. Com ela ligada, quem vence nunca continua no sorteio.
 - A conta do bot e a lista de bloqueados nunca participam. VIPs participam normalmente.
 - O dono do canal, quando participa, não precisa seguir o próprio canal. As outras regras valem para ele, e os moderadores seguem todas.
-- O painel mostra os participantes ao vivo, com a chance de cada um e botões para remover ou bloquear.
+- O painel mostra os participantes ao vivo, com a chance de cada um e botões para remover ou bloquear. Uma busca por nick acha quem entrou e quem não entrou, com o motivo.
 - O painel também mostra quem foi barrado e por quê, inclusive bloqueados e o dono do canal. Quem passar a cumprir a regra entra digitando a palavra-chave de novo.
 
 ### Chance

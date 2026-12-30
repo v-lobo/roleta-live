@@ -422,6 +422,33 @@ progress::-webkit-progress-value {
   min-height: 0;
 }
 
+.topo-dos-participantes {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  /* A altura da busca, que só aparece depois que alguém tenta entrar. */
+  min-height: 37px;
+  /* A mesma margem da lista, que tem a barra de rolagem. */
+  padding-right: 6px;
+}
+
+.topo-dos-participantes h2 {
+  text-wrap: nowrap;
+}
+
+/* O motivo de quem não entrou sobe para perto da busca. */
+.participantes.sem-achados {
+  align-content: start;
+  grid-template-rows: none;
+}
+
+.topo-dos-participantes input {
+  flex: 0 1 220px;
+  min-width: 120px;
+  padding: 6px 10px;
+}
+
 .participantes > ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));

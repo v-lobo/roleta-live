@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Barrado, Portaria } from '../../compartilhado/painel'
 import {
   calcularPeso,
@@ -31,16 +32,40 @@ export function Participantes({
   const { participantes, regras } = sorteio
   const { conferindo, barrados } = portaria
   const total = somarPesos(participantes, regras)
+  const [busca, setBusca] = useState('')
+  const nick = busca.trim().replace(/^@/, '').toLowerCase()
+  const achar = <Pessoa extends { nome: string }>(pessoas: Pessoa[]) =>
+    nick ? pessoas.filter(({ nome }) => nome.toLowerCase().includes(nick)) : pessoas
+  const achados = achar(participantes)
+  // A busca também responde por que alguém não entrou.
+  const barradosAchados = achar(barrados)
 
   return (
-    <section className="participantes" aria-label="Participantes">
-      <h2>
-        Participantes <span className="total">{participantes.length}</span>
-        {conferindo > 0 && <span className="conferindo">conferindo {conferindo}</span>}
-      </h2>
-      {participantes.length > 0 ? (
+    <section
+      className={`participantes ${nick && achados.length === 0 ? 'sem-achados' : ''}`}
+      aria-label="Participantes"
+    >
+      <div className="topo-dos-participantes">
+        <h2>
+          Participantes{' '}
+          <span className="total">
+            {nick ? `${achados.length} de ${participantes.length}` : participantes.length}
+          </span>
+          {conferindo > 0 && <span className="conferindo">conferindo {conferindo}</span>}
+        </h2>
+        {(participantes.length > 0 || barrados.length > 0) && (
+          <input
+            type="search"
+            aria-label="Buscar participante"
+            placeholder="Buscar nick"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+          />
+        )}
+      </div>
+      {achados.length > 0 ? (
         <ul>
-          {participantes.map((p) => (
+          {achados.map((p) => (
             <li key={p.id}>
               <span className="nome">{p.nome}</span>
               {p.sub && <span className="selo">Sub</span>}
@@ -69,18 +94,22 @@ export function Participantes({
           ))}
         </ul>
       ) : (
-        <p className="apoio">Quem digitar {sorteio.palavraChave} no chat aparece aqui.</p>
+        <p className="apoio">
+          {nick && participantes.length > 0
+            ? `Nenhum participante com "${busca.trim()}" no nick.`
+            : `Quem digitar ${sorteio.palavraChave} no chat aparece aqui.`}
+        </p>
       )}
-      {barrados.length > 0 && (
-        // Enquanto ninguém entrou, o motivo já fica à vista.
-        <details open={participantes.length === 0}>
+      {barradosAchados.length > 0 && (
+        // Enquanto ninguém entrou, ou quando a busca acha alguém aqui, o motivo já fica à vista.
+        <details open={participantes.length === 0 || nick !== ''}>
           <summary>
-            {barrados.length === 1
+            {barradosAchados.length === 1
               ? '1 pessoa não entrou'
-              : `${barrados.length} pessoas não entraram`}
+              : `${barradosAchados.length} pessoas não entraram`}
           </summary>
           <ul>
-            {barrados.map(({ id, nome, motivo }) => (
+            {barradosAchados.map(({ id, nome, motivo }) => (
               <li key={id}>
                 <span className="nome">{nome}</span>
                 <span className="chance">{MOTIVOS[motivo]}</span>
