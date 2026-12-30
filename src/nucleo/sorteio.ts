@@ -2,6 +2,7 @@ import {
   calcularPeso,
   LIMITES,
   somarPesos,
+  type Autor,
   type Barreira,
   type ConfiguracaoDoSorteio,
   type Participante,
@@ -49,7 +50,7 @@ export function pedeEntrada(sorteio: Sorteio, texto: string): boolean {
 /** O que dá para decidir sem perguntar nada à Twitch. */
 export function acharBarreira(
   sorteio: Sorteio,
-  autor: Participante,
+  autor: Autor,
   jaVenceuNoBloco = false
 ): Barreira | null {
   const { fase, participantes, vencedores, removidos, regras } = sorteio
@@ -58,6 +59,8 @@ export function acharBarreira(
   if (ehSorteadoDaVez(sorteio, autor.id) && fase.tipo !== 'escapou') return 'participando'
   if (vencedores.some((p) => p.id === autor.id)) return 'venceu'
   if (removidos.includes(autor.id)) return 'removido'
+  if (autor.dono && !regras.donoParticipa) return 'dono-do-canal'
+  if (autor.moderador && !regras.moderadoresParticipam) return 'moderador'
   if (regras.umaVitoriaPorBloco && jaVenceuNoBloco) return 'venceu-no-bloco'
   if (regras.soSubs && !autor.sub) return 'nao-e-sub'
   return null
@@ -74,9 +77,10 @@ export function acharBarreiraDeFollow(
   return agora - seguiuEm < regras.diasDeFollow * DIA_MS ? 'follow-recente' : null
 }
 
-export function entrar(sorteio: Sorteio, autor: Participante): Sorteio {
+export function entrar(sorteio: Sorteio, autor: Autor): Sorteio {
   if (acharBarreira(sorteio, autor)) return sorteio
-  return { ...sorteio, participantes: [...sorteio.participantes, autor] }
+  const { id, nome, sub } = autor
+  return { ...sorteio, participantes: [...sorteio.participantes, { id, nome, sub }] }
 }
 
 export function remover(sorteio: Sorteio, id: string): Sorteio {
@@ -212,6 +216,8 @@ function conferirRegras(regras: Regras): Regras {
     soSeguidores: Boolean(regras.soSeguidores),
     soSubs: Boolean(regras.soSubs),
     umaVitoriaPorBloco: Boolean(regras.umaVitoriaPorBloco),
+    donoParticipa: Boolean(regras.donoParticipa),
+    moderadoresParticipam: Boolean(regras.moderadoresParticipam),
     diasDeFollow: conferir('diasDeFollow', 'O tempo de follow em dias'),
     multiplicadorDeSub: conferir('multiplicadorDeSub', 'A chance dos subs'),
     segundosParaGirar: conferir('segundosParaGirar', 'O cronômetro em segundos'),

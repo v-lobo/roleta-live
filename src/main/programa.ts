@@ -78,7 +78,7 @@ export class Programa {
       async () => {
         if (!this.#idDoCanal) return []
         const noChat = await this.#api.listarChat(this.conta, this.#idDoCanal)
-        return noChat.filter(({ id }) => !this.#nuncaVence(id))
+        return noChat.filter(({ id }) => !this.#estaBloqueado(id))
       },
       () => this.vitorias.listarVencedores()
     )
@@ -88,7 +88,7 @@ export class Programa {
         this.#avisar()
       },
       buscarFollow: (id) => this.#api.buscarFollow(this.conta, this.#idDoCanal ?? '', id),
-      nuncaEntra: (id) => this.#nuncaVence(id),
+      estaBloqueado: (id) => this.#estaBloqueado(id),
       jaVenceuNoBloco: (id) =>
         this.#bloco !== null && this.vitorias.venceuNoBloco(id, this.#bloco.id),
       aoVencer: ({ id, nome }, premio) => {
@@ -244,9 +244,8 @@ export class Programa {
     return conta
   }
 
-  /** O próprio canal e os bloqueados. */
-  #nuncaVence(id: string): boolean {
-    return id === this.#idDoCanal || this.#bloqueados.some((b) => b.id === id)
+  #estaBloqueado(id: string): boolean {
+    return this.#bloqueados.some((b) => b.id === id)
   }
 
   #exigirBloco(): Bloco {

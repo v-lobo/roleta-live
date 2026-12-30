@@ -11,6 +11,12 @@ export interface Participante {
   sub: boolean
 }
 
+/** Quem escreveu no chat, com o cargo que tem no canal. */
+export interface Autor extends Participante {
+  dono?: boolean
+  moderador?: boolean
+}
+
 export interface Regras {
   soSeguidores: boolean
   /** Há quantos dias a pessoa precisa seguir o canal. Zero aceita quem acabou de seguir. */
@@ -18,6 +24,8 @@ export interface Regras {
   soSubs: boolean
   /** Impede quem já tem uma vitória no bloco de participar. */
   umaVitoriaPorBloco: boolean
+  donoParticipa: boolean
+  moderadoresParticipam: boolean
   multiplicadorDeSub: number
   /** Contagem até a hora do primeiro giro. Zero abre o sorteio sem cronômetro. */
   segundosParaGirar: number
@@ -35,6 +43,8 @@ export const REGRAS_INICIAIS: Regras = {
   diasDeFollow: 0,
   soSubs: false,
   umaVitoriaPorBloco: false,
+  donoParticipa: false,
+  moderadoresParticipam: true,
   multiplicadorDeSub: 2,
   segundosParaGirar: 120,
   segundosParaResgatar: 30
@@ -87,6 +97,8 @@ export type Barreira =
   | 'venceu'
   | 'venceu-no-bloco'
   | 'removido'
+  | 'dono-do-canal'
+  | 'moderador'
   | 'nao-e-sub'
   | 'nao-segue'
   | 'follow-recente'

@@ -70,6 +70,16 @@ describe('entrada', () => {
     expect(acharBarreira(restrito, pessoa('Ana'), false)).toBeNull()
   })
 
+  it('deixa o dono do canal e os moderadores entrarem conforme as regras', () => {
+    const dono = { ...pessoa('Dono'), dono: true }
+    const mod = { ...pessoa('Mod'), moderador: true }
+    expect(acharBarreira(abrir(), dono)).toBe('dono-do-canal')
+    expect(acharBarreira(abrir(), mod)).toBeNull()
+    const invertido = abrir({ donoParticipa: true, moderadoresParticipam: false })
+    expect(acharBarreira(invertido, dono)).toBeNull()
+    expect(acharBarreira(invertido, mod)).toBe('moderador')
+  })
+
   it('não deixa quem foi removido voltar', () => {
     const sorteio = remover(comPessoas(abrir(), 'Ana', 'Beto'), 'id-Ana')
     expect(nomes(sorteio.participantes)).toEqual(['Beto'])

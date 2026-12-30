@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import type { Barrado, Portaria } from '../compartilhado/painel'
 import type {
+  Autor,
   ConfiguracaoDoSorteio,
   Participante,
   Premio,
@@ -42,7 +43,7 @@ export class Palco {
 
   readonly #aoMudar: () => void
   readonly #buscarFollow: BuscarFollow
-  readonly #nuncaEntra: (id: string) => boolean
+  readonly #estaBloqueado: (id: string) => boolean
   readonly #jaVenceuNoBloco: (id: string) => boolean
   readonly #aoVencer: (vencedor: Participante, premio: Premio) => void
   readonly #aleatorio: Aleatorio
@@ -50,8 +51,7 @@ export class Palco {
   constructor(opcoes: {
     aoMudar: () => void
     buscarFollow: BuscarFollow
-    /** O dono do canal e os bloqueados. */
-    nuncaEntra: (id: string) => boolean
+    estaBloqueado: (id: string) => boolean
     jaVenceuNoBloco: (id: string) => boolean
     /** Só para sorteios de verdade, no momento em que o resgate é confirmado. */
     aoVencer: (vencedor: Participante, premio: Premio) => void
@@ -59,7 +59,7 @@ export class Palco {
   }) {
     this.#aoMudar = opcoes.aoMudar
     this.#buscarFollow = opcoes.buscarFollow
-    this.#nuncaEntra = opcoes.nuncaEntra
+    this.#estaBloqueado = opcoes.estaBloqueado
     this.#jaVenceuNoBloco = opcoes.jaVenceuNoBloco
     this.#aoVencer = opcoes.aoVencer
     this.#aleatorio = opcoes.aleatorio ?? ((n) => randomInt(n))
@@ -105,7 +105,7 @@ export class Palco {
     this.#trocar(sorteio)
   }
 
-  receberMensagem(autor: Participante, texto: string): void {
+  receberMensagem(autor: Autor, texto: string): void {
     const sorteio = this.#sorteio
     if (!sorteio || sorteio.teste) return
     this.#ouvir(autor.id, texto)
@@ -189,17 +189,19 @@ export class Palco {
     this.#trocar(capturado)
   }
 
-  #receberNaPorta(autor: Participante): void {
+  #receberNaPorta(autor: Autor): void {
     const sorteio = this.#sorteio
-    if (!sorteio || this.#nuncaEntra(autor.id) || this.#conferindo.has(autor.id)) return
+    if (!sorteio || this.#conferindo.has(autor.id)) return
+    if (this.#estaBloqueado(autor.id)) return this.#barrar(autor, 'bloqueado')
     const barreira = acharBarreira(sorteio, autor, this.#jaVenceuNoBloco(autor.id))
-    if (barreira === 'nao-e-sub' || barreira === 'venceu-no-bloco') return this.#barrar(autor, barreira)
-    if (barreira) return
-    if (!sorteio.regras.soSeguidores) return this.#deixarEntrar(autor)
+    if (barreira === 'participando' || barreira === 'venceu' || barreira === 'removido') return
+    if (barreira) return this.#barrar(autor, barreira)
+    // Ninguém segue o próprio canal.
+    if (!sorteio.regras.soSeguidores || autor.dono) return this.#deixarEntrar(autor)
     void this.#conferirFollow(sorteio, autor)
   }
 
-  async #conferirFollow(sorteio: Sorteio, autor: Participante): Promise<void> {
+  async #conferirFollow(sorteio: Sorteio, autor: Autor): Promise<void> {
     const conferente = this.#conferente
     if (!conferente) return
     this.#conferindo.add(autor.id)
@@ -218,10 +220,11 @@ export class Palco {
     else this.#deixarEntrar(autor)
   }
 
-  #deixarEntrar(autor: Participante): void {
-    this.#barrados.delete(autor.id)
+  #deixarEntrar(autor: Autor): void {
     // A pessoa pode ter sido bloqueada durante a conferência.
-    if (this.#sorteio && !this.#nuncaEntra(autor.id)) this.#trocar(entrar(this.#sorteio, autor))
+    if (this.#estaBloqueado(autor.id)) return this.#barrar(autor, 'bloqueado')
+    this.#barrados.delete(autor.id)
+    if (this.#sorteio) this.#trocar(entrar(this.#sorteio, autor))
     this.#aoMudar()
   }
 

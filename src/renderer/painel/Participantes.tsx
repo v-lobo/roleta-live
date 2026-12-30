@@ -12,7 +12,10 @@ const MOTIVOS: Record<Barrado['motivo'], string> = {
   'venceu-no-bloco': 'já venceu neste bloco',
   'nao-segue': 'não segue o canal',
   'follow-recente': 'segue há pouco tempo',
-  'sem-conferencia': 'não deu para conferir o follow'
+  'sem-conferencia': 'não deu para conferir o follow',
+  'dono-do-canal': 'é a conta do canal',
+  moderador: 'é da moderação',
+  bloqueado: 'está na lista de bloqueados'
 }
 
 export function Participantes({
@@ -68,7 +71,8 @@ export function Participantes({
         <p className="apoio">Quem digitar {sorteio.palavraChave} no chat aparece aqui.</p>
       )}
       {barrados.length > 0 && (
-        <details>
+        // Enquanto ninguém entrou, o motivo já fica à vista.
+        <details open={participantes.length === 0}>
           <summary>
             {barrados.length === 1
               ? '1 pessoa não entrou'

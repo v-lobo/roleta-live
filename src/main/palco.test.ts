@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   REGRAS_INICIAIS,
+  type Autor,
   type ConfiguracaoDoSorteio,
   type Participante,
   type Premio,
@@ -12,7 +13,8 @@ import { PedidoRecusado } from './twitch/api'
 
 const ANA: Participante = { id: 'ana', nome: 'Ana', sub: false }
 const BETO: Participante = { id: 'beto', nome: 'Beto', sub: false }
-const DONO: Participante = { id: 'dono', nome: 'Dono', sub: true }
+const DONO: Autor = { id: 'dono', nome: 'Dono', sub: true, dono: true }
+const MOD: Autor = { id: 'mod', nome: 'Mod', sub: false, moderador: true }
 
 const configurar = (regras: Partial<Regras> = {}): ConfiguracaoDoSorteio => ({
   palavraChave: '!pokebola',
@@ -28,7 +30,7 @@ let palco: Palco
 
 const nomes = () => palco.sorteio?.participantes.map((p) => p.nome)
 const fase = () => palco.sorteio?.fase.tipo
-const pedir = (autor: Participante) => palco.receberMensagem(autor, '!pokebola')
+const pedir = (autor: Autor) => palco.receberMensagem(autor, '!pokebola')
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -39,7 +41,7 @@ beforeEach(() => {
   palco = new Palco({
     aoMudar: () => undefined,
     buscarFollow,
-    nuncaEntra: (id) => id === 'dono' || bloqueados.includes(id),
+    estaBloqueado: (id) => bloqueados.includes(id),
     jaVenceuNoBloco: (id) => venceramNoBloco.includes(id),
     aoVencer: ({ nome }, premio) => vitorias.push([nome, premio]),
     aleatorio: () => 0
@@ -128,12 +130,36 @@ describe('retomada', () => {
 })
 
 describe('portaria', () => {
-  it('nunca deixa entrar o dono do canal nem os bloqueados', () => {
+  it('diz por que barrou bloqueados, o dono do canal e moderadores', () => {
     bloqueados = ['beto']
-    palco.abrir(configurar())
-    ;[ANA, BETO, DONO].forEach(pedir)
+    palco.abrir(configurar({ moderadoresParticipam: false }))
+    ;[ANA, BETO, DONO, MOD].forEach(pedir)
     expect(nomes()).toEqual(['Ana'])
-    expect(palco.portaria.barrados).toEqual([])
+    expect(palco.portaria.barrados).toEqual([
+      { id: 'beto', nome: 'Beto', motivo: 'bloqueado' },
+      { id: 'dono', nome: 'Dono', motivo: 'dono-do-canal' },
+      { id: 'mod', nome: 'Mod', motivo: 'moderador' }
+    ])
+  })
+
+  it('não exige do dono que siga o próprio canal, mas exige dos moderadores', async () => {
+    buscarFollow.mockResolvedValue(null)
+    palco.abrir(configurar({ soSeguidores: true, donoParticipa: true }))
+    ;[DONO, MOD].forEach(pedir)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(nomes()).toEqual(['Dono'])
+    expect(palco.portaria.barrados).toEqual([{ id: 'mod', nome: 'Mod', motivo: 'nao-segue' }])
+    expect(buscarFollow).not.toHaveBeenCalledWith('dono')
+  })
+
+  it('não deixa entrar quem foi bloqueado durante a conferência', async () => {
+    buscarFollow.mockResolvedValue(1)
+    palco.abrir(configurar({ soSeguidores: true }))
+    pedir(ANA)
+    bloqueados = ['ana']
+    await vi.advanceTimersByTimeAsync(0)
+    expect(nomes()).toEqual([])
+    expect(palco.portaria.barrados[0]?.motivo).toBe('bloqueado')
   })
 
   it('explica quando barra quem já venceu no bloco', () => {

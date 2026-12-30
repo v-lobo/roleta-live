@@ -55,6 +55,26 @@ export function Regras({ rascunho, editar }: { rascunho: RascunhoDeSorteio; edit
           Impedir quem já venceu no bloco
         </label>
       </div>
+      <div className="regra">
+        <label className="marcar">
+          <input
+            type="checkbox"
+            checked={regras.donoParticipa}
+            onChange={(e) => mudar({ donoParticipa: e.target.checked })}
+          />
+          Dono do canal pode participar
+        </label>
+      </div>
+      <div className="regra">
+        <label className="marcar">
+          <input
+            type="checkbox"
+            checked={regras.moderadoresParticipam}
+            onChange={(e) => mudar({ moderadoresParticipam: e.target.checked })}
+          />
+          Moderadores podem participar
+        </label>
+      </div>
       <label className={`regra ${regras.soSubs ? 'desligada' : ''}`}>
         <span>Chance dos subs</span>
         <span className="multiplicador">

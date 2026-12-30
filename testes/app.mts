@@ -139,8 +139,10 @@ try {
   falar('SoConversa', 'boa noite')
   twitch.falar({ id: CANAL.id, nome: CANAL.nome, texto: '!pokebola', sub: true })
   await roleta.getByText('12 participantes').waitFor()
-  await painel.getByText('1 pessoa não entrou').click()
+  await painel.getByText('3 pessoas não entraram').click()
   await painel.getByText('não segue o canal').waitFor()
+  await painel.getByText('é a conta do canal').waitFor()
+  await painel.getByText('está na lista de bloqueados').waitFor()
   await painel.getByText('12,5%').first().waitFor()
   assert.equal(await painel.getByText('12,5%').count(), 4, 'cada sub tem 2 de 16')
   assert.equal(await painel.getByText('6,3%').count(), 8, 'cada um dos outros tem 1 de 16')
@@ -207,8 +209,8 @@ try {
   await painel.getByRole('option', { name: 'FehMestre' }).waitFor()
   assert.equal(
     await painel.getByRole('listbox').getByRole('option').count(),
-    13,
-    'sem o canal e sem o bloqueado'
+    14,
+    'todo mundo que está no chat, menos o bloqueado'
   )
   await nick().fill('ec')
   await painel.getByRole('option', { name: 'Zeca' }).waitFor()
@@ -268,12 +270,19 @@ try {
   // Quem já venceu no bloco fica de fora quando a regra está ligada
   await painel.getByRole('radio', { name: 'Sorteio' }).check()
   await painel.getByLabel('Impedir quem já venceu no bloco').check()
+  await painel.getByLabel('Dono do canal pode participar').check()
+  await painel.getByLabel('Moderadores podem participar').uncheck()
+  await fotografar(painel, '17-regras')
   await clicar('Abrir sorteio de 1,5 KK')
-  const novos = SEGUIDORES.filter((nome) => ![primeiro, segundo].includes(nome)).slice(0, 3)
+  const novos = SEGUIDORES.filter((nome) => ![primeiro, segundo].includes(nome)).slice(0, 2)
   ;[primeiro, 'Zeca', ...novos].forEach((nome) => falar(nome, '!pokebola'))
+  twitch.falar({ id: CANAL.id, nome: CANAL.nome, texto: '!pokebola' })
+  twitch.falar({ id: 'Mod', nome: 'Mod', texto: '!pokebola', moderacao: 'moderator' })
   await roleta.getByText('3 participantes').waitFor()
+  await painel.locator('.participantes > ul').getByText(CANAL.nome).waitFor()
   assert.ok(await painel.getByRole('button', { name: 'Encerrar bloco' }).isDisabled())
-  await painel.getByText('2 pessoas não entraram').click()
+  await painel.getByText('3 pessoas não entraram').click()
+  await painel.getByText('é da moderação').waitFor()
   assert.equal(await painel.getByText('já venceu neste bloco').count(), 2)
 
   // Fechar o programa no meio do resgate não perde o sorteio
@@ -288,7 +297,7 @@ try {
   await painel.getByText('Esperando uma mensagem no chat').waitFor()
   assert.equal(await nomeEmDestaque(), terceiro)
   assert.equal(await painel.locator('.participantes > ul > li').count(), 2)
-  falar(terceiro, 'voltei')
+  twitch.falar({ id: terceiro === CANAL.nome ? CANAL.id : terceiro, nome: terceiro, texto: 'voltei' })
   await painel.getByText('Capturado!').waitFor()
   await clicar('Encerrar sorteio')
   await painel.getByText('4 vitórias').waitFor()

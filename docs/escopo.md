@@ -48,11 +48,14 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 | Tempo mínimo de follow | Sem mínimo |
 | Só subs | Desligado |
 | Impedir quem já venceu no bloco | Desligado |
+| Dono do canal pode participar | Desligado |
+| Moderadores podem participar | Ligado |
 
 - Para "impedir quem já venceu no bloco", contam também as vitórias em disputas externas.
-- O streamer, a conta do bot e a lista de bloqueados nunca participam. Moderadores e VIPs participam normalmente.
+- A conta do bot e a lista de bloqueados nunca participam. VIPs participam normalmente.
+- O dono do canal, quando participa, não precisa seguir o próprio canal. As outras regras valem para ele, e os moderadores seguem todas.
 - O painel mostra os participantes ao vivo, com a chance de cada um e botões para remover ou bloquear.
-- O painel também mostra quem foi barrado e por quê. Quem passar a cumprir a regra entra digitando a palavra-chave de novo.
+- O painel também mostra quem foi barrado e por quê, inclusive bloqueados e o dono do canal. Quem passar a cumprir a regra entra digitando a palavra-chave de novo.
 
 ### Chance
 

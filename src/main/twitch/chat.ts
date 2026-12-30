@@ -1,5 +1,5 @@
 import type { EstadoDoChat } from '../../compartilhado/painel'
-import type { Participante } from '../../compartilhado/sorteio'
+import type { Autor } from '../../compartilhado/sorteio'
 import { PedidoRecusado } from './api'
 import { LoginRecusado } from './login'
 
@@ -8,7 +8,7 @@ interface Opcoes {
   idDoCanal: string
   /** Liga as mensagens do chat à conexão recém-aberta. */
   escutar(idDaSessao: string): Promise<void>
-  aoReceber(autor: Participante, texto: string): void
+  aoReceber(autor: Autor, texto: string): void
   aoMudar(estado: EstadoDoChat): void
   /** Espera antes da primeira nova tentativa. Dobra a cada falha, até 30 segundos. */
   esperaMs?: number
@@ -24,6 +24,9 @@ const ESPERA_MAXIMA_MS = 30_000
 const ESPERA_PELA_ABERTURA_MS = 15_000
 const FOLGA_DO_SILENCIO_MS = 5_000
 const MENSAGENS_LEMBRADAS = 1_000
+const SELOS_DE_SUB = ['subscriber', 'founder']
+/** O líder da moderação aparece com um selo próprio no lugar do comum. */
+const SELOS_DE_MODERADOR = ['moderator', 'lead_moderator']
 
 /** Recebe as mensagens do chat em tempo real e se reconecta sozinho quando a conexão cai. */
 export class LeitorDeChat {
@@ -135,10 +138,13 @@ export class LeitorDeChat {
     const origem = evento.source_broadcaster_user_id
     // Em chat compartilhado chegam também as mensagens dos outros canais.
     if (origem && origem !== this.#opcoes.idDoCanal) return
-    const autor: Participante = {
+    const temSelo = (selos: string[]) => evento.badges.some((b) => selos.includes(b.set_id))
+    const autor: Autor = {
       id: evento.chatter_user_id,
       nome: evento.chatter_user_name || evento.chatter_user_login,
-      sub: evento.badges.some((b) => b.set_id === 'subscriber' || b.set_id === 'founder')
+      sub: temSelo(SELOS_DE_SUB),
+      dono: evento.chatter_user_id === this.#opcoes.idDoCanal,
+      moderador: temSelo(SELOS_DE_MODERADOR)
     }
     this.#opcoes.aoReceber(autor, evento.message.text)
   }

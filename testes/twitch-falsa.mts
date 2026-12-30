@@ -10,6 +10,8 @@ interface Fala {
   nome: string
   texto: string
   sub?: boolean
+  /** O selo de moderação, que pode ser o comum ou o de líder. */
+  moderacao?: 'moderator' | 'lead_moderator'
   /** Canal de origem em um chat compartilhado. */
   origem?: string
   idDaMensagem?: string
@@ -94,7 +96,10 @@ export class TwitchFalsa {
             chatter_user_login: fala.nome.toLowerCase(),
             chatter_user_name: fala.nome,
             message: { text: fala.texto },
-            badges: fala.sub ? [{ set_id: 'subscriber', id: '3', info: '4' }] : [],
+            badges: [
+              ...(fala.moderacao ? [{ set_id: fala.moderacao, id: '1', info: '' }] : []),
+              ...(fala.sub ? [{ set_id: 'subscriber', id: '3', info: '4' }] : [])
+            ],
             source_broadcaster_user_id: fala.origem ?? null
           }
         },

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TwitchFalsa } from '../../../testes/twitch-falsa.mts'
 import type { EstadoDoChat } from '../../compartilhado/painel'
+import type { Autor } from '../../compartilhado/sorteio'
 import { ApiDaTwitch, PedidoRecusado } from './api'
 import { LeitorDeChat } from './chat'
 import { ContaTwitch, type Cofre } from './conta'
@@ -156,16 +157,21 @@ describe('quem está no chat', () => {
 describe('chat', () => {
   let estados: EstadoDoChat['tipo'][]
   let recebidas: string[]
+  let autores: Autor[]
 
   const ouvir = async () => {
     if (conta.estado.tipo !== 'conectada') await conectar()
     estados = []
     recebidas = []
+    autores = []
     leitor = new LeitorDeChat({
       endereco: `${twitch.base.replace('http', 'ws')}/ws`,
       idDoCanal: '1000',
       escutar: (sessao) => api.escutarChat(conta, '1000', sessao),
-      aoReceber: (autor, texto) => recebidas.push(`${autor.nome}${autor.sub ? '*' : ''}: ${texto}`),
+      aoReceber: (autor, texto) => {
+        autores.push(autor)
+        recebidas.push(`${autor.nome}${autor.sub ? '*' : ''}: ${texto}`)
+      },
       aoMudar: (estado) => estados.push(estado.tipo),
       esperaMs: 10
     })
@@ -180,6 +186,22 @@ describe('chat', () => {
     twitch.falar({ id: '1', nome: 'Ana', texto: 'oi' })
     twitch.falar({ id: '2', nome: 'Beto', texto: 'opa', sub: true })
     await vi.waitFor(() => expect(recebidas).toEqual(['Ana: oi', 'Beto*: opa']))
+  })
+
+  it('reconhece o dono do canal e a moderação', async () => {
+    await ouvir()
+    await ate('conectado')
+    twitch.falar({ id: '1000', nome: 'Streamer', texto: 'oi' })
+    twitch.falar({ id: '1', nome: 'Mod', texto: 'oi', moderacao: 'moderator' })
+    twitch.falar({ id: '2', nome: 'Lider', texto: 'oi', moderacao: 'lead_moderator' })
+    twitch.falar({ id: '3', nome: 'Ana', texto: 'oi' })
+    await vi.waitFor(() => expect(autores).toHaveLength(4))
+    expect(autores.map(({ dono, moderador }) => [dono, moderador])).toEqual([
+      [true, false],
+      [false, true],
+      [false, true],
+      [false, false]
+    ])
   })
 
   it('ignora mensagens repetidas e de outros canais do chat compartilhado', async () => {

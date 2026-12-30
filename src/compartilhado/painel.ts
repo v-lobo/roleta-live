@@ -30,7 +30,10 @@ export type EstadoDoServidor =
   | { tipo: 'falhou'; motivo: string }
 
 export interface Barrado extends Conta {
-  motivo: Exclude<Barreira, 'participando' | 'venceu' | 'removido'> | 'sem-conferencia'
+  motivo:
+    | Exclude<Barreira, 'participando' | 'venceu' | 'removido'>
+    | 'bloqueado'
+    | 'sem-conferencia'
 }
 
 /** Quem tentou entrar no sorteio atual e ainda não é participante. */
