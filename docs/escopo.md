@@ -89,7 +89,7 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 ## Telas do painel
 
 - **Bloco:** controle do sorteio, participantes, resgate e disputas externas.
-- **Lista:** nick, vitórias hoje, KK hoje, DD hoje, especiais, total pendente e o botão "enviado". Quem tem pendência antiga aparece mesmo sem ter vencido hoje. Cada linha abre as vitórias da pessoa, para corrigir ou anular. Blocos antigos podem ser consultados, e o programa abre a lista sozinho quando o bloco é encerrado.
+- **Lista:** nick, total pendente e o botão "enviado". Quem tem pendência antiga aparece mesmo sem ter vencido hoje. Cada linha abre o que a pessoa ganhou hoje, com o total e cada vitória, para corrigir ou anular. Blocos antigos podem ser consultados, e o programa abre a lista sozinho quando o bloco é encerrado.
 - **Rankings:** tela cheia para mostrar na live, com pódio animado para os 3 primeiros e lista até o 10º. No painel aparece o mesmo quadro, em tamanho menor.
   - Critérios: KK, DD e número de vitórias. Empates dividem a posição.
   - Períodos: diário, semanal (segunda a domingo), mensal e all time, com navegação pelos anteriores que tiveram vitórias.

@@ -78,6 +78,10 @@ export function descreverTotal(total: Total): string {
   return [...moedas, ...total.especiais].join(' + ')
 }
 
+export function resumirVitorias(quantas: number, ganho: Total): string {
+  return `${quantas === 1 ? '1 vitória' : `${quantas} vitórias`}, com ${descreverTotal(ganho)}`
+}
+
 export function descreverOrigem(origem: Origem): string {
   return origem.tipo === 'sorteio' ? 'Sorteio' : origem.nome
 }

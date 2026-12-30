@@ -65,19 +65,26 @@ try {
     await painel.getByRole('radio', { name: nome }).click()
     await painel.getByRole('radio', { name: nome, checked: true }).waitFor()
   }
-  /** Vitórias, KK, DD, especiais e pendente de um vencedor. A tela muda logo depois do clique. */
-  const conferirLinha = async (nome: string, esperado: string[]) => {
+  /**
+   * O que falta enviar e, ao abrir a linha, o resumo do que a pessoa ganhou no bloco e se há
+   * vitórias de outros. A tela muda logo depois do clique.
+   */
+  const conferirLinha = async (nome: string, ...esperado: string[]) => {
     const linha = painel
       .locator('tbody tr')
       .filter({ has: painel.getByRole('rowheader', { name: nome, exact: true }) })
+    const abrir = linha.getByRole('button', { name: nome, exact: true })
+    await abrir.click()
     const ler = async () =>
-      (await linha.locator('th, td').allInnerTexts())
-        .slice(1, 6)
-        .map((texto) => texto.replace(/\s+/g, ' '))
+      [
+        await linha.locator('td').first().innerText(),
+        ...(await painel.locator('.detalhes h3').allInnerTexts())
+      ].map((texto) => texto.replace(/\s+/g, ' '))
     for (let vez = 0; vez < 20 && (await ler()).join() !== esperado.join(); vez++) {
       await painel.waitForTimeout(50)
     }
     assert.deepEqual(await ler(), esperado)
+    await abrir.click()
   }
   const contarNotas = (pagina: Page) =>
     pagina.evaluate(`
@@ -354,12 +361,12 @@ try {
   // Lista: envio, desfazer, correção e anulação
   await abrirAba('Lista')
   await painel.getByText('Falta enviar para 4 pessoas').waitFor()
-  await conferirLinha(primeiro, ['1', '1,5', '–', '–', '1,5 KK'])
-  await conferirLinha('Zeca', ['1', '5', '–', '–', '5 KK'])
-  await conferirLinha('Novato', ['1', '–', '–', 'Eevee shiny', 'Eevee shiny'])
+  await conferirLinha(primeiro, '1,5 KK', 'Hoje 1 vitória, com 1,5 KK')
+  await conferirLinha('Zeca', '5 KK', 'Hoje 1 vitória, com 5 KK')
+  await conferirLinha('Novato', 'Eevee shiny', 'Hoje 1 vitória, com Eevee shiny')
   await clicar(`Marcar ${primeiro} como enviado`)
   await painel.getByText('Falta enviar para 3 pessoas').waitFor()
-  await conferirLinha(primeiro, ['1', '1,5', '–', '–', '–'])
+  await conferirLinha(primeiro, '–', 'Hoje 1 vitória, com 1,5 KK')
   await clicar(`Desfazer envio de ${primeiro}`)
   await painel.getByText('Falta enviar para 4 pessoas').waitFor()
   await clicar(`Marcar ${primeiro} como enviado`)
@@ -436,13 +443,13 @@ try {
   await fotografar(painel, '19-adicionar-vitoria')
   await clicar('Registrar vitória')
   await painel.getByText(`Registrado: ${primeiro} (10 DD).`).waitFor()
-  await conferirLinha(primeiro, ['2', '1,5', '10', '–', '10 DD'])
+  await conferirLinha(primeiro, '10 DD', 'Hoje 2 vitórias, com 1,5 KK + 10 DD')
   await nick().fill('novato')
   await nick().press('Escape')
   await painel.getByRole('radio', { name: 'Especial' }).check()
   await painel.getByRole('textbox', { name: 'Item ou Pokémon' }).fill('Eevee shiny')
   await clicar('Registrar vitória')
-  await conferirLinha('Novato', ['1', '–', '–', 'Eevee shiny', 'Eevee shiny'])
+  await conferirLinha('Novato', 'Eevee shiny', 'Hoje 1 vitória, com Eevee shiny')
 
   // O que ficou pendente aparece no bloco seguinte
   await abrirAba('Bloco')
@@ -450,7 +457,7 @@ try {
   await painel.getByText('0 vitórias').waitFor()
   await abrirAba('Lista')
   await painel.getByText('Falta enviar para 5 pessoas').waitFor()
-  await conferirLinha(primeiro, ['–', '–', '–', '–', '10 DD inclui outros blocos'])
+  await conferirLinha(primeiro, '10 DD inclui outros blocos', 'De outros blocos')
   await fotografar(painel, '20-lista-pendencias')
   await painel.getByRole('combobox', { name: 'Bloco' }).selectOption({ index: 1 })
   await painel.getByRole('cell', { name: '10 DD', exact: true }).waitFor()

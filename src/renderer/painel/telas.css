@@ -566,7 +566,8 @@ button.abrir-linha {
   border: 0;
   background: none;
   text-align: left;
-  overflow-wrap: anywhere;
+  /* Um nick quebrado no meio é difícil de conferir na hora de pagar. */
+  white-space: nowrap;
 }
 
 button.abrir-linha:hover:enabled {
@@ -588,6 +589,14 @@ button.abrir-linha:hover:enabled {
   transform: rotate(45deg);
 }
 
+.envios > thead th:first-child {
+  width: 36%;
+}
+
+.envios > thead th:last-child {
+  width: 260px;
+}
+
 .de-fora {
   display: block;
   color: var(--apoio);
@@ -598,9 +607,25 @@ button.abrir-linha:hover:enabled {
   color: var(--verde);
 }
 
+/* O texto começa na mesma linha vertical do nick, que vem depois da seta. */
 .detalhes td {
-  padding: 4px 16px 12px;
+  padding: 12px 17px 4px;
   background: var(--superficie);
+}
+
+.detalhes section {
+  margin-bottom: 12px;
+}
+
+.detalhes h3 {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.detalhes h3 span {
+  margin-left: 12px;
+  color: var(--apoio);
+  font-weight: 400;
 }
 
 .detalhes li {

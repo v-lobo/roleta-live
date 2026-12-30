@@ -7,6 +7,7 @@ import {
   descreverOrigem,
   descreverTotal,
   estaVazio,
+  resumirVitorias,
   type Bloco,
   type Perfil,
   type Vitoria
@@ -185,7 +186,6 @@ function Vitorias({
 }
 
 function resumir({ ganho, pendente, vitorias }: Perfil): string {
-  const vezes = vitorias.length === 1 ? '1 vitória' : `${vitorias.length} vitórias`
   const falta = estaVazio(pendente) ? 'Tudo enviado.' : `Falta enviar ${descreverTotal(pendente)}.`
-  return `${vezes}, com ${descreverTotal(ganho)}. ${falta}`
+  return `${resumirVitorias(vitorias.length, ganho)}. ${falta}`
 }

@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { descreverPremio, descreverQuantia, type Premio } from '../../compartilhado/sorteio'
+import { descreverPremio, type Premio } from '../../compartilhado/sorteio'
 import {
   descreverData,
   descreverHora,
@@ -8,6 +8,7 @@ import {
   descreverTotal,
   estaVazio,
   lerDia,
+  resumirVitorias,
   type Bloco,
   type Entrega,
   type LinhaDaLista,
@@ -49,7 +50,6 @@ export function Lista({
 
   const { bloco, linhas } = lista
   const deHoje = bloco.encerradoEm === null || bloco.data === lerDia(Date.now())
-  const quando = deHoje ? 'hoje' : 'no bloco'
   const aEnviar = linhas.filter(({ pendente }) => !estaVazio(pendente)).length
 
   return (
@@ -96,14 +96,10 @@ export function Lista({
       {linhas.length === 0 ? (
         <p className="vazio">Ninguém venceu neste bloco ainda.</p>
       ) : (
-        <table>
+        <table className="envios">
           <thead>
             <tr>
               <th scope="col">Nick</th>
-              <th scope="col">Vitórias {quando}</th>
-              <th scope="col">KK {quando}</th>
-              <th scope="col">DD {quando}</th>
-              <th scope="col">Especiais {quando}</th>
               <th scope="col">Total pendente</th>
               <th scope="col">Envio</th>
             </tr>
@@ -114,6 +110,7 @@ export function Lista({
                 key={linha.viewer.id}
                 linha={linha}
                 bloco={bloco}
+                quando={deHoje ? 'Hoje' : 'Neste bloco'}
                 atalhos={atalhos}
                 pedir={pedir}
               />
@@ -125,21 +122,44 @@ export function Lista({
   )
 }
 
+/** Mostra só o necessário para pagar. O que a pessoa ganhou aparece ao abrir a linha. */
 function LinhaDoVencedor({
   linha,
   bloco,
+  quando,
   atalhos,
   pedir
 }: {
   linha: LinhaDaLista
   bloco: Bloco
+  quando: string
   atalhos: Premio[]
   pedir: Pedir
 }) {
   const [aberta, setAberta] = useState(false)
   const { viewer, vitoriasNoBloco, ganhoNoBloco, pendente, ultimaEntrega, vitorias } = linha
   const temPendencia = !estaVazio(pendente)
-  const temPendenciaDeFora = vitorias.some((v) => !v.entrega && v.bloco.id !== bloco.id)
+  const doBloco = vitorias.filter((v) => v.bloco.id === bloco.id)
+  const deOutros = vitorias.filter((v) => v.bloco.id !== bloco.id)
+
+  const listar = (grupo: Vitoria[]) => (
+    <ul>
+      {grupo.map((vitoria) => (
+        <LinhaDaVitoria
+          key={vitoria.id}
+          vitoria={vitoria}
+          comData={vitoria.bloco.id !== bloco.id}
+          // Uma entrega cobre várias vitórias, e a última já pode ser desfeita na linha de cima.
+          desfaz={
+            (temPendencia || vitoria.entrega?.id !== ultimaEntrega?.id) &&
+            vitorias.find((v) => v.entrega?.id === vitoria.entrega?.id) === vitoria
+          }
+          atalhos={atalhos}
+          pedir={pedir}
+        />
+      ))}
+    </ul>
+  )
 
   return (
     <Fragment>
@@ -154,13 +174,9 @@ function LinhaDoVencedor({
             {viewer.nome}
           </button>
         </th>
-        <td>{vitoriasNoBloco || '–'}</td>
-        <td>{ganhoNoBloco.KK ? descreverQuantia(ganhoNoBloco.KK) : '–'}</td>
-        <td>{ganhoNoBloco.DD ? descreverQuantia(ganhoNoBloco.DD) : '–'}</td>
-        <td>{ganhoNoBloco.especiais.join(', ') || '–'}</td>
         <td>
           {temPendencia ? <strong>{descreverTotal(pendente)}</strong> : '–'}
-          {temPendenciaDeFora && <span className="de-fora">inclui outros blocos</span>}
+          {deOutros.some((v) => !v.entrega) && <span className="de-fora">inclui outros blocos</span>}
         </td>
         <td>
           {temPendencia ? (
@@ -182,23 +198,21 @@ function LinhaDoVencedor({
       </tr>
       {aberta && (
         <tr className="detalhes">
-          <td colSpan={7}>
-            <ul aria-label={`Vitórias de ${viewer.nome}`}>
-              {vitorias.map((vitoria, i) => (
-                <LinhaDaVitoria
-                  key={vitoria.id}
-                  vitoria={vitoria}
-                  comData={vitoria.bloco.id !== bloco.id}
-                  // Uma entrega cobre várias vitórias, e a última já pode ser desfeita na linha de cima.
-                  desfaz={
-                    (temPendencia || vitoria.entrega?.id !== ultimaEntrega?.id) &&
-                    vitorias.findIndex((v) => v.entrega?.id === vitoria.entrega?.id) === i
-                  }
-                  atalhos={atalhos}
-                  pedir={pedir}
-                />
-              ))}
-            </ul>
+          <td colSpan={3}>
+            {doBloco.length > 0 && (
+              <section aria-label={`${quando}: ${viewer.nome}`}>
+                <h3>
+                  {quando} <span>{resumirVitorias(vitoriasNoBloco, ganhoNoBloco)}</span>
+                </h3>
+                {listar(doBloco)}
+              </section>
+            )}
+            {deOutros.length > 0 && (
+              <section aria-label={`De outros blocos: ${viewer.nome}`}>
+                <h3>De outros blocos</h3>
+                {listar(deOutros)}
+              </section>
+            )}
           </td>
         </tr>
       )}
