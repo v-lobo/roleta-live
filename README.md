@@ -1,5 +1,31 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+# PokeRoleta
 
-# Roleta-Live
+Programa para Windows que sorteia prêmios entre os viewers de uma live na Twitch, com a roleta aparecendo no OBS.
 
-Created in [T3 Code](https://t3.codes).
+- [Escopo da primeira versão](docs/escopo.md)
+- [Glossário](GLOSSARY.md)
+- [Decisões](docs/adr)
+
+## Desenvolvimento
+
+Requer Node.js 22.12 ou mais novo.
+
+```powershell
+npm install
+npm run dev        # abre o programa e recarrega a cada mudança
+npm test           # testes das regras e da conexão com a Twitch
+npm run test:app   # usa o programa inteiro com uma Twitch de mentira (requer o Edge)
+npm run typecheck
+```
+
+`npm run test:app` usa a mesma porta do programa. Feche o PokeRoleta antes de rodar.
+
+## Onde fica cada coisa
+
+| Pasta | O que tem |
+|---|---|
+| `src/nucleo` | Regras do sorteio, sem depender de Twitch, tela ou Electron |
+| `src/main` | Programa: login e chat da Twitch, sorteio em andamento e servidor da roleta |
+| `src/renderer/painel` | Painel do streamer |
+| `src/renderer/roleta` | Página que o OBS mostra |
+| `src/compartilhado` | Tipos e textos usados por mais de uma parte |

@@ -1,0 +1,156 @@
+# Escopo da primeira versão
+
+Programa para Windows que o streamer usa durante a live para sortear prêmios entre os viewers da Twitch, mostrar a roleta no OBS, controlar o que falta entregar e exibir rankings.
+
+Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
+
+## Como é um bloco
+
+1. O streamer inicia o bloco no painel.
+2. Escolhe o prêmio e abre um sorteio. O bot avisa no chat e a palavra-chave aparece no OBS.
+3. Os viewers digitam a palavra-chave e entram na lista.
+4. Quando o cronômetro acaba, ou antes, se quiser, o streamer gira a roleta.
+5. O sorteado tem 30 segundos para falar no chat. Se falar, é capturado e vira vencedor. Se não falar, escapou, e o streamer gira de novo.
+6. O streamer pode sortear outro vencedor com o mesmo prêmio ou encerrar o sorteio.
+7. Marbles, corridas e outras disputas externas entram no mesmo bloco, informadas à mão.
+8. No fim, o streamer encerra o bloco, abre a lista, envia os prêmios no jogo e marca cada vencedor como enviado.
+
+## Regras
+
+### Bloco
+
+- Nenhum sorteio ou disputa externa é registrado sem um bloco.
+- Vale sempre a data em que o bloco foi iniciado. Ela fica visível no painel, sem perguntas automáticas.
+- Uma vitória esquecida pode ser adicionada a um bloco antigo.
+
+### Prêmio
+
+- Definido antes de abrir o sorteio: quantia em KK (aceita decimais), quantia em DD (número inteiro) ou prêmio especial em texto livre.
+- Botões de atalho editáveis para os valores mais usados.
+- Se o sorteio tiver mais de um vencedor, cada um recebe o prêmio inteiro.
+
+### Entrada
+
+- Palavra-chave editável, sem diferenciar maiúsculas de minúsculas. Entrada sempre grátis.
+- O cronômetro marca a hora do primeiro giro. Ele não fecha as entradas.
+- A palavra-chave vale para todos até o sorteio ser encerrado. Quem entra durante um giro ou um resgate concorre a partir do giro seguinte.
+- Quem escapou pode entrar de novo digitando a palavra-chave.
+- Quem já venceu naquele sorteio, ou foi removido pelo streamer, não volta a ele.
+
+### Quem pode participar
+
+| Opção | Padrão |
+|---|---|
+| Só seguidores do canal | Ligado |
+| Tempo mínimo de follow | Sem mínimo |
+| Só subs | Desligado |
+| Impedir quem já venceu no bloco | Desligado |
+
+- O streamer, a conta do bot e a lista de bloqueados nunca participam. Moderadores e VIPs participam normalmente.
+- O painel mostra os participantes ao vivo, com a chance de cada um e um botão para remover.
+
+### Chance
+
+- Multiplicador de sub de 1x a 10x, com padrão de 2x, igual para todos os tiers.
+- A chance de cada um é o seu peso dividido pela soma dos pesos dos participantes naquele giro.
+- O resultado é definido por sorteio aleatório seguro no momento do clique. A animação só revela.
+
+### Resgate
+
+- Prazo padrão de 30 segundos, configurável, contado a partir do momento em que a roleta para e o bot menciona o sorteado.
+- Vale qualquer mensagem dele no chat depois desse momento. Mensagens enviadas durante o giro não contam.
+- O painel mostra as mensagens do sorteado, o tempo restante e um botão para confirmar à mão, útil também se a conexão com o chat cair.
+- Quem escapa não conta como vencedor. O próximo giro é sempre um clique do streamer.
+
+### Disputa externa
+
+- Tipo (marbles, corrida de carrinhos ou outro nome) e um ou mais vencedores, cada um com o seu prêmio.
+- O campo de nick sugere quem está no chat e confere se a conta existe na Twitch.
+- Conta nos rankings e na lista como qualquer outra vitória. Não tem prazo de resgate.
+
+### Entrega e correções
+
+- Marcar "enviado" entrega tudo o que o vencedor tem pendente, em KK, DD e prêmios especiais, de todos os blocos.
+- A entrega pode ser desfeita.
+- Só uma vitória pendente pode ser editada ou anulada. Para mexer em uma já entregue, é preciso desfazer a entrega antes.
+- Uma vitória anulada some do histórico e dos rankings.
+
+## Telas do painel
+
+- **Bloco:** controle do sorteio, participantes, resgate e disputas externas.
+- **Lista:** nick, vitórias hoje, KK hoje, DD hoje, especiais, total pendente e o botão "enviado". Quem tem pendência antiga aparece mesmo sem ter vencido hoje.
+- **Rankings:** tela cheia para mostrar na live, com pódio animado para os 3 primeiros e lista até o 10º.
+  - Critérios: KK, DD e número de vitórias. Empates dividem a posição.
+  - Períodos: diário, semanal (segunda a domingo), mensal e all time, com navegação pelos anteriores.
+  - Aba com o mural de especiais: vencedor, prêmio, data e origem.
+  - Nunca mostra pendentes.
+- **Histórico:** blocos por data com os seus vencedores, e busca por nick com tudo o que a pessoa já ganhou.
+- **Configurações:** contas da Twitch, textos do bot, atalhos de prêmio, bloqueados, sons e padrões do sorteio.
+
+O histórico segue a conta da Twitch, então quem troca de nick mantém as vitórias.
+
+## Roleta no OBS
+
+Uma fonte de navegador com fundo transparente, servida pelo próprio programa no mesmo PC.
+
+1. **Aberto:** palavra-chave, prêmio, cronômetro e número de participantes.
+2. **Giro:** faixa horizontal ou roda clássica, à escolha em cada sorteio. O app lembra a última. Com cerca de 60 participantes ou mais, o painel sugere a faixa.
+3. **Captura:** a Pokébola balança enquanto o prazo corre.
+4. **Resultado:** nick, prêmio e chance, ou "escapou!".
+5. **Vazio:** some sozinha depois de alguns segundos.
+
+- Cada participante recebe um Pokémon aleatório, sem efeito na chance. Na roda, a fatia do sub é maior conforme o multiplicador.
+- Roleta e rankings em pixel art, no estilo Game Boy Advance. O painel é mais limpo.
+- Sons de giro, captura e fuga, livres de direitos e com volume ajustável.
+- Modo de teste com participantes falsos, que não grava nada nem fala no chat.
+
+## Bot no chat
+
+Mensagens editáveis, que podem ser desligadas: sorteio aberto, sorteado (com a chance e o prazo), capturado, escapou e sorteio encerrado. Ele não confirma cada entrada.
+
+## Contas da Twitch
+
+| Conta | Para quê |
+|---|---|
+| Streamer | Ler o chat, conferir seguidores e listar quem está no chat |
+| Bot (opcional) | Escrever as mensagens |
+
+- O streamer escolhe por qual conta as mensagens saem: a do bot, que ele mesmo cria e conecta, ou a dele próprio.
+- Nenhuma conta vem cadastrada no instalador.
+- O login é por código: o programa mostra um código, e o streamer o autoriza no site da Twitch. Nenhuma senha passa pelo programa.
+- Um login sem uso por 30 dias expira. O painel avisa antes de iniciar o bloco.
+
+## Tecnologia
+
+- Electron, com TypeScript em todas as partes e telas em React. Dados em SQLite, no PC do streamer.
+- Instalador para Windows, sem exigir administrador.
+- Atualização automática a partir de um repositório público só com os instaladores. O streamer é avisado, e nada é instalado durante um bloco.
+
+Motivos registrados em [ADR 0001](adr/0001-app-local-no-pc-do-streamer.md) e [ADR 0002](adr/0002-electron-em-vez-de-tauri.md).
+
+## Ordem de construção
+
+Tudo abaixo faz parte da primeira versão.
+
+1. **Caminho completo mínimo:** login, leitura do chat, um sorteio simples e o resultado aparecendo no OBS. Testa cedo as partes mais incertas.
+2. **Regras do sorteio:** entrada, chance, giro, resgate e modo de teste, com testes automatizados.
+3. **Vitórias:** blocos, lista, entrega, correções e disputas externas.
+4. **Roleta final:** faixa, roda, captura, sons e mensagens do bot.
+5. **Rankings, mural e histórico.**
+6. **Instalador e atualização automática.**
+
+## Fora da primeira versão
+
+- Página pública, painel online ou uso por mais de um canal.
+- Sistema de pontos ou entrada paga.
+- Entrada por usuários ativos ou por número aleatório.
+- Chance diferente por tier de sub.
+- Cadastro do nick do jogo.
+- Backup automático.
+- Exportar para planilha e importar vencedores antigos.
+
+## Riscos aceitos
+
+- **Sem backup:** se o PC for formatado sem copiar os dados, o histórico e os rankings se perdem.
+- **Imagens dos Pokémon:** pertencem à The Pokémon Company. O programa não deve ser vendido, e as imagens devem ser fáceis de trocar.
+- **Aviso do Windows:** sem uma assinatura paga, a primeira instalação mostra um alerta de segurança.

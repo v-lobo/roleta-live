@@ -1,0 +1,121 @@
+:root {
+  --papel: #f8f8f0;
+  --tinta: #3c4048;
+  --sombra: #cfd0c4;
+  --moldura: #4a6478;
+  --moldura-clara: #a9c4d0;
+  --vermelho: #d8392f;
+  font-size: clamp(12px, 2vw, 40px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+p,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+/* O fundo fica transparente para aparecer só a roleta sobre a live. */
+body {
+  background: transparent;
+  color: var(--tinta);
+  font-family: 'Jersey 10', 'Segoe UI', sans-serif;
+  overflow: hidden;
+}
+
+/* A fonte só tem um peso: engrossar por cálculo borraria os pixels. */
+strong {
+  font-weight: 400;
+}
+
+.cena {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  height: 100vh;
+  padding: 1.5rem;
+}
+
+.caixa,
+.janela,
+.etiqueta {
+  border: 0.25rem solid var(--moldura);
+  border-radius: 0.6rem;
+  outline: 0.25rem solid var(--papel);
+  background: var(--papel);
+  box-shadow: inset 0 0 0 0.25rem var(--moldura-clara);
+}
+
+.caixa {
+  display: grid;
+  gap: 0.3rem;
+  max-width: 100%;
+  padding: 1.3rem 2.2rem;
+  font-size: 2rem;
+  line-height: 1.1;
+  text-align: center;
+  text-shadow: 0.08em 0.08em var(--sombra);
+}
+
+.caixa strong {
+  color: var(--vermelho);
+  font-size: 4.4rem;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+.etiqueta {
+  padding: 0.5rem 1.2rem;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.janela {
+  position: relative;
+  width: 100%;
+  padding: 0.9rem 0;
+  overflow: hidden;
+}
+
+.trilho {
+  position: relative;
+  left: 50%;
+  display: flex;
+  gap: 0.6rem;
+  width: max-content;
+  list-style: none;
+  will-change: transform;
+}
+
+.trilho li {
+  width: 14rem;
+  padding: 1.4rem 0.6rem;
+  border-radius: 0.4rem;
+  background: #dfe8ea;
+  font-size: 2rem;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trilho li:nth-child(3n + 1) {
+  background: #f3dcb5;
+}
+
+.trilho li:nth-child(3n + 2) {
+  background: #cfe3c6;
+}
+
+.marcador {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 0.35rem;
+  background: var(--vermelho);
+  transform: translateX(-50%);
+}

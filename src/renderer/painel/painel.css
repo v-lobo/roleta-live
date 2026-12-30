@@ -1,0 +1,396 @@
+:root {
+  color-scheme: dark;
+  --fundo: #15181d;
+  --superficie: #1d2128;
+  --relevo: #282d36;
+  --linha: #333944;
+  --texto: #eceef1;
+  --apoio: #a3abb8;
+  --vermelho: #d8392f;
+  --vermelho-vivo: #ea4d42;
+  --verde: #4cc38a;
+  --amarelo: #f2c14e;
+  font:
+    15px/1.5 'Segoe UI Variable Text',
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p,
+ul,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--fundo);
+  color: var(--texto);
+}
+
+.painel {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  height: 100vh;
+}
+
+header,
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 12px 24px;
+}
+
+header {
+  grid-row: 1;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--linha);
+}
+
+footer {
+  grid-row: 4;
+  border-top: 1px solid var(--linha);
+  color: var(--apoio);
+}
+
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+h2 {
+  font-size: 18px;
+  font-weight: 650;
+  text-wrap: balance;
+}
+
+.pokebola {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--texto);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--texto) 0 2.5px, var(--fundo) 3px 4.5px, transparent 5px),
+    linear-gradient(var(--vermelho) 0 44%, var(--fundo) 44% 56%, var(--texto) 56%);
+}
+
+.situacao {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.motivo {
+  flex-basis: 100%;
+  color: var(--amarelo);
+}
+
+.sinal {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--apoio);
+}
+
+.sinal::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--apoio);
+}
+
+.sinal.bom::before {
+  background: var(--verde);
+}
+
+.sinal.espera::before {
+  background: var(--amarelo);
+}
+
+.sinal.ruim::before {
+  background: var(--vermelho-vivo);
+}
+
+.erro {
+  grid-row: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 24px;
+  background: #4a1d1b;
+}
+
+main {
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: minmax(320px, 5fr) 6fr;
+  gap: 24px;
+  min-height: 0;
+  padding: 24px;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 8px 16px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: var(--relevo);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover:enabled {
+  background: #323844;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.principal {
+  border-color: transparent;
+  background: var(--vermelho);
+  color: #fff;
+}
+
+button.principal:hover:enabled {
+  background: #c22f26;
+}
+
+button.grande {
+  padding: 14px 20px;
+  font-size: 17px;
+}
+
+button.discreto {
+  padding: 4px 8px;
+  border-color: transparent;
+  background: none;
+  color: var(--apoio);
+}
+
+button.discreto:hover {
+  color: var(--texto);
+}
+
+:focus-visible {
+  outline: 2px solid var(--amarelo);
+  outline-offset: 2px;
+}
+
+input:not([type='radio']) {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: var(--fundo);
+}
+
+input::placeholder {
+  color: #8790a0;
+}
+
+.controle {
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--superficie);
+  overflow-y: auto;
+}
+
+form,
+.andamento {
+  display: grid;
+  gap: 20px;
+}
+
+fieldset {
+  display: grid;
+  gap: 10px;
+  border: 0;
+}
+
+legend,
+.campo span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--apoio);
+}
+
+.opcoes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--fundo);
+}
+
+.opcoes label {
+  position: relative;
+  cursor: pointer;
+}
+
+.opcoes input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.opcoes span {
+  display: block;
+  padding: 6px;
+  border-radius: 7px;
+  color: var(--apoio);
+  font-weight: 600;
+  text-align: center;
+}
+
+.opcoes input:checked + span {
+  background: var(--relevo);
+  color: var(--texto);
+}
+
+.opcoes input:focus-visible + span {
+  outline: 2px solid var(--amarelo);
+}
+
+.chamada,
+.resultado {
+  display: grid;
+  gap: 4px;
+  padding: 24px 16px;
+  border-radius: 10px;
+  background: var(--fundo);
+  color: var(--apoio);
+  text-align: center;
+}
+
+.chamada strong,
+.resultado strong {
+  color: var(--texto);
+  font-size: 30px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.resultado strong {
+  color: var(--amarelo);
+}
+
+.participantes {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+  min-height: 0;
+}
+
+.total {
+  margin-left: 4px;
+  color: var(--apoio);
+  font-variant-numeric: tabular-nums;
+}
+
+.participantes ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  align-content: start;
+  gap: 0 20px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.participantes li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--relevo);
+}
+
+.participantes li span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.participantes li.sorteado {
+  color: var(--amarelo);
+  font-weight: 650;
+}
+
+.selo {
+  padding: 0 7px;
+  border-radius: 5px;
+  background: var(--relevo);
+  color: var(--apoio);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vazio,
+.apoio {
+  color: var(--apoio);
+}
+
+.aviso {
+  color: var(--amarelo);
+}
+
+.conexao {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 16px;
+  align-content: center;
+  justify-self: center;
+  max-width: 460px;
+}
+
+.conexao h2 {
+  font-size: 24px;
+}
+
+.codigo {
+  font:
+    700 40px/1.2 'Cascadia Mono',
+    Consolas,
+    monospace;
+  letter-spacing: 0.08em;
+  user-select: all;
+}
+
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+code {
+  color: var(--texto);
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 13px;
+  user-select: all;
+}

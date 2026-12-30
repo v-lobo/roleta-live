@@ -1,0 +1,208 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TwitchFalsa } from '../../../testes/twitch-falsa.mts'
+import type { EstadoDoChat } from '../../compartilhado/painel'
+import { ApiDaTwitch } from './api'
+import { LeitorDeChat } from './chat'
+import { ContaTwitch, type Cofre } from './conta'
+import { LoginDaTwitch, type Sessao } from './login'
+
+class CofreNaMemoria implements Cofre {
+  sessao: Sessao | null = null
+  ler = async () => this.sessao
+  gravar = async (sessao: Sessao) => void (this.sessao = sessao)
+  apagar = async () => void (this.sessao = null)
+}
+
+let twitch: TwitchFalsa
+let api: ApiDaTwitch
+let cofre: CofreNaMemoria
+let conta: ContaTwitch
+let leitor: LeitorDeChat | undefined
+
+const criarConta = () =>
+  new ContaTwitch({
+    twitch: new LoginDaTwitch(`${twitch.base}/oauth2`, 'cliente', ['user:read:chat']),
+    cofre,
+    buscarNome: (acesso, id) => api.buscarNome(acesso, id),
+    aoMudar: () => undefined
+  })
+
+const conectar = async () => {
+  twitch.autorizado = true
+  await conta.conectar()
+  await vi.waitFor(() => expect(conta.estado.tipo).toBe('conectada'))
+}
+
+beforeEach(async () => {
+  twitch = new TwitchFalsa()
+  await twitch.iniciar()
+  api = new ApiDaTwitch(`${twitch.base}/helix`, 'cliente')
+  cofre = new CofreNaMemoria()
+  conta = criarConta()
+})
+
+afterEach(() => {
+  leitor?.parar()
+  leitor = undefined
+  conta.encerrar()
+  twitch.parar()
+})
+
+describe('login', () => {
+  it('mostra o código e conecta quando a pessoa autoriza', async () => {
+    await conta.conectar()
+    expect(conta.estado).toMatchObject({ tipo: 'aguardando', codigo: 'ABCDEFGH' })
+    twitch.autorizado = true
+    await vi.waitFor(() =>
+      expect(conta.estado).toEqual({
+        tipo: 'conectada',
+        usuario: { id: '1000', login: 'streamer', nome: 'Streamer' }
+      })
+    )
+    expect(cofre.sessao?.usuario.nome).toBe('Streamer')
+  })
+
+  it('não conecta depois de cancelado', async () => {
+    await conta.conectar()
+    conta.cancelarLogin()
+    twitch.autorizado = true
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(conta.estado).toEqual({ tipo: 'desconectada' })
+    expect(cofre.sessao).toBeNull()
+  })
+
+  it('retoma o login guardado e renova o que venceu com o programa fechado', async () => {
+    await conectar()
+    conta.encerrar()
+    twitch.vencerAcessos()
+    conta = criarConta()
+    await conta.restaurar()
+    expect(conta.estado.tipo).toBe('conectada')
+    expect(twitch.renovacoes).toBe(1)
+  })
+
+  it('renova uma vez só quando vários pedidos chegam juntos', async () => {
+    twitch.validade = 60
+    await conectar()
+    twitch.validade = 14_400
+    const acessos = await Promise.all([conta.obterAcesso(), conta.obterAcesso(), conta.obterAcesso()])
+    expect(new Set(acessos).size).toBe(1)
+    expect(twitch.renovacoes).toBe(1)
+    expect(cofre.sessao?.acesso).toBe(acessos[0])
+  })
+
+  it('avisa que expirou quando a Twitch não renova mais', async () => {
+    await conectar()
+    twitch.vencerAcessos()
+    conta.encerrar()
+    cofre.sessao = { ...cofre.sessao!, renovacao: 'velha' }
+    conta = criarConta()
+    await conta.restaurar()
+    expect(conta.estado).toMatchObject({ tipo: 'expirada', usuario: { nome: 'Streamer' } })
+    expect(cofre.sessao).toBeNull()
+  })
+
+  it('mantém o login guardado quando está sem internet', async () => {
+    await conectar()
+    twitch.parar()
+    conta.encerrar()
+    conta = criarConta()
+    await conta.restaurar()
+    expect(conta.estado.tipo).toBe('conectada')
+    expect(cofre.sessao).not.toBeNull()
+  })
+
+  it('esquece e revoga o login ao desconectar', async () => {
+    await conectar()
+    const acesso = cofre.sessao?.acesso
+    await conta.desconectar()
+    expect(conta.estado).toEqual({ tipo: 'desconectada' })
+    expect(cofre.sessao).toBeNull()
+    expect(twitch.revogados).toEqual([acesso])
+  })
+})
+
+describe('chat', () => {
+  let estados: EstadoDoChat['tipo'][]
+  let recebidas: string[]
+
+  const ouvir = async () => {
+    if (conta.estado.tipo !== 'conectada') await conectar()
+    estados = []
+    recebidas = []
+    leitor = new LeitorDeChat({
+      endereco: `${twitch.base.replace('http', 'ws')}/ws`,
+      idDoCanal: '1000',
+      escutar: (sessao) => api.escutarChat(conta, '1000', sessao),
+      aoReceber: (autor, texto) => recebidas.push(`${autor.nome}${autor.sub ? '*' : ''}: ${texto}`),
+      aoMudar: (estado) => estados.push(estado.tipo),
+      esperaMs: 10
+    })
+    leitor.iniciar()
+  }
+  const ate = (estado: EstadoDoChat['tipo']) =>
+    vi.waitFor(() => expect(estados.at(-1)).toBe(estado))
+
+  it('entrega as mensagens e reconhece quem é sub', async () => {
+    await ouvir()
+    await ate('conectado')
+    twitch.falar({ id: '1', nome: 'Ana', texto: 'oi' })
+    twitch.falar({ id: '2', nome: 'Beto', texto: 'opa', sub: true })
+    await vi.waitFor(() => expect(recebidas).toEqual(['Ana: oi', 'Beto*: opa']))
+  })
+
+  it('ignora mensagens repetidas e de outros canais do chat compartilhado', async () => {
+    await ouvir()
+    await ate('conectado')
+    twitch.falar({ id: '1', nome: 'Ana', texto: 'oi', idDaMensagem: 'm1' })
+    twitch.falar({ id: '1', nome: 'Ana', texto: 'oi', idDaMensagem: 'm1' })
+    twitch.falar({ id: '2', nome: 'Fora', texto: 'oi', origem: '2000' })
+    twitch.falar({ id: '3', nome: 'Dentro', texto: 'oi', origem: '1000' })
+    await vi.waitFor(() => expect(recebidas).toEqual(['Ana: oi', 'Dentro: oi']))
+  })
+
+  it('volta sozinho quando a conexão cai', async () => {
+    await ouvir()
+    await ate('conectado')
+    twitch.derrubar()
+    await vi.waitFor(() => expect(twitch.inscricoes).toBe(2))
+    await ate('conectado')
+    expect(estados).toEqual(['conectando', 'conectado', 'reconectando', 'conectado'])
+    twitch.falar({ id: '1', nome: 'Ana', texto: 'voltei' })
+    await vi.waitFor(() => expect(recebidas).toEqual(['Ana: voltei']))
+  })
+
+  it('troca de conexão quando a Twitch pede, sem ficar fora do ar', async () => {
+    await ouvir()
+    await ate('conectado')
+    twitch.pedirTroca()
+    await vi.waitFor(() => expect(twitch.aberturas).toBe(2))
+    await vi.waitFor(() => expect(twitch.conexoes).toBe(1))
+    twitch.falar({ id: '1', nome: 'Ana', texto: 'oi' })
+    await vi.waitFor(() => expect(recebidas).toEqual(['Ana: oi']))
+    expect(estados).toEqual(['conectando', 'conectado'])
+    expect(twitch.inscricoes).toBe(1)
+  })
+
+  it('renova o acesso vencido antes de desistir', async () => {
+    await conectar()
+    twitch.vencerAcessos()
+    await ouvir()
+    await ate('conectado')
+    expect(twitch.renovacoes).toBe(1)
+  })
+
+  it('para e explica quando a Twitch recusa a leitura', async () => {
+    twitch.recusarLeitura = true
+    await ouvir()
+    await ate('recusado')
+    await vi.waitFor(() => expect(twitch.conexoes).toBe(0))
+  })
+
+  it('para quando a Twitch retira o acesso', async () => {
+    await ouvir()
+    await ate('conectado')
+    twitch.retirarAcesso()
+    await ate('recusado')
+  })
+})
