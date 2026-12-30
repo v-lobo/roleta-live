@@ -210,6 +210,29 @@ describe('resgate', () => {
   })
 })
 
+describe('quem vence continua no sorteio', () => {
+  const vencer = (sorteio: Sorteio) => confirmarResgate(sortear(sorteio), 9_000)
+
+  it('volta para a lista e pode vencer de novo', () => {
+    const primeira = vencer(comPessoas(abrir({ vencedorContinua: true }), 'Ana', 'Beto'))
+    expect(nomes(primeira.participantes)).toEqual(['Beto', 'Ana'])
+    const terceira = vencer(vencer(primeira))
+    expect(nomes(terceira.vencedores)).toEqual(['Ana', 'Beto', 'Ana'])
+    expect(nomes(terceira.participantes)).toEqual(['Beto', 'Ana'])
+  })
+
+  it('não repete na lista quem escapou, voltou e foi aceito depois', () => {
+    const escapou = esgotarResgate(sortear(comPessoas(abrir({ vencedorContinua: true }), 'Ana')), 38_000)
+    const aceito = confirmarResgate(entrar(escapou, pessoa('Ana')), 39_000)
+    expect(nomes(aceito.participantes)).toEqual(['Ana'])
+  })
+
+  it('não vale junto com uma vitória por bloco', () => {
+    const regras = { vencedorContinua: true, umaVitoriaPorBloco: true }
+    expect(vencer(comPessoas(abrir(regras), 'Ana')).participantes).toEqual([])
+  })
+})
+
 describe('retomada depois de fechar o programa', () => {
   it('dá o prazo inteiro de novo a quem já tinha sido sorteado', () => {
     const girando = girar(comPessoas(abrir(), 'Ana'), 0, sempre(0))

@@ -38,7 +38,7 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 - O cronômetro marca a hora do primeiro giro. Ele não fecha as entradas.
 - A palavra-chave vale para todos até o sorteio ser encerrado. Quem entra durante um giro ou um resgate concorre a partir do giro seguinte.
 - Quem escapou pode entrar de novo digitando a palavra-chave.
-- Quem já venceu naquele sorteio, ou foi removido pelo streamer, não volta a ele.
+- Quem foi removido pelo streamer não volta àquele sorteio. Quem venceu também não, a não ser que a opção "quem vence continua no sorteio" esteja ligada: aí a pessoa volta sozinha para a lista e pode vencer de novo.
 
 ### Quem pode participar
 
@@ -48,10 +48,11 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 | Tempo mínimo de follow | Sem mínimo |
 | Só subs | Desligado |
 | Impedir quem já venceu no bloco | Desligado |
+| Quem vence continua no sorteio | Desligado |
 | Dono do canal pode participar | Desligado |
 | Moderadores podem participar | Ligado |
 
-- Para "impedir quem já venceu no bloco", contam também as vitórias em disputas externas.
+- Para "impedir quem já venceu no bloco", contam também as vitórias em disputas externas. Com ela ligada, quem vence nunca continua no sorteio.
 - A conta do bot e a lista de bloqueados nunca participam. VIPs participam normalmente.
 - O dono do canal, quando participa, não precisa seguir o próprio canal. As outras regras valem para ele, e os moderadores seguem todas.
 - O painel mostra os participantes ao vivo, com a chance de cada um e botões para remover ou bloquear.

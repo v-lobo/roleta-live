@@ -3,7 +3,9 @@ import {
   descreverChance,
   descreverPremio,
   descreverTempo,
+  podeVencerDeNovo,
   type Fase,
+  type Participante,
   type Sorteio
 } from '../../compartilhado/sorteio'
 import { calcularResto, useAgora } from '../useAgora'
@@ -60,6 +62,15 @@ export function SorteioAberto({
           {ROTULOS_DO_GIRO[fase.tipo]}
         </button>
       )}
+      {(fase.tipo === 'capturado' || fase.tipo === 'escapou') && participantes.length === 0 && (
+        <p className="apoio">
+          A lista está vazia. Espere alguém digitar {sorteio.palavraChave} ou encerre este sorteio
+          para abrir outro.
+          {vencedores.length > 0 &&
+            !podeVencerDeNovo(sorteio.regras) &&
+            ' Pelas regras deste, quem já venceu não volta.'}
+        </p>
+      )}
       {fase.tipo === 'escapou' && (
         <button onClick={() => void pedir(window.pokeroleta.confirmarResgate())}>
           Aceitar {fase.sorteado.nome} mesmo assim
@@ -82,11 +93,18 @@ export function SorteioAberto({
       {vencedores.length > 0 && (
         <p className="vencedores">
           {vencedores.length === 1 ? 'Vencedor' : 'Vencedores'} deste sorteio:{' '}
-          <strong>{vencedores.map((v) => v.nome).join(', ')}</strong>
+          <strong>{listarVencedores(vencedores)}</strong>
         </p>
       )}
     </div>
   )
+}
+
+/** Como "Ana (2x), Beto", para quem venceu mais de uma vez no mesmo sorteio. */
+function listarVencedores(vencedores: Participante[]): string {
+  return [...Map.groupBy(vencedores, (v) => v.id).values()]
+    .map((vezes) => `${vezes[0]?.nome}${vezes.length > 1 ? ` (${vezes.length}x)` : ''}`)
+    .join(', ')
 }
 
 function Momento({ sorteio }: { sorteio: Sorteio }) {

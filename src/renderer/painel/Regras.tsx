@@ -56,6 +56,17 @@ export function Regras({ rascunho, editar }: { rascunho: RascunhoDeSorteio; edit
         </label>
       </div>
       <div className="regra">
+        <label className={`marcar ${regras.umaVitoriaPorBloco ? 'desligada' : ''}`}>
+          <input
+            type="checkbox"
+            disabled={regras.umaVitoriaPorBloco}
+            checked={regras.vencedorContinua && !regras.umaVitoriaPorBloco}
+            onChange={(e) => mudar({ vencedorContinua: e.target.checked })}
+          />
+          Quem vence continua no sorteio
+        </label>
+      </div>
+      <div className="regra">
         <label className="marcar">
           <input
             type="checkbox"

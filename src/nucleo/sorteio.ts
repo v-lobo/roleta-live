@@ -1,6 +1,7 @@
 import {
   calcularPeso,
   LIMITES,
+  podeVencerDeNovo,
   somarPesos,
   type Autor,
   type Barreira,
@@ -57,7 +58,7 @@ export function acharBarreira(
   if (participantes.some((p) => p.id === autor.id)) return 'participando'
   // O sorteado está fora da lista, mas ainda responde pelo giro atual.
   if (ehSorteadoDaVez(sorteio, autor.id) && fase.tipo !== 'escapou') return 'participando'
-  if (vencedores.some((p) => p.id === autor.id)) return 'venceu'
+  if (vencedores.some((p) => p.id === autor.id) && !podeVencerDeNovo(regras)) return 'venceu'
   if (removidos.includes(autor.id)) return 'removido'
   if (autor.dono && !regras.donoParticipa) return 'dono-do-canal'
   if (autor.moderador && !regras.moderadoresParticipam) return 'moderador'
@@ -165,10 +166,11 @@ function capturar(sorteio: Sorteio, falas: string[], em: number): Sorteio {
   const { fase } = sorteio
   if (fase.tipo !== 'resgate' && fase.tipo !== 'escapou') return sorteio
   const { sorteado, chance } = fase
+  // Quem escapou pode já ter voltado para a lista quando o streamer confirma.
+  const outros = sorteio.participantes.filter((p) => p.id !== sorteado.id)
   return {
     ...sorteio,
-    // Quem escapou pode já ter voltado para a lista quando o streamer confirma.
-    participantes: sorteio.participantes.filter((p) => p.id !== sorteado.id),
+    participantes: podeVencerDeNovo(sorteio.regras) ? [...outros, sorteado] : outros,
     vencedores: [...sorteio.vencedores, sorteado],
     fase: { tipo: 'capturado', sorteado, chance, em, falas }
   }
@@ -216,6 +218,7 @@ function conferirRegras(regras: Regras): Regras {
     soSeguidores: Boolean(regras.soSeguidores),
     soSubs: Boolean(regras.soSubs),
     umaVitoriaPorBloco: Boolean(regras.umaVitoriaPorBloco),
+    vencedorContinua: Boolean(regras.vencedorContinua),
     donoParticipa: Boolean(regras.donoParticipa),
     moderadoresParticipam: Boolean(regras.moderadoresParticipam),
     diasDeFollow: conferir('diasDeFollow', 'O tempo de follow em dias'),

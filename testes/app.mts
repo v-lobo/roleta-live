@@ -129,6 +129,25 @@ try {
   await painel.getByRole('button', { name: '1,5 KK', exact: true }).waitFor()
   await fotografar(painel, '04-novo-sorteio')
 
+  // Quem vence sai da lista ou continua, conforme a regra
+  const testarUmVencedor = async () => {
+    await painel.getByLabel('Quantidade de participantes falsos').fill('1')
+    await clicar('Testar')
+    await painel.locator('.participantes > ul > li').waitFor()
+    await clicar('Girar roleta')
+    await painel.getByText('Capturado!').waitFor({ timeout: 20_000 })
+  }
+  await testarUmVencedor()
+  await painel.getByText('quem já venceu não volta').waitFor()
+  await fotografar(painel, '04-lista-vazia')
+  await clicar('Encerrar sorteio')
+  await painel.getByLabel('Quem vence continua no sorteio').check()
+  await testarUmVencedor()
+  assert.equal(await painel.locator('.participantes > ul > li').count(), 1)
+  assert.ok(await painel.getByRole('button', { name: 'Sortear outro vencedor' }).isEnabled())
+  await clicar('Encerrar sorteio')
+  await painel.getByLabel('Quem vence continua no sorteio').uncheck()
+
   // Entradas
   await clicar('Abrir sorteio de 1,5 KK')
   await roleta.getByText('Giro em 1:5').waitFor()
@@ -272,6 +291,7 @@ try {
   await painel.getByLabel('Impedir quem já venceu no bloco').check()
   await painel.getByLabel('Dono do canal pode participar').check()
   await painel.getByLabel('Moderadores podem participar').uncheck()
+  assert.ok(await painel.getByLabel('Quem vence continua no sorteio').isDisabled())
   await fotografar(painel, '17-regras')
   await clicar('Abrir sorteio de 1,5 KK')
   const novos = SEGUIDORES.filter((nome) => ![primeiro, segundo].includes(nome)).slice(0, 2)

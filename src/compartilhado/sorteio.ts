@@ -24,6 +24,8 @@ export interface Regras {
   soSubs: boolean
   /** Impede quem já tem uma vitória no bloco de participar. */
   umaVitoriaPorBloco: boolean
+  /** Quem vence volta para a lista e concorre também no giro seguinte. */
+  vencedorContinua: boolean
   donoParticipa: boolean
   moderadoresParticipam: boolean
   multiplicadorDeSub: number
@@ -43,6 +45,7 @@ export const REGRAS_INICIAIS: Regras = {
   diasDeFollow: 0,
   soSubs: false,
   umaVitoriaPorBloco: false,
+  vencedorContinua: false,
   donoParticipa: false,
   moderadoresParticipam: true,
   multiplicadorDeSub: 2,
@@ -102,6 +105,11 @@ export type Barreira =
   | 'nao-e-sub'
   | 'nao-segue'
   | 'follow-recente'
+
+/** Limitar a uma vitória por bloco vale mais do que deixar o vencedor continuar. */
+export function podeVencerDeNovo(regras: Regras): boolean {
+  return regras.vencedorContinua && !regras.umaVitoriaPorBloco
+}
 
 export function calcularPeso(participante: Participante, regras: Regras): number {
   return participante.sub ? regras.multiplicadorDeSub : 1
