@@ -28,9 +28,11 @@ npm run instalador # monta o instalador na pasta dist
 ```powershell
 npm version patch  # aumenta a versão e cria o commit e a tag
 npm run instalador # monta dist/PokeRoleta-Instalador-….exe
+git push --follow-tags
+gh release create v1.0.1 dist/PokeRoleta-Instalador-1.0.1.exe --notes-file docs/instalar.md
 ```
 
-Mande o arquivo direto ao streamer. Ele abre por cima da versão antiga, e os dados continuam. O texto de [docs/instalar.md](docs/instalar.md) explica a instalação para ele.
+Troque `1.0.1` pela versão nova. O instalador fica em [Releases](https://github.com/v-lobo/roleta-live/releases), que só abre para quem tem acesso a este repositório privado. Mande o arquivo direto ao streamer. Ele abre por cima da versão antiga, e os dados continuam. O texto de [docs/instalar.md](docs/instalar.md) explica a instalação para ele.
 
 O programa também sabe se atualizar sozinho, mas isso está desligado: exigiria deixar os instaladores em um endereço público. Para ligar, preencha `publish` no `electron-builder.yml`.
 
