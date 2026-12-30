@@ -1,7 +1,7 @@
 {
   "name": "pokeroleta",
   "productName": "PokeRoleta",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Sorteios da live na Twitch, com roleta no OBS.",
   "main": "./out/main/index.js",
@@ -14,8 +14,7 @@
     "test": "node testes/rodar.mjs",
     "test:app": "electron-vite build && node testes/app.mts",
     "test:instalador": "electron-vite build && node testes/instalador.mts",
-    "instalador": "electron-vite build && electron-builder --win --publish never",
-    "publicar": "node ferramentas/publicar.mjs"
+    "instalador": "electron-vite build && electron-builder --win --publish never"
   },
   "devDependencies": {
     "@fontsource-variable/nunito-sans": "^6.0.2",

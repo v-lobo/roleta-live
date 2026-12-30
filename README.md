@@ -16,23 +16,25 @@ npm run dev        # abre o programa e recarrega a cada mudança
 npm test           # testes das regras e da conexão com a Twitch
 npm run test:app   # usa o programa inteiro com uma Twitch de mentira (requer o Edge)
 npm run typecheck
-npm run instalador # monta o instalador em dist, sem publicar
+npm run instalador # monta o instalador na pasta dist
 ```
 
 `npm test` roda no Node que vem dentro do Electron, o mesmo que o programa usa.
 
 `npm run test:app` usa a mesma porta do programa. Feche o PokeRoleta antes de rodar.
 
-## Publicar uma versão
+## Entregar uma versão nova
 
 ```powershell
 npm version patch  # aumenta a versão e cria o commit e a tag
-npm run publicar   # confere tudo, monta o instalador e publica
+npm run instalador # monta dist/PokeRoleta-Instalador-….exe
 ```
 
-Os instaladores ficam em um repositório público, [`v-lobo/pokeroleta-instaladores`](https://github.com/v-lobo/pokeroleta-instaladores), e quem já tem o programa recebe a versão nova sozinho. O texto da página desse repositório é o de [docs/instalar.md](docs/instalar.md). O `publicar` só aceita o que está em um commit, para imagens locais não irem junto sem querer.
+Mande o arquivo direto ao streamer. Ele abre por cima da versão antiga, e os dados continuam. O texto de [docs/instalar.md](docs/instalar.md) explica a instalação para ele.
 
-Depois de mudar algo na instalação ou na atualização, rode `npm run test:instalador`. Ele instala neste PC um programa separado, "PokeRoleta Teste", passa por duas atualizações com um servidor local e desinstala tudo no fim. Leva uns 5 minutos.
+O programa também sabe se atualizar sozinho, mas isso está desligado: exigiria deixar os instaladores em um endereço público. Para ligar, preencha `publish` no `electron-builder.yml`.
+
+Depois de mudar algo na instalação ou na atualização, rode `npm run test:instalador`. Ele instala neste PC um programa separado, "PokeRoleta Teste", atualiza-o sozinho e à mão e desinstala tudo no fim. Leva uns 5 minutos.
 
 ## Sprites WebP da roleta
 

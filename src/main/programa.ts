@@ -81,7 +81,7 @@ export class Programa {
 
   constructor(opcoes: {
     versao: string
-    /** Nulo quando o programa roda pelo código. */
+    /** Nulo quando as versões novas são instaladas à mão. */
     distribuidor: Distribuidor | null
     twitch: EnderecosDaTwitch
     cofres: Record<QualConta, Cofre>

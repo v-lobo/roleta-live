@@ -143,8 +143,8 @@ Mensagens editáveis, que podem ser desligadas: sorteio aberto, sorteado (com a 
 
 - Electron, com TypeScript em todas as partes e telas em React. Dados em SQLite, no PC do streamer.
 - Instalador para Windows, sem exigir administrador.
-- Atualização automática a partir de um repositório público só com os instaladores. O programa procura ao abrir e a cada 4 horas.
-- Quando a versão nova está pronta, o painel avisa. Ela é instalada ao fechar o programa ou pelo botão "Atualizar agora". Com um bloco aberto, nada é baixado nem instalado.
+- O instalador é enviado direto ao streamer, e cada versão nova também. Ele a abre por cima da antiga, e os dados continuam.
+- A atualização automática está pronta, mas desligada, porque exigiria deixar os instaladores em um endereço público. Ligada, ela procura versões novas ao abrir e a cada 4 horas, avisa no painel e instala ao fechar o programa ou pelo botão "Atualizar agora". Com um bloco aberto, nada é baixado nem instalado.
 
 Motivos registrados em [ADR 0001](adr/0001-app-local-no-pc-do-streamer.md) e [ADR 0002](adr/0002-electron-em-vez-de-tauri.md).
 
@@ -157,7 +157,7 @@ Tudo abaixo faz parte da primeira versão.
 3. **Vitórias:** blocos, lista, entrega, correções, disputas externas e a opção de impedir quem já venceu no bloco.
 4. **Roleta final:** faixa, roda, captura, sons e mensagens do bot.
 5. **Rankings, mural e histórico.**
-6. **Instalador e atualização automática.**
+6. **Instalador e atualização.**
 
 ## Fora da primeira versão
 

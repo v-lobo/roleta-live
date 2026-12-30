@@ -27,7 +27,7 @@ export class Atualizador {
   #interrupcao: AbortController | null = null
   #relogio: NodeJS.Timeout | undefined
 
-  /** Sem um distribuidor, o programa está rodando pelo código e não se atualiza. */
+  /** Sem um distribuidor, o programa não procura versões novas: elas são instaladas à mão. */
   constructor(distribuidor: Distribuidor | null, aoMudar: () => void) {
     this.#distribuidor = distribuidor
     this.#aoMudar = aoMudar

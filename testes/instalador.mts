@@ -1,5 +1,6 @@
 /**
- * Instala o programa de verdade neste Windows e o atualiza duas vezes a partir de um servidor local.
+ * Instala o programa de verdade neste Windows e o atualiza dos dois jeitos: com um servidor local e
+ * abrindo o instalador da versão nova.
  * Usa um nome só seu, "PokeRoleta Teste", para não tocar no programa nem nos dados de quem roda o
  * teste, e desinstala tudo no fim. Leva alguns minutos.
  */
@@ -25,7 +26,7 @@ const INSTALADO = join(local, 'Programs', NOME_DA_PASTA)
 const PROGRAMA = join(INSTALADO, `${NOME}.exe`)
 const DADOS = join(process.env['APPDATA'] ?? '', NOME)
 const BAIXADOS = join(local, `${NOME_DA_PASTA}-updater`)
-const VERSOES = ['0.0.1', '0.0.2', '0.0.3'] as const
+const VERSOES = ['0.0.1', '0.0.2', '0.0.3', '0.0.4'] as const
 
 const montados = await mkdtemp(join(tmpdir(), 'pokeroleta-instalador-'))
 await mkdir(CAPTURAS, { recursive: true })
@@ -72,6 +73,9 @@ const montar = (versao: string) =>
       publish: [{ provider: 'generic', url: endereco }]
     }
   })
+
+const instalar = (versao: (typeof VERSOES)[number]) =>
+  executar(join(montados, versao, `PokeRoleta-Instalador-${versao}.exe`), ['/S'])
 
 /** A versão que está gravada no executável instalado. */
 async function lerVersaoInstalada(): Promise<string> {
@@ -135,8 +139,7 @@ const fotografar = (nome: string) => painel.screenshot({ path: join(CAPTURAS, `$
 try {
   assert.ok(!existsSync(INSTALADO), `Já existe algo em ${INSTALADO}`)
   for (const versao of VERSOES) await montar(versao)
-  const instalador = join(montados, VERSOES[0], `PokeRoleta-Instalador-${VERSOES[0]}.exe`)
-  await executar(instalador, ['/S'])
+  await instalar('0.0.1')
   assert.equal(await lerVersaoInstalada(), '0.0.1')
 
   // A última versão já está instalada
@@ -201,10 +204,22 @@ try {
   await abrir()
   await ler('PokeRoleta 0.0.3')
   await ler('Esta é a versão mais nova.')
-  const volume = painel.getByRole('slider', { name: 'Volume da roleta' })
-  assert.equal(await volume.inputValue(), '35')
+  const lerVolume = () => painel.getByRole('slider', { name: 'Volume da roleta' }).inputValue()
+  assert.equal(await lerVolume(), '35')
+
+  // À mão: o instalador fecha o programa, mesmo com um bloco aberto, e o bloco continua na volta
+  await pedir('iniciarBloco')
+  await instalar('0.0.4')
+  programa = null
+  assert.equal(await lerVersaoInstalada(), '0.0.4')
+  await fecharProcessos()
+  await abrir()
+  await ler('PokeRoleta 0.0.4')
+  assert.equal(await lerVolume(), '35')
+  await painel.getByRole('navigation').getByRole('button', { name: 'Bloco' }).click()
+  await painel.getByRole('button', { name: 'Encerrar bloco' }).waitFor()
   await fechar()
-  console.log('Instalador: ok. Instalou, esperou o bloco, atualizou ao fechar e pelo botão.')
+  console.log('Instalador: ok. Instalou, esperou o bloco e atualizou ao fechar, pelo botão e à mão.')
 } catch (erro) {
   const janela = acharAberto()?.windows()[0]
   await janela?.screenshot({ path: join(CAPTURAS, 'falha.png') }).catch(() => undefined)

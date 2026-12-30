@@ -203,7 +203,7 @@ try {
   await clicar('Bloquear')
   await painel.getByRole('button', { name: 'Desbloquear Nightbot' }).waitFor()
   assert.equal(await painel.getByRole('alert').count(), 0, 'o erro some quando dá certo')
-  await painel.getByText('As atualizações só funcionam no programa instalado.').waitFor()
+  await painel.getByText('Para atualizar, abra o instalador da versão nova.').waitFor()
   await fotografar(painel, '03-configuracoes')
 
   // Regras e atalhos

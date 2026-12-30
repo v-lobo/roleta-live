@@ -60,7 +60,7 @@ function BotaoDeAtualizar({ pedir }: { pedir: Pedir }) {
 function descrever(atualizacao: EstadoDaAtualizacao, comBloco: boolean): string {
   switch (atualizacao.tipo) {
     case 'desligada':
-      return 'As atualizações só funcionam no programa instalado.'
+      return 'Para atualizar, abra o instalador da versão nova.'
     case 'procurando':
       return 'Procurando uma versão nova…'
     case 'em-dia':

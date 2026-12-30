@@ -1,5 +1,5 @@
-# Como o instalador é montado. O que está em `appId`, `productName` e `publish` não deve mudar depois
-# da primeira versão publicada: é por eles que um programa já instalado encontra a próxima.
+# Como o instalador é montado. `appId` e `productName` não devem mudar depois da primeira entrega: é
+# por eles que uma versão nova entra no lugar da antiga e encontra os dados.
 appId: com.github.v-lobo.pokeroleta
 productName: PokeRoleta
 
@@ -29,9 +29,6 @@ nsis:
   # Os rankings e o login continuam no PC mesmo se o programa for desinstalado.
   deleteAppDataOnUninstall: false
 
-# Um repositório público só com os instaladores. O código continua no privado.
-publish:
-  provider: github
-  owner: v-lobo
-  repo: pokeroleta-instaladores
-  releaseType: release
+# Os instaladores são entregues à mão. Com um endereço aqui, o programa instalado passaria a procurar
+# e a instalar versões novas sozinho.
+publish: null

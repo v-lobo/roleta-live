@@ -43,7 +43,7 @@ export type EstadoDoServidor =
   | { tipo: 'falhou'; motivo: string }
 
 export type EstadoDaAtualizacao =
-  /** Rodando pelo código, sem instalador. */
+  /** Não há de onde baixar: cada versão nova é instalada à mão. */
   | { tipo: 'desligada' }
   | { tipo: 'procurando' }
   | { tipo: 'em-dia' }

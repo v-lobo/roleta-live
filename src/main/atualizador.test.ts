@@ -126,7 +126,7 @@ describe('atualização do programa', () => {
     })
   })
 
-  it('rodando pelo código, fica desligada', async () => {
+  it('sem um endereço de onde baixar, fica desligada', async () => {
     const atualizador = new Atualizador(null, () => undefined)
     atualizador.iniciar()
     await atualizador.procurar()

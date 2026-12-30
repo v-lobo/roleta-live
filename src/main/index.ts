@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, shell } from 'electron'
@@ -42,7 +42,7 @@ async function iniciar(): Promise<void> {
   if (!banco) return app.quit()
   const programa = new Programa({
     versao: app.getVersion(),
-    distribuidor: app.isPackaged ? new DistribuidorDeInstaladores() : null,
+    distribuidor: temOndeBuscar() ? new DistribuidorDeInstaladores() : null,
     banco,
     twitch: escolherTwitch(),
     cofres: {
@@ -65,6 +65,11 @@ async function iniciar(): Promise<void> {
 
   janela = abrirPainel()
   await programa.iniciar()
+}
+
+/** O electron-builder só grava este arquivo quando há um endereço de onde baixar versões novas. */
+function temOndeBuscar(): boolean {
+  return app.isPackaged && existsSync(join(process.resourcesPath, 'app-update.yml'))
 }
 
 function abrirDados(): DatabaseSync | null {
