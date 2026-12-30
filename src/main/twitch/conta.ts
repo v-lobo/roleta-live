@@ -1,4 +1,5 @@
 import type { EstadoDaConta, UsuarioDaTwitch } from '../../compartilhado/painel'
+import { PERMISSAO_DE_FALAR } from './enderecos'
 import { LoginRecusado, type Chaves, type LoginDaTwitch, type Sessao } from './login'
 
 export interface Cofre {
@@ -17,6 +18,8 @@ export class ContaTwitch {
   #renovacao: Promise<string> | null = null
   #login: AbortController | null = null
   #validacao: NodeJS.Timeout | undefined
+  /** Logins feitos antes de o programa falar no chat não têm essa permissão. */
+  #podeFalar = true
 
   readonly #twitch: LoginDaTwitch
   readonly #cofre: Cofre
@@ -73,7 +76,7 @@ export class ContaTwitch {
         if (login.signal.aborted) return
         this.#login = null
         const aviso = erro instanceof Error ? erro.message : 'Não foi possível conectar a conta.'
-        this.#mudar({ tipo: 'desconectada', aviso })
+        this.#desistirDoLogin(aviso)
       })
   }
 
@@ -81,7 +84,7 @@ export class ContaTwitch {
     if (!this.#login) return
     this.#login.abort()
     this.#login = null
-    this.#mudar({ tipo: 'desconectada' })
+    this.#desistirDoLogin()
   }
 
   async desconectar(): Promise<void> {
@@ -135,28 +138,39 @@ export class ContaTwitch {
   }
 
   async #concluirLogin(chaves: Chaves, cancelar: AbortSignal): Promise<void> {
-    const dono = await this.#twitch.validar(chaves.acesso)
-    if (!dono) throw new Error('A Twitch não reconheceu o login. Tente de novo.')
+    const validado = await this.#twitch.validar(chaves.acesso)
+    if (!validado) throw new Error('A Twitch não reconheceu o login. Tente de novo.')
+    const { dono, permissoes } = validado
     const nome = await this.#buscarNome(chaves.acesso, dono.id).catch(() => dono.login)
     if (cancelar.aborted) return
     this.#login = null
+    this.#podeFalar = permissoes.includes(PERMISSAO_DE_FALAR)
     this.#sessao = { ...chaves, usuario: { ...dono, nome } }
     await this.#cofre.gravar(this.#sessao)
     this.#entrar(this.#sessao.usuario)
+  }
+
+  /** Quem só estava refazendo o login, para dar uma permissão a mais, continua conectado. */
+  #desistirDoLogin(aviso?: string): void {
+    if (this.#sessao) this.#entrar(this.#sessao.usuario)
+    else this.#mudar(aviso ? { tipo: 'desconectada', aviso } : { tipo: 'desconectada' })
   }
 
   #entrar(usuario: UsuarioDaTwitch): void {
     clearInterval(this.#validacao)
     // A Twitch exige que programas com login aberto confiram o acesso de hora em hora.
     this.#validacao = setInterval(() => void this.#validar(), INTERVALO_DE_VALIDACAO_MS)
-    this.#mudar({ tipo: 'conectada', usuario })
+    this.#mudar({ tipo: 'conectada', usuario, podeFalar: this.#podeFalar })
   }
 
   async #validar(): Promise<void> {
     const acesso = this.#sessao?.acesso
     if (!acesso) return
     try {
-      if (!(await this.#twitch.validar(acesso))) await this.renovarAcesso(acesso)
+      const validado =
+        (await this.#twitch.validar(acesso)) ??
+        (await this.#twitch.validar(await this.renovarAcesso(acesso)))
+      if (validado) this.#podeFalar = validado.permissoes.includes(PERMISSAO_DE_FALAR)
     } catch {
       // Login recusado já virou "expirada" em #renovar. Falha de rede fica para a próxima vez.
     }

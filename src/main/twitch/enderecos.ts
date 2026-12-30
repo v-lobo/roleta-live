@@ -13,9 +13,14 @@ export const TWITCH: EnderecosDaTwitch = {
   eventos: 'wss://eventsub.wss.twitch.tv/ws'
 }
 
-/** Ler o chat, conferir seguidores e listar quem está no chat. */
+export const PERMISSAO_DE_FALAR = 'user:write:chat'
+
+/** Ler o chat, conferir seguidores, listar quem está no chat e, se o streamer quiser, falar nele. */
 export const PERMISSOES_DO_STREAMER = [
   'user:read:chat',
   'moderator:read:followers',
-  'moderator:read:chatters'
+  'moderator:read:chatters',
+  PERMISSAO_DE_FALAR
 ]
+
+export const PERMISSOES_DO_BOT = [PERMISSAO_DE_FALAR]

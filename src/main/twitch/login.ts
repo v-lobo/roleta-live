@@ -20,6 +20,11 @@ export interface Chaves {
   expiraEm: number
 }
 
+export interface AcessoValidado {
+  dono: { id: string; login: string }
+  permissoes: string[]
+}
+
 const PRAZO_MS = 15_000
 
 /** Login por código: a pessoa autoriza no site da Twitch e nenhuma senha passa por aqui. */
@@ -95,7 +100,7 @@ export class LoginDaTwitch {
   }
 
   /** Devolve null quando o acesso não vale mais. */
-  async validar(acesso: string): Promise<{ id: string; login: string } | null> {
+  async validar(acesso: string): Promise<AcessoValidado | null> {
     const resposta = await fetch(`${this.#base}/validate`, {
       headers: { authorization: `OAuth ${acesso}` },
       signal: AbortSignal.timeout(PRAZO_MS)
@@ -103,7 +108,10 @@ export class LoginDaTwitch {
     if (resposta.status === 401) return null
     if (!resposta.ok) throw new Error(`A Twitch não validou o login (${resposta.status}).`)
     const corpo = (await resposta.json()) as Record<string, unknown>
-    return { id: texto(corpo, 'user_id'), login: texto(corpo, 'login') }
+    return {
+      dono: { id: texto(corpo, 'user_id'), login: texto(corpo, 'login') },
+      permissoes: Array.isArray(corpo['scopes']) ? corpo['scopes'].map(String) : []
+    }
   }
 
   async revogar(acesso: string): Promise<void> {

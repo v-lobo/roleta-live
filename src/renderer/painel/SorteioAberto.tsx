@@ -3,13 +3,16 @@ import {
   descreverChance,
   descreverPremio,
   descreverTempo,
+  listarVencedores,
+  MUITA_GENTE_NA_RODA,
   podeVencerDeNovo,
   type Fase,
-  type Participante,
-  type Sorteio
+  type Sorteio,
+  type TipoDeRoleta
 } from '../../compartilhado/sorteio'
 import { calcularResto, useAgora } from '../useAgora'
 import { BotaoComPergunta } from './BotaoComPergunta'
+import { EscolhaDaRoleta } from './EscolhaDaRoleta'
 import type { Pedir } from './Painel'
 
 const ROTULOS_DO_GIRO: Record<Exclude<Fase['tipo'], 'resgate'>, string> = {
@@ -22,13 +25,15 @@ const ROTULOS_DO_GIRO: Record<Exclude<Fase['tipo'], 'resgate'>, string> = {
 export function SorteioAberto({
   sorteio,
   chat,
+  mudarRoleta,
   pedir
 }: {
   sorteio: Sorteio
   chat: EstadoDoChat
+  mudarRoleta: (roleta: TipoDeRoleta) => void
   pedir: Pedir
 }) {
-  const { fase, participantes, vencedores, teste } = sorteio
+  const { fase, participantes, roleta, vencedores, teste } = sorteio
 
   return (
     <div className="andamento">
@@ -76,6 +81,17 @@ export function SorteioAberto({
           Aceitar {fase.sorteado.nome} mesmo assim
         </button>
       )}
+      <EscolhaDaRoleta
+        roleta={roleta}
+        impedida={fase.tipo === 'girando'}
+        mudar={mudarRoleta}
+      />
+      {roleta === 'roda' && participantes.length >= MUITA_GENTE_NA_RODA && (
+        <p className="apoio">
+          Com {participantes.length} participantes, os nomes ficam pequenos na roda. A faixa mostra
+          melhor.
+        </p>
+      )}
       <BotaoComPergunta
         // Mudar de fase desfaz uma pergunta que ficou para trás.
         key={fase.tipo}
@@ -98,13 +114,6 @@ export function SorteioAberto({
       )}
     </div>
   )
-}
-
-/** Como "Ana (2x), Beto", para quem venceu mais de uma vez no mesmo sorteio. */
-function listarVencedores(vencedores: Participante[]): string {
-  return [...Map.groupBy(vencedores, (v) => v.id).values()]
-    .map((vezes) => `${vezes[0]?.nome}${vezes.length > 1 ? ` (${vezes.length}x)` : ''}`)
-    .join(', ')
 }
 
 function Momento({ sorteio }: { sorteio: Sorteio }) {

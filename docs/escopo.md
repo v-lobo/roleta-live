@@ -96,7 +96,7 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
   - Aba com o mural de especiais: vencedor, prêmio, data e origem.
   - Nunca mostra pendentes.
 - **Histórico:** blocos por data com os seus vencedores, e busca por nick com tudo o que a pessoa já ganhou.
-- **Configurações:** contas da Twitch, textos do bot, atalhos de prêmio, bloqueados, sons e padrões do sorteio.
+- **Configurações:** quem fala no chat e com quais textos, conta do bot, volume, bloqueados e como pôr a roleta no OBS. Os atalhos de prêmio e as regras são ajustados na própria tela do bloco, que lembra os últimos usados.
 
 O histórico segue a conta da Twitch, então quem troca de nick mantém as vitórias.
 
@@ -105,25 +105,31 @@ O histórico segue a conta da Twitch, então quem troca de nick mantém as vitó
 Uma fonte de navegador com fundo transparente, servida pelo próprio programa no mesmo PC.
 
 1. **Aberto:** palavra-chave, prêmio, cronômetro e número de participantes.
-2. **Giro:** faixa horizontal ou roda clássica, à escolha em cada sorteio. O app lembra a última. Com cerca de 60 participantes ou mais, o painel sugere a faixa.
+2. **Giro:** faixa horizontal ou roda clássica, à escolha em cada sorteio. O app lembra a última, e dá para trocar entre um giro e outro. A partir de 60 participantes, o painel sugere a faixa.
 3. **Captura:** a Pokébola balança enquanto o prazo corre.
 4. **Resultado:** nick, prêmio e chance, ou "escapou!".
 5. **De volta à chamada:** depois de alguns segundos o resultado dá lugar à palavra-chave, que continua valendo. A roleta só some quando o sorteio é encerrado.
 
 - Cada participante recebe um Pokémon aleatório, sem efeito na chance. Na roda, a fatia do sub é maior conforme o multiplicador.
 - Roleta e rankings em pixel art, no estilo Game Boy Advance. O painel é mais limpo.
-- Sons de giro, captura e fuga, livres de direitos e com volume ajustável.
+- Sons de entrada, giro, captura e fuga, com volume ajustável. São criados pelo próprio programa, então não há direitos de terceiros.
+- Funciona a partir do Chromium 103, o navegador interno de versões do OBS anteriores à 31.
 - Sorteio de teste com participantes falsos, que não grava nada nem fala no chat e funciona até sem conta conectada. Os sorteados falsos se revezam: um responde, o seguinte escapa.
 
 ## Bot no chat
 
 Mensagens editáveis, que podem ser desligadas: sorteio aberto, sorteado (com a chance e o prazo), capturado, escapou e sorteio encerrado. Ele não confirma cada entrada.
 
+- As mensagens começam desligadas, até o streamer escolher quem fala.
+- Se uma mensagem não sair, o painel avisa e diz o motivo. O sorteio continua normalmente.
+- O que o programa escreve no chat nunca conta como entrada nem como resgate, mesmo pela conta do streamer.
+- Se o programa fechar durante um resgate, o sorteado é chamado de novo na reabertura.
+
 ## Contas da Twitch
 
 | Conta | Para quê |
 |---|---|
-| Streamer | Ler o chat, conferir seguidores e listar quem está no chat |
+| Streamer | Ler o chat, conferir seguidores, listar quem está no chat e, se escolher assim, escrever as mensagens |
 | Bot (opcional) | Escrever as mensagens |
 
 - O streamer escolhe por qual conta as mensagens saem: a do bot, que ele mesmo cria e conecta, ou a dele próprio.

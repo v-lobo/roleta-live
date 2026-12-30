@@ -20,9 +20,9 @@ let cofre: CofreNaMemoria
 let conta: ContaTwitch
 let leitor: LeitorDeChat | undefined
 
-const criarConta = () =>
+const criarConta = (permissoes = ['user:read:chat']) =>
   new ContaTwitch({
-    twitch: new LoginDaTwitch(`${twitch.base}/oauth2`, 'cliente', ['user:read:chat']),
+    twitch: new LoginDaTwitch(`${twitch.base}/oauth2`, 'cliente', permissoes),
     cofre,
     buscarNome: (acesso, id) => api.buscarNome(acesso, id),
     aoMudar: () => undefined
@@ -57,7 +57,8 @@ describe('login', () => {
     await vi.waitFor(() =>
       expect(conta.estado).toEqual({
         tipo: 'conectada',
-        usuario: { id: '1000', login: 'streamer', nome: 'Streamer' }
+        usuario: { id: '1000', login: 'streamer', nome: 'Streamer' },
+        podeFalar: false
       })
     )
     expect(cofre.sessao?.usuario.nome).toBe('Streamer')
@@ -142,6 +143,50 @@ describe('consultas', () => {
     twitch.contas.set('nightbot', { id: '19', nome: 'Nightbot' })
     expect(await api.buscarConta(conta, 'nightbot')).toEqual({ id: '19', nome: 'Nightbot' })
     expect(await api.buscarConta(conta, 'ninguem')).toBeNull()
+  })
+})
+
+describe('falar no chat', () => {
+  const conectarParaFalar = async () => {
+    conta = criarConta(['user:write:chat'])
+    await conectar()
+  }
+
+  it('escreve em nome da conta', async () => {
+    await conectarParaFalar()
+    expect(conta.estado).toMatchObject({ podeFalar: true })
+    await api.enviarMensagem(conta, '1000', 'oi, chat')
+    expect(twitch.ditas).toEqual([{ autor: 'Streamer', texto: 'oi, chat' }])
+  })
+
+  it('descobre ao abrir se o login guardado tem a permissão', async () => {
+    await conectar()
+    conta.encerrar()
+    twitch.vencerAcessos()
+    conta = criarConta()
+    await conta.restaurar()
+    expect(conta.estado).toMatchObject({ tipo: 'conectada', podeFalar: false })
+    expect(twitch.renovacoes).toBe(1)
+  })
+
+  it('ganha a permissão refazendo o login, e quem desiste no meio continua conectado', async () => {
+    await conectar()
+    conta.encerrar()
+    conta = criarConta(['user:write:chat'])
+    await conta.restaurar()
+    twitch.autorizado = false
+    await conta.conectar()
+    expect(conta.estado.tipo).toBe('aguardando')
+    conta.cancelarLogin()
+    expect(conta.estado).toMatchObject({ tipo: 'conectada', podeFalar: false })
+    await conectar()
+    expect(conta.estado).toMatchObject({ tipo: 'conectada', podeFalar: true })
+  })
+
+  it('conta por que a Twitch segurou a mensagem', async () => {
+    await conectarParaFalar()
+    twitch.motivoParaSegurar = 'chat só para subs'
+    await expect(api.enviarMensagem(conta, '1000', 'oi')).rejects.toThrow('chat só para subs')
   })
 })
 

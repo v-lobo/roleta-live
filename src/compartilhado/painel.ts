@@ -1,4 +1,11 @@
-import type { Barreira, ConfiguracaoDoSorteio, Premio, Sorteio } from './sorteio'
+import type { Acontecimento, Mensagem, Mensagens, QuemFala } from './mensagens'
+import type {
+  Barreira,
+  ConfiguracaoDoSorteio,
+  Premio,
+  Sorteio,
+  TipoDeRoleta
+} from './sorteio'
 import type { Bloco, ListaDoBloco, Origem, VencedorInformado } from './vitorias'
 
 export interface Conta {
@@ -10,10 +17,14 @@ export interface UsuarioDaTwitch extends Conta {
   login: string
 }
 
+/** O streamer sempre conecta a conta do canal. A do bot é opcional. */
+export type QualConta = 'streamer' | 'bot'
+
 export type EstadoDaConta =
   | { tipo: 'desconectada'; aviso?: string }
   | { tipo: 'aguardando'; codigo: string; endereco: string; expiraEm: number }
-  | { tipo: 'conectada'; usuario: UsuarioDaTwitch }
+  /** `podeFalar` diz se a pessoa autorizou o programa a escrever no chat em nome dela. */
+  | { tipo: 'conectada'; usuario: UsuarioDaTwitch; podeFalar: boolean }
   /** O login guardado deixou de valer e precisa ser refeito. */
   | { tipo: 'expirada'; usuario: UsuarioDaTwitch }
 
@@ -33,6 +44,7 @@ export interface Barrado extends Conta {
   motivo:
     | Exclude<Barreira, 'participando' | 'venceu' | 'removido'>
     | 'bloqueado'
+    | 'bot'
     | 'sem-conferencia'
 }
 
@@ -45,6 +57,7 @@ export interface Portaria {
 
 export interface EstadoDoPainel {
   conta: EstadoDaConta
+  bot: EstadoDaConta
   chat: EstadoDoChat
   servidor: EstadoDoServidor
   /** O bloco aberto agora. */
@@ -53,6 +66,11 @@ export interface EstadoDoPainel {
   portaria: Portaria
   bloqueados: Conta[]
   atalhos: Premio[]
+  mensagens: Mensagens
+  /** Por que a última mensagem não saiu no chat. Nulo quando ela saiu. */
+  falhaDaMensagem: string | null
+  /** Dos sons da roleta, de 0 a 100. */
+  volume: number
   /** A do último sorteio aberto, para o próximo começar igual. */
   ultimaConfiguracao: ConfiguracaoDoSorteio | null
   /** Muda sempre que um bloco, uma vitória ou uma entrega muda: hora de refazer as consultas. */
@@ -63,10 +81,10 @@ export type Resposta = { ok: true } | { ok: false; erro: string }
 
 /** O que o painel pode pedir ao programa. */
 export interface Acoes {
-  conectarConta(): Promise<Resposta>
-  cancelarLogin(): Promise<Resposta>
-  desconectarConta(): Promise<Resposta>
-  abrirPaginaDeLogin(): Promise<Resposta>
+  conectarConta(qual: QualConta): Promise<Resposta>
+  cancelarLogin(qual: QualConta): Promise<Resposta>
+  desconectarConta(qual: QualConta): Promise<Resposta>
+  abrirPaginaDeLogin(qual: QualConta): Promise<Resposta>
   copiar(texto: string): Promise<Resposta>
 
   iniciarBloco(): Promise<Resposta>
@@ -75,6 +93,7 @@ export interface Acoes {
   abrirSorteio(configuracao: ConfiguracaoDoSorteio): Promise<Resposta>
   /** Abre um sorteio de teste, com participantes falsos. */
   testarSorteio(configuracao: ConfiguracaoDoSorteio, participantes: number): Promise<Resposta>
+  mudarRoleta(roleta: TipoDeRoleta): Promise<Resposta>
   girar(): Promise<Resposta>
   confirmarResgate(): Promise<Resposta>
   encerrarSorteio(): Promise<Resposta>
@@ -84,6 +103,12 @@ export interface Acoes {
   bloquearNick(nick: string): Promise<Resposta>
   desbloquearConta(id: string): Promise<Resposta>
   gravarAtalhos(atalhos: Premio[]): Promise<Resposta>
+  mudarQuemFala(quemFala: QuemFala): Promise<Resposta>
+  /** Só o que mudou. Duas edições seguidas não podem desfazer uma à outra. */
+  mudarMensagem(acontecimento: Acontecimento, mudanca: Partial<Mensagem>): Promise<Resposta>
+  /** Escreve uma mensagem de teste no chat, pela conta escolhida. */
+  testarMensagem(): Promise<Resposta>
+  gravarVolume(volume: number): Promise<Resposta>
 
   /** Registra vitórias informadas à mão: disputas externas ou algo que ficou esquecido. */
   registrarVitorias(
@@ -107,6 +132,7 @@ export const NOMES_DAS_ACOES = [
   'encerrarBloco',
   'abrirSorteio',
   'testarSorteio',
+  'mudarRoleta',
   'girar',
   'confirmarResgate',
   'encerrarSorteio',
@@ -115,6 +141,10 @@ export const NOMES_DAS_ACOES = [
   'bloquearNick',
   'desbloquearConta',
   'gravarAtalhos',
+  'mudarQuemFala',
+  'mudarMensagem',
+  'testarMensagem',
+  'gravarVolume',
   'registrarVitorias',
   'corrigirVitoria',
   'anularVitoria',

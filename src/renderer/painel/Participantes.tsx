@@ -15,7 +15,8 @@ const MOTIVOS: Record<Barrado['motivo'], string> = {
   'sem-conferencia': 'não deu para conferir o follow',
   'dono-do-canal': 'é a conta do canal',
   moderador: 'é da moderação',
-  bloqueado: 'está na lista de bloqueados'
+  bloqueado: 'está na lista de bloqueados',
+  bot: 'é a conta do bot'
 }
 
 export function Participantes({

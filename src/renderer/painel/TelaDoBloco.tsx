@@ -1,8 +1,12 @@
 import { useCallback, useState } from 'react'
+import { explicarSilencio } from '../../compartilhado/mensagens'
 import type { EstadoDoPainel } from '../../compartilhado/painel'
-import { REGRAS_INICIAIS, type ConfiguracaoDoSorteio } from '../../compartilhado/sorteio'
+import {
+  REGRAS_INICIAIS,
+  type ConfiguracaoDoSorteio,
+  type TipoDeRoleta
+} from '../../compartilhado/sorteio'
 import { descreverData, descreverHora, lerDia, type Bloco } from '../../compartilhado/vitorias'
-import { Bloqueados } from './Bloqueados'
 import { BotaoComPergunta } from './BotaoComPergunta'
 import { Conexao } from './Conexao'
 import { FormularioDeVitorias } from './FormularioDeVitorias'
@@ -16,7 +20,8 @@ import { SorteioAberto } from './SorteioAberto'
 const DEMONSTRACAO: ConfiguracaoDoSorteio = {
   palavraChave: '!pokebola',
   premio: { tipo: 'moeda', moeda: 'KK', quantia: 5 },
-  regras: REGRAS_INICIAIS
+  regras: REGRAS_INICIAIS,
+  roleta: 'roda'
 }
 const FALSOS_NA_DEMONSTRACAO = 30
 
@@ -24,15 +29,22 @@ export function TelaDoBloco({
   estado,
   oculta,
   pedir,
-  abrirLista
+  abrirLista,
+  abrirConfiguracoes
 }: {
   estado: EstadoDoPainel
   /** A tela continua montada enquanto outra aparece, para não perder o que foi digitado. */
   oculta: boolean
   pedir: Pedir
   abrirLista: () => void
+  abrirConfiguracoes: () => void
 }) {
-  const { bloco, sorteio } = estado
+  const { bloco, conta, bot, mensagens, falhaDaMensagem, sorteio } = estado
+  // Sem a conta do canal, a tela inteira já pede para conectar.
+  const semMensagens =
+    conta.tipo === 'conectada'
+      ? (explicarSilencio(mensagens.quemFala, conta, bot) ?? falhaDaMensagem)
+      : null
 
   const encerrar = async () => {
     const temVencedores = bloco !== null && bloco.vitorias > 0
@@ -48,6 +60,12 @@ export function TelaDoBloco({
           comSorteio={sorteio !== null && !sorteio.teste}
           encerrar={() => void encerrar()}
         />
+      )}
+      {semMensagens && (
+        <p className="barra aviso" role="status">
+          As mensagens não estão saindo no chat. {semMensagens}
+          <button onClick={abrirConfiguracoes}>Resolver</button>
+        </p>
       )}
       <Conteudo estado={estado} pedir={pedir} />
     </div>
@@ -84,7 +102,7 @@ function BarraDoBloco({
 }
 
 function Conteudo({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
-  const { conta, chat, bloco, sorteio, portaria, bloqueados, atalhos } = estado
+  const { conta, chat, bloco, sorteio, portaria, atalhos } = estado
   // Fica aqui, e não no formulário, para sobreviver enquanto um sorteio está aberto.
   const [rascunho, setRascunho] = useState<RascunhoDeSorteio>(() =>
     criarRascunhoDeSorteio(estado.ultimaConfiguracao)
@@ -94,6 +112,10 @@ function Conteudo({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
     (mudanca) => setRascunho((atual) => ({ ...atual, ...mudanca })),
     []
   )
+  // O formulário acompanha, para o próximo sorteio já abrir com a mesma roleta.
+  const mudarRoleta = async (roleta: TipoDeRoleta) => {
+    if (await pedir(window.pokeroleta.mudarRoleta(roleta))) editar({ roleta })
+  }
   const testar = () =>
     void pedir(
       window.pokeroleta.testarSorteio(lerSorteio(rascunho) ?? DEMONSTRACAO, FALSOS_NA_DEMONSTRACAO)
@@ -103,11 +125,16 @@ function Conteudo({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
     return (
       <main>
         <section className="controle" aria-label="Sorteio">
-          <SorteioAberto sorteio={sorteio} chat={chat} pedir={pedir} />
+          <SorteioAberto
+            sorteio={sorteio}
+            chat={chat}
+            mudarRoleta={(roleta) => void mudarRoleta(roleta)}
+            pedir={pedir}
+          />
         </section>
         {conta.tipo !== 'conectada' && !sorteio.teste ? (
           // O login caiu no meio do sorteio: o controle continua ao lado enquanto ele é refeito.
-          <Conexao conta={conta} pedir={pedir} />
+          <Conexao qual="streamer" conta={conta} pedir={pedir} />
         ) : (
           <Participantes sorteio={sorteio} portaria={portaria} pedir={pedir} />
         )}
@@ -118,7 +145,7 @@ function Conteudo({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
   if (conta.tipo !== 'conectada') {
     return (
       <main className="sozinha">
-        <Conexao conta={conta} pedir={pedir} testar={testar} />
+        <Conexao qual="streamer" conta={conta} pedir={pedir} testar={testar} />
       </main>
     )
   }
@@ -172,7 +199,6 @@ function Conteudo({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
       </section>
       <div className="preparo">
         <Regras rascunho={rascunho} editar={editar} />
-        <Bloqueados bloqueados={bloqueados} pedir={pedir} />
       </div>
     </main>
   )

@@ -38,6 +38,10 @@ _Evitar_: Inscrito (confunde com sub), jogador
 Uma rodada da roleta que escolhe um sorteado entre os participantes daquele momento. Quem entra durante um giro ou um resgate concorre a partir do giro seguinte.
 _Evitar_: Rodada, spin, sorteio
 
+**Roda** e **Faixa**:
+Os dois formatos da roleta. Na roda, cada participante tem uma fatia do tamanho da sua chance. Na faixa, os participantes passam em cartões por um marcador.
+_Evitar_: Roleta clássica, roleta horizontal
+
 **Sub**:
 Um viewer com inscrição paga ativa no canal, de qualquer tier.
 _Evitar_: Inscrito, assinante, membro

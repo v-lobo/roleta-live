@@ -1,0 +1,17 @@
+/*
+ * O CSS do próprio pacote escreve format(woff2) sem aspas, e o navegador de versões antigas do OBS
+ * ignora a fonte inteira por causa disso.
+ */
+@font-face {
+  font-family: 'Jersey 10';
+  font-display: swap;
+  src: url('@fontsource/jersey-10/files/jersey-10-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF;
+}
+
+@font-face {
+  font-family: 'Jersey 10';
+  font-display: swap;
+  src: url('@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2') format('woff2');
+}

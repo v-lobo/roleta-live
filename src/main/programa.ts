@@ -1,26 +1,48 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { ENDERECO_DA_ROLETA, PORTA_DA_ROLETA } from '../compartilhado/enderecos'
+import {
+  explicarSilencio,
+  type Acontecimento,
+  type Mensagem,
+  type Mensagens,
+  type QuemFala
+} from '../compartilhado/mensagens'
 import type {
   Conta,
   EstadoDaConta,
   EstadoDoChat,
   EstadoDoPainel,
-  EstadoDoServidor
+  EstadoDoServidor,
+  QualConta
 } from '../compartilhado/painel'
 import { montarCena } from '../compartilhado/roleta'
-import type { ConfiguracaoDoSorteio, Fase, Premio, Sorteio } from '../compartilhado/sorteio'
+import type {
+  ConfiguracaoDoSorteio,
+  Fase,
+  Premio,
+  Sorteio,
+  TipoDeRoleta
+} from '../compartilhado/sorteio'
 import type { Bloco, Origem, VencedorInformado } from '../compartilhado/vitorias'
+import { preencher } from '../nucleo/mensagens'
 import { RegraViolada } from '../nucleo/regra-violada'
 import { conferirConfiguracao } from '../nucleo/sorteio'
 import { Ajustes } from './dados/ajustes'
 import { RegistroDeVitorias } from './dados/vitorias'
+import { explicar } from './explicar'
+import { Locutor } from './locutor'
 import { Palco } from './palco'
 import { ServidorDaRoleta } from './servidor-roleta'
 import { SugestoesDeNick } from './sugestoes'
 import { ApiDaTwitch } from './twitch/api'
 import { LeitorDeChat } from './twitch/chat'
 import { ContaTwitch, type Cofre } from './twitch/conta'
-import { CLIENT_ID, PERMISSOES_DO_STREAMER, type EnderecosDaTwitch } from './twitch/enderecos'
+import {
+  CLIENT_ID,
+  PERMISSOES_DO_BOT,
+  PERMISSOES_DO_STREAMER,
+  type EnderecosDaTwitch
+} from './twitch/enderecos'
 import { LoginDaTwitch } from './twitch/login'
 
 const PAUSA_ENTRE_AVISOS_MS = 50
@@ -28,12 +50,13 @@ const PAUSA_ENTRE_COPIAS_MS = 1_000
 
 /** Liga as partes: o chat alimenta o sorteio, que aparece na roleta e vira vitórias no bloco. */
 export class Programa {
-  readonly conta: ContaTwitch
+  readonly contas: Record<QualConta, ContaTwitch>
   readonly palco: Palco
   readonly vitorias: RegistroDeVitorias
   readonly sugestoes: SugestoesDeNick
   readonly #ajustes: Ajustes
   readonly #api: ApiDaTwitch
+  readonly #locutor: Locutor
   readonly #servidor: ServidorDaRoleta
   readonly #twitch: EnderecosDaTwitch
   readonly #aoMudar: (estado: EstadoDoPainel) => void
@@ -48,11 +71,14 @@ export class Programa {
   #versaoDosDados = 0
   #bloqueados: Conta[]
   #atalhos: Premio[]
+  #mensagens: Mensagens
+  #falhaDaMensagem: string | null = null
+  #volume: number
   #ultimaConfiguracao: ConfiguracaoDoSorteio | null
 
   constructor(opcoes: {
     twitch: EnderecosDaTwitch
-    cofre: Cofre
+    cofres: Record<QualConta, Cofre>
     banco: DatabaseSync
     pastaDaRoleta: string
     paginaDeDesenvolvimento?: string | undefined
@@ -65,20 +91,34 @@ export class Programa {
     this.#bloco = this.vitorias.lerBlocoAberto()
     this.#bloqueados = this.#ajustes.listarBloqueados()
     this.#atalhos = this.#ajustes.lerAtalhos()
+    this.#mensagens = this.#ajustes.lerMensagens()
+    this.#volume = this.#ajustes.lerVolume()
     this.#ultimaConfiguracao = this.#ajustes.lerUltimaConfiguracao()
 
     this.#api = new ApiDaTwitch(opcoes.twitch.api, CLIENT_ID)
-    this.conta = new ContaTwitch({
-      twitch: new LoginDaTwitch(opcoes.twitch.login, CLIENT_ID, PERMISSOES_DO_STREAMER),
-      cofre: opcoes.cofre,
-      buscarNome: (acesso, id) => this.#api.buscarNome(acesso, id),
-      aoMudar: (estado) => this.#contaMudou(estado)
-    })
+    const criarConta = (
+      qual: QualConta,
+      permissoes: string[],
+      aoMudar: (estado: EstadoDaConta) => void
+    ) =>
+      new ContaTwitch({
+        twitch: new LoginDaTwitch(opcoes.twitch.login, CLIENT_ID, permissoes),
+        cofre: opcoes.cofres[qual],
+        buscarNome: (acesso, id) => this.#api.buscarNome(acesso, id),
+        aoMudar
+      })
+    this.contas = {
+      streamer: criarConta('streamer', PERMISSOES_DO_STREAMER, (estado) => this.#contaMudou(estado)),
+      bot: criarConta('bot', PERMISSOES_DO_BOT, () => this.#avisar())
+    }
+    this.#locutor = new Locutor((texto) =>
+      this.#api.enviarMensagem(this.#contaQueFala, this.#idDoCanal ?? '', texto)
+    )
     this.sugestoes = new SugestoesDeNick(
       async () => {
         if (!this.#idDoCanal) return []
-        const noChat = await this.#api.listarChat(this.conta, this.#idDoCanal)
-        return noChat.filter(({ id }) => !this.#estaBloqueado(id))
+        const noChat = await this.#api.listarChat(this.contas.streamer, this.#idDoCanal)
+        return noChat.filter(({ id }) => !this.#acharImpedimento(id))
       },
       () => this.vitorias.listarVencedores()
     )
@@ -87,15 +127,16 @@ export class Programa {
         this.#copiarSorteio()
         this.#avisar()
       },
-      buscarFollow: (id) => this.#api.buscarFollow(this.conta, this.#idDoCanal ?? '', id),
-      estaBloqueado: (id) => this.#estaBloqueado(id),
+      buscarFollow: (id) => this.#api.buscarFollow(this.contas.streamer, this.#idDoCanal ?? '', id),
+      acharImpedimento: (id) => this.#acharImpedimento(id),
       jaVenceuNoBloco: (id) =>
         this.#bloco !== null && this.vitorias.venceuNoBloco(id, this.#bloco.id),
       aoVencer: ({ id, nome }, premio) => {
         const vencedores = [{ viewer: { id, nome }, premio }]
         this.vitorias.registrar(this.#exigirBloco().id, { tipo: 'sorteio' }, vencedores, Date.now())
         this.#dadosMudaram()
-      }
+      },
+      aoAcontecer: (acontecimento, sorteio) => this.#anunciar(acontecimento, sorteio)
     })
     this.#servidor = new ServidorDaRoleta({
       pasta: opcoes.pastaDaRoleta,
@@ -109,7 +150,8 @@ export class Programa {
 
   get estado(): EstadoDoPainel {
     return {
-      conta: this.conta.estado,
+      conta: this.contas.streamer.estado,
+      bot: this.contas.bot.estado,
       chat: this.#chat,
       servidor: this.#roleta,
       bloco: this.#bloco,
@@ -117,6 +159,9 @@ export class Programa {
       portaria: this.palco.portaria,
       bloqueados: this.#bloqueados,
       atalhos: this.#atalhos,
+      mensagens: this.#mensagens,
+      falhaDaMensagem: this.#falhaDaMensagem,
+      volume: this.#volume,
       ultimaConfiguracao: this.#ultimaConfiguracao,
       versaoDosDados: this.#versaoDosDados
     }
@@ -125,7 +170,14 @@ export class Programa {
   async iniciar(): Promise<void> {
     const interrompido = this.#ajustes.lerSorteioEmAndamento()
     if (interrompido && this.#bloco) this.palco.retomar(interrompido)
-    await Promise.all([this.#abrirServidor(), this.conta.restaurar()])
+    await Promise.all([
+      this.#abrirServidor(),
+      this.contas.streamer.restaurar(),
+      this.contas.bot.restaurar()
+    ])
+    // O prazo recomeçou, então a pessoa precisa ser chamada outra vez.
+    const sorteio = this.#sorteioDeVerdade()
+    if (sorteio?.fase.tipo === 'resgate') this.#anunciar('sorteado', sorteio)
   }
 
   /** Um sorteio aberto fica guardado e continua na próxima vez que o programa abrir. */
@@ -133,7 +185,8 @@ export class Programa {
     this.#copiarSorteioAgora()
     this.palco.parar()
     this.#leitor?.parar()
-    this.conta.encerrar()
+    this.contas.streamer.encerrar()
+    this.contas.bot.encerrar()
     this.#servidor.parar()
     clearTimeout(this.#copia)
     clearTimeout(this.#aviso)
@@ -159,11 +212,27 @@ export class Programa {
     this.#ajustes.gravarUltimaConfiguracao(this.#ultimaConfiguracao)
   }
 
-  async desconectarConta(): Promise<void> {
-    if (this.#sorteioDeVerdade()) {
+  mudarRoleta(roleta: TipoDeRoleta): void {
+    this.palco.mudarRoleta(roleta)
+    if (!this.#ultimaConfiguracao) return
+    this.#ultimaConfiguracao = { ...this.#ultimaConfiguracao, roleta }
+    this.#ajustes.gravarUltimaConfiguracao(this.#ultimaConfiguracao)
+  }
+
+  async conectarConta(qual: QualConta): Promise<void> {
+    const conta = this.contas[qual]
+    // Durante o novo login o chat para de ser lido.
+    if (qual === 'streamer' && conta.estado.tipo === 'conectada' && this.#sorteioDeVerdade()) {
+      throw new RegraViolada('Encerre o sorteio antes de autorizar a conta de novo.')
+    }
+    await conta.conectar()
+  }
+
+  async desconectarConta(qual: QualConta): Promise<void> {
+    if (qual === 'streamer' && this.#sorteioDeVerdade()) {
       throw new RegraViolada('Encerre o sorteio antes de desconectar a conta.')
     }
-    await this.conta.desconectar()
+    await this.contas[qual].desconectar()
   }
 
   async registrarVitorias(
@@ -226,6 +295,34 @@ export class Programa {
     this.#avisar()
   }
 
+  mudarQuemFala(quemFala: QuemFala): void {
+    this.#gravarMensagens({ ...this.#mensagens, quemFala })
+  }
+
+  mudarMensagem(acontecimento: Acontecimento, mudanca: Partial<Mensagem>): void {
+    const { textos } = this.#mensagens
+    const nova = { ...textos[acontecimento], ...mudanca }
+    this.#gravarMensagens({ ...this.#mensagens, textos: { ...textos, [acontecimento]: nova } })
+  }
+
+  #gravarMensagens(mensagens: Mensagens): void {
+    this.#ajustes.gravarMensagens(mensagens)
+    this.#mensagens = this.#ajustes.lerMensagens()
+    this.#falhaDaMensagem = null
+    this.#avisar()
+  }
+
+  async testarMensagem(): Promise<void> {
+    if (this.#mensagens.quemFala === 'ninguem') throw new RegraViolada('Escolha quem fala no chat.')
+    await this.#falar('Teste do PokeRoleta: as mensagens do sorteio vão aparecer aqui.')
+  }
+
+  gravarVolume(volume: number): void {
+    this.#ajustes.gravarVolume(volume)
+    this.#volume = volume
+    this.#avisar()
+  }
+
   /** Um erro de digitação não pode criar um vencedor que não existe. */
   async #acharViewer({ id, nick }: VencedorInformado): Promise<Conta> {
     return id ? { id, nome: nick } : this.#acharConta(nick)
@@ -239,13 +336,44 @@ export class Programa {
         `"${nick.trim()}" não é um nick da Twitch. Use o que aparece no endereço do canal, sem espaços ou acentos.`
       )
     }
-    const conta = await this.#api.buscarConta(this.conta, login)
+    const conta = await this.#api.buscarConta(this.contas.streamer, login)
     if (!conta) throw new RegraViolada(`Não existe uma conta "${login}" na Twitch.`)
     return conta
   }
 
-  #estaBloqueado(id: string): boolean {
-    return this.#bloqueados.some((b) => b.id === id)
+  #acharImpedimento(id: string): 'bloqueado' | 'bot' | null {
+    const { estado } = this.contas.bot
+    // Quem conecta a própria conta do canal no lugar do bot continua podendo participar.
+    if (estado.tipo === 'conectada' && estado.usuario.id === id && id !== this.#idDoCanal) return 'bot'
+    return this.#bloqueados.some((b) => b.id === id) ? 'bloqueado' : null
+  }
+
+  get #contaQueFala(): ContaTwitch {
+    return this.#mensagens.quemFala === 'bot' ? this.contas.bot : this.contas.streamer
+  }
+
+  /** Uma falha aqui vira um aviso no painel e nunca atrapalha o sorteio. */
+  #anunciar(acontecimento: Acontecimento, sorteio: Sorteio): void {
+    const { ligada, texto } = this.#mensagens.textos[acontecimento]
+    if (this.#mensagens.quemFala === 'ninguem' || !ligada) return
+    void this.#falar(preencher(texto, sorteio)).catch(() => undefined)
+  }
+
+  async #falar(texto: string): Promise<void> {
+    try {
+      const { quemFala } = this.#mensagens
+      const silencio = explicarSilencio(quemFala, this.contas.streamer.estado, this.contas.bot.estado)
+      const { estado } = this.#contaQueFala
+      if (silencio || estado.tipo !== 'conectada') throw new RegraViolada(silencio ?? '')
+      if (!this.#idDoCanal) throw new RegraViolada('Conecte a conta do canal.')
+      await this.#locutor.dizer(estado.usuario.id, texto)
+      this.#falhaDaMensagem = null
+    } catch (erro) {
+      this.#falhaDaMensagem = explicar(erro)
+      throw erro
+    } finally {
+      this.#avisar()
+    }
   }
 
   #exigirBloco(): Bloco {
@@ -289,8 +417,10 @@ export class Programa {
     return new LeitorDeChat({
       endereco: this.#twitch.eventos,
       idDoCanal,
-      escutar: (idDaSessao) => this.#api.escutarChat(this.conta, idDoCanal, idDaSessao),
-      aoReceber: (autor, texto) => this.palco.receberMensagem(autor, texto),
+      escutar: (idDaSessao) => this.#api.escutarChat(this.contas.streamer, idDoCanal, idDaSessao),
+      aoReceber: (autor, texto) => {
+        if (!this.#locutor.foiDaqui(autor.id, texto)) this.palco.receberMensagem(autor, texto)
+      },
       aoMudar: (chat) => {
         this.#chat = chat
         this.#avisar()
@@ -323,7 +453,7 @@ export class Programa {
     this.#aviso ??= setTimeout(() => {
       this.#aviso = undefined
       const estado = this.estado
-      this.#servidor.mostrar(montarCena(estado.sorteio))
+      this.#servidor.mostrar(montarCena(estado.sorteio, estado.volume))
       this.#aoMudar(estado)
     }, PAUSA_ENTRE_AVISOS_MS)
   }

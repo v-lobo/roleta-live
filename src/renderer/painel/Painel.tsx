@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { EstadoDoPainel, Resposta } from '../../compartilhado/painel'
 import { Cabecalho, type Aba } from './Cabecalho'
+import { Configuracoes } from './Configuracoes'
 import { FonteDoObs } from './FonteDoObs'
 import { Lista } from './Lista'
 import { TelaDoBloco } from './TelaDoBloco'
@@ -55,10 +56,12 @@ export function Painel() {
         oculta={aba !== 'bloco'}
         pedir={pedir}
         abrirLista={() => mudarDeAba('lista')}
+        abrirConfiguracoes={() => mudarDeAba('configuracoes')}
       />
       {aba === 'lista' && (
         <Lista versao={estado.versaoDosDados} atalhos={estado.atalhos} pedir={pedir} />
       )}
+      {aba === 'configuracoes' && <Configuracoes estado={estado} pedir={pedir} />}
       <FonteDoObs servidor={estado.servidor} pedir={pedir} />
     </div>
   )

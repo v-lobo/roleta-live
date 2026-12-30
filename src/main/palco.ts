@@ -1,11 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto'
+import type { Acontecimento } from '../compartilhado/mensagens'
 import type { Barrado, Portaria } from '../compartilhado/painel'
 import type {
   Autor,
   ConfiguracaoDoSorteio,
   Participante,
   Premio,
-  Sorteio
+  Sorteio,
+  TipoDeRoleta
 } from '../compartilhado/sorteio'
 import { RegraViolada } from '../nucleo/regra-violada'
 import {
@@ -16,6 +18,7 @@ import {
   entrar,
   esgotarResgate,
   girar,
+  mudarRoleta,
   ouvirSorteado,
   pararRoleta,
   pedeEntrada,
@@ -43,25 +46,30 @@ export class Palco {
 
   readonly #aoMudar: () => void
   readonly #buscarFollow: BuscarFollow
-  readonly #estaBloqueado: (id: string) => boolean
+  readonly #acharImpedimento: (id: string) => 'bloqueado' | 'bot' | null
   readonly #jaVenceuNoBloco: (id: string) => boolean
   readonly #aoVencer: (vencedor: Participante, premio: Premio) => void
+  readonly #aoAcontecer: (acontecimento: Acontecimento, sorteio: Sorteio) => void
   readonly #aleatorio: Aleatorio
 
   constructor(opcoes: {
     aoMudar: () => void
     buscarFollow: BuscarFollow
-    estaBloqueado: (id: string) => boolean
+    /** Contas que não entram em sorteio nenhum. */
+    acharImpedimento: (id: string) => 'bloqueado' | 'bot' | null
     jaVenceuNoBloco: (id: string) => boolean
     /** Só para sorteios de verdade, no momento em que o resgate é confirmado. */
     aoVencer: (vencedor: Participante, premio: Premio) => void
+    /** Também só para sorteios de verdade: é o que vira mensagem no chat. */
+    aoAcontecer: (acontecimento: Acontecimento, sorteio: Sorteio) => void
     aleatorio?: Aleatorio
   }) {
     this.#aoMudar = opcoes.aoMudar
     this.#buscarFollow = opcoes.buscarFollow
-    this.#estaBloqueado = opcoes.estaBloqueado
+    this.#acharImpedimento = opcoes.acharImpedimento
     this.#jaVenceuNoBloco = opcoes.jaVenceuNoBloco
     this.#aoVencer = opcoes.aoVencer
+    this.#aoAcontecer = opcoes.aoAcontecer
     this.#aleatorio = opcoes.aleatorio ?? ((n) => randomInt(n))
   }
 
@@ -78,6 +86,7 @@ export class Palco {
     const sorteio = abrirSorteio(randomUUID(), configuracao, Date.now())
     this.#abrirPortaria()
     this.#trocar(sorteio)
+    this.#anunciar('aberto')
   }
 
   /** Continua o sorteio que estava aberto quando o programa fechou. */
@@ -120,6 +129,10 @@ export class Palco {
     }
   }
 
+  mudarRoleta(roleta: TipoDeRoleta): void {
+    this.#trocar(mudarRoleta(this.#exigirSorteio(), roleta))
+  }
+
   confirmarResgate(): void {
     this.#capturar(confirmarResgate(this.#exigirSorteio(), Date.now()))
   }
@@ -130,6 +143,7 @@ export class Palco {
   }
 
   encerrar(): void {
+    this.#anunciar('encerrado')
     this.parar()
     this.#trocar(null)
   }
@@ -154,13 +168,16 @@ export class Palco {
     if (!this.#sorteio) return
     this.#trocar(pararRoleta(this.#sorteio, Date.now()))
     this.#vigiarResgate()
+    this.#anunciar('sorteado')
   }
 
   #vigiarResgate(): void {
     const fase = this.#sorteio?.fase
     if (fase?.tipo !== 'resgate') return
     this.#marcarHora(fase.fim, () => {
-      if (this.#sorteio) this.#trocar(esgotarResgate(this.#sorteio, Date.now()))
+      if (!this.#sorteio) return
+      this.#trocar(esgotarResgate(this.#sorteio, Date.now()))
+      this.#anunciar('escapou')
     })
     this.#responderPeloFalso(fase.sorteado.id)
   }
@@ -187,12 +204,18 @@ export class Palco {
     if (vencedor && !capturado.teste) this.#aoVencer(vencedor, capturado.premio)
     this.#desmarcarHora()
     this.#trocar(capturado)
+    this.#anunciar('capturado')
+  }
+
+  #anunciar(acontecimento: Acontecimento): void {
+    if (this.#sorteio && !this.#sorteio.teste) this.#aoAcontecer(acontecimento, this.#sorteio)
   }
 
   #receberNaPorta(autor: Autor): void {
     const sorteio = this.#sorteio
     if (!sorteio || this.#conferindo.has(autor.id)) return
-    if (this.#estaBloqueado(autor.id)) return this.#barrar(autor, 'bloqueado')
+    const impedimento = this.#acharImpedimento(autor.id)
+    if (impedimento) return this.#barrar(autor, impedimento)
     const barreira = acharBarreira(sorteio, autor, this.#jaVenceuNoBloco(autor.id))
     if (barreira === 'participando' || barreira === 'venceu' || barreira === 'removido') return
     if (barreira) return this.#barrar(autor, barreira)
@@ -222,7 +245,8 @@ export class Palco {
 
   #deixarEntrar(autor: Autor): void {
     // A pessoa pode ter sido bloqueada durante a conferência.
-    if (this.#estaBloqueado(autor.id)) return this.#barrar(autor, 'bloqueado')
+    const impedimento = this.#acharImpedimento(autor.id)
+    if (impedimento) return this.#barrar(autor, impedimento)
     this.#barrados.delete(autor.id)
     if (this.#sorteio) this.#trocar(entrar(this.#sorteio, autor))
     this.#aoMudar()

@@ -27,6 +27,7 @@ body,
 h1,
 h2,
 p,
+ol,
 ul,
 fieldset {
   margin: 0;
@@ -176,7 +177,8 @@ main {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -232,12 +234,26 @@ button.discreto:hover {
 }
 
 input:not([type='radio'], [type='checkbox'], [type='range']),
-select {
+select,
+textarea {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--linha);
   border-radius: 8px;
   background: var(--fundo);
+}
+
+textarea {
+  display: block;
+  resize: vertical;
+}
+
+textarea:disabled {
+  opacity: 0.45;
+}
+
+[aria-invalid='true'] {
+  border-color: var(--vermelho-vivo);
 }
 
 input::placeholder {

@@ -1,11 +1,12 @@
+/* Medidas em pixels de uma tela de 320 x 180, que Tela.tsx amplia. */
 :root {
   --papel: #f8f8f0;
-  --tinta: #3c4048;
-  --sombra: #cfd0c4;
-  --moldura: #4a6478;
-  --moldura-clara: #a9c4d0;
-  --vermelho: #d8392f;
-  font-size: clamp(12px, 2vw, 40px);
+  --tinta: #404048;
+  --sombra: #d0d0c0;
+  --moldura: #385070;
+  --moldura-clara: #98b8d0;
+  --vermelho: #d83828;
+  --verde: #288048;
 }
 
 * {
@@ -22,63 +23,228 @@ ol {
 /* O fundo fica transparente para aparecer só a roleta sobre a live. */
 body {
   background: transparent;
-  color: var(--tinta);
-  font-family: 'Jersey 10', 'Segoe UI', sans-serif;
   overflow: hidden;
 }
 
-/* A fonte só tem um peso: engrossar por cálculo borraria os pixels. */
-strong {
-  font-weight: 400;
+img {
+  image-rendering: pixelated;
+}
+
+.tela {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 320px;
+  height: 180px;
+  transform-origin: 0 0;
+  color: var(--tinta);
+  font: 10px/12px 'Jersey 10', 'Segoe UI', sans-serif;
 }
 
 .cena {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 0.6rem;
-  height: 100vh;
-  padding: 1.5rem;
+  position: absolute;
+  inset: 0;
 }
 
-.caixa,
-.janela,
-.etiqueta {
-  border: 0.25rem solid var(--moldura);
-  border-radius: 0.6rem;
-  outline: 0.25rem solid var(--papel);
-  background: var(--papel);
-  box-shadow: inset 0 0 0 0.25rem var(--moldura-clara);
+/* A fonte só tem um peso: engrossar ou inclinar por cálculo borraria os pixels. */
+strong,
+em {
+  font-weight: 400;
+  font-style: normal;
 }
 
-.caixa {
-  display: grid;
-  gap: 0.3rem;
-  max-width: 100%;
-  padding: 1.3rem 2.2rem;
-  font-size: 2rem;
-  line-height: 1.1;
-  text-align: center;
-  text-shadow: 0.08em 0.08em var(--sombra);
-}
-
-.caixa strong {
+em {
   color: var(--vermelho);
-  font-size: 4.4rem;
-  line-height: 1;
+}
+
+.t10 {
+  font-size: 10px;
+  line-height: 12px;
+}
+
+.t20 {
+  font-size: 20px;
+  line-height: 20px;
+}
+
+.t30 {
+  font-size: 30px;
+  line-height: 28px;
+}
+
+/* As quatro sombras deixam os cantos vazios, como uma moldura feita pixel a pixel. */
+.caixa {
+  background: var(--papel);
+  box-shadow:
+    inset 0 0 0 1px var(--moldura-clara),
+    0 -2px var(--moldura),
+    0 2px var(--moldura),
+    -2px 0 var(--moldura),
+    2px 0 var(--moldura);
+  text-shadow: 1px 1px var(--sombra);
   overflow-wrap: anywhere;
 }
 
-.etiqueta {
-  padding: 0.5rem 1.2rem;
-  font-size: 2rem;
-  line-height: 1;
+/* Chamada */
+
+.chamada {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.chamada > .caixa {
+  display: grid;
+  gap: 2px;
+  min-width: 220px;
+  max-width: 296px;
+  padding: 8px 12px 6px;
+  text-align: center;
+  animation: abrir-janela 0.25s steps(5) backwards;
+}
+
+.chamada strong {
+  color: var(--vermelho);
+}
+
+.rodape {
+  display: flex;
+  justify-content: space-around;
+  gap: 12px;
+  margin-top: 3px;
+  padding-top: 4px;
+  border-top: 1px solid var(--sombra);
+}
+
+.fila {
+  position: relative;
+  display: flex;
+  height: 30px;
+}
+
+.fila img {
+  width: 32px;
+  height: 32px;
+  animation:
+    chegar 0.5s backwards,
+    respirar 0.8s 0.5s steps(1) infinite;
+}
+
+.fila img:nth-child(even) {
+  animation-delay: 0s, 0.9s;
+}
+
+.balao {
+  position: absolute;
+  right: 0;
+  bottom: 34px;
+  padding: 2px 6px;
+  white-space: nowrap;
+  animation: avisar 2.6s forwards;
+}
+
+/* Giro */
+
+.titulo {
+  padding: 4px 8px;
+  text-align: center;
+}
+
+.placa {
+  display: grid;
+  align-content: center;
+  min-height: 28px;
+  padding: 2px 4px;
+  text-align: center;
+}
+
+.parou .placa {
+  color: var(--vermelho);
+  animation: piscar 0.3s steps(1) 3;
+}
+
+.na-roda {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 4px;
+}
+
+.disco {
+  position: relative;
+  flex: none;
+  width: 172px;
+  height: 172px;
+}
+
+.disco canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.miolo {
+  position: absolute;
+  top: 74px;
+  left: 74px;
+}
+
+.ponteiro {
+  position: absolute;
+  top: 77px;
+  right: -12px;
+}
+
+.ao-lado {
+  flex: 1;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ao-lado .titulo span,
+.ao-lado .titulo em {
+  display: block;
+}
+
+.palanque {
+  position: relative;
+  height: 72px;
+}
+
+.palanque img:first-child {
+  position: absolute;
+  bottom: 0;
+  left: 2px;
+}
+
+.palanque .bicho {
+  position: absolute;
+  bottom: 9px;
+  left: 30px;
+}
+
+.parou .palanque .bicho {
+  animation: pular 0.5s infinite;
+}
+
+.na-faixa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.na-faixa .placa {
+  min-width: 140px;
 }
 
 .janela {
   position: relative;
-  width: 100%;
-  padding: 0.9rem 0;
+  width: 316px;
+  height: 90px;
+  padding: 4px 0;
   overflow: hidden;
 }
 
@@ -86,50 +252,511 @@ strong {
   position: relative;
   left: 50%;
   display: flex;
-  gap: 0.6rem;
   width: max-content;
   list-style: none;
   will-change: transform;
 }
 
 .trilho li {
-  width: 14rem;
-  padding: 1.4rem 0.6rem;
-  border-radius: 0.4rem;
-  background: #dfe8ea;
-  font-size: 2rem;
-  overflow: hidden;
+  width: 70px;
+  height: 82px;
+  margin: 0 1px;
+  padding: 3px 3px 0;
+  background: #d8e8f0;
   text-align: center;
+}
+
+.trilho li:nth-child(3n + 1) {
+  background: #f8e0b0;
+}
+
+.trilho li:nth-child(3n + 2) {
+  background: #d0e8c0;
+}
+
+.trilho img {
+  display: block;
+}
+
+.trilho span {
+  display: block;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.trilho li:nth-child(3n + 1) {
-  background: #f3dcb5;
+.parou .alvo {
+  box-shadow: inset 0 0 0 2px var(--vermelho);
 }
 
-.trilho li:nth-child(3n + 2) {
-  background: #cfe3c6;
-}
-
+/* Duas setas e uma linha fina, para não cobrir o Pokémon do meio. */
 .marcador {
   position: absolute;
-  inset: 0 auto 0 50%;
-  width: 0.35rem;
-  background: var(--vermelho);
-  transform: translateX(-50%);
+  inset: 0 auto 0 157px;
+  width: 2px;
+  background: rgb(216 56 40 / 55%);
 }
 
-.tempo {
-  height: 0.5rem;
-  background: var(--vermelho);
+.marcador::before,
+.marcador::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -4px;
+  width: 10px;
+  height: 5px;
+  background:
+    linear-gradient(var(--vermelho) 0 0) 0 0 / 10px 1px no-repeat,
+    linear-gradient(var(--vermelho) 0 0) 1px 1px / 8px 1px no-repeat,
+    linear-gradient(var(--vermelho) 0 0) 2px 2px / 6px 1px no-repeat,
+    linear-gradient(var(--vermelho) 0 0) 3px 3px / 4px 1px no-repeat,
+    linear-gradient(var(--vermelho) 0 0) 4px 4px / 2px 1px no-repeat;
+}
+
+.marcador::after {
+  top: auto;
+  bottom: 0;
+  transform: scaleY(-1);
+}
+
+/* Captura. Os tempos contam a partir de --desde, o começo da fase. */
+
+.ficha {
+  position: absolute;
+  top: 10px;
+  left: 6px;
+  display: grid;
+  gap: 2px;
+  min-width: 130px;
+  max-width: 164px;
+  padding: 6px 8px;
+}
+
+.capturado .ficha strong {
+  color: var(--verde);
+}
+
+.escapou .ficha strong {
+  color: var(--vermelho);
+}
+
+.prazo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.prazo > :last-child {
+  min-width: 18px;
+}
+
+.barra {
+  flex: 1;
+  height: 5px;
+  border: 1px solid var(--tinta);
+  background: #707078;
+}
+
+.barra span {
+  display: block;
+  height: 3px;
+  background: #58c868;
   transform-origin: left;
 }
 
-.capturado strong {
-  color: #2f8a4e;
+.barra .media {
+  background: #f0b830;
 }
 
-.escapou strong {
-  color: var(--moldura);
+.barra .baixa {
+  background: #e84838;
+}
+
+.fala {
+  position: absolute;
+  inset: auto 4px 4px;
+  min-height: 52px;
+  padding: 6px 12px;
+}
+
+.por-vir {
+  visibility: hidden;
+}
+
+/* Alto o bastante para uma fala de três linhas não cobrir a bola. */
+.campo {
+  position: absolute;
+  top: 14px;
+  left: 186px;
+  width: 120px;
+  height: 88px;
+  animation: entrar-em-campo 0.4s steps(10) backwards;
+  animation-delay: var(--desde);
+}
+
+.chao {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+
+.campo .bicho {
+  position: absolute;
+  bottom: 10px;
+  left: 28px;
+}
+
+.bola {
+  position: absolute;
+  bottom: 8px;
+  left: 48px;
+  width: 24px;
+  height: 24px;
+}
+
+.bola img {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+
+.aberta {
+  opacity: 0;
+}
+
+/* A bola voa, abre, guarda o Pokémon, cai na plataforma e balança até o fim do prazo. */
+.resgate .bicho {
+  animation: virar-luz 0.35s linear forwards;
+  animation-delay: calc(var(--desde) + 1050ms);
+}
+
+.resgate .bola {
+  transform-origin: 50% 85%;
+  animation:
+    voar 0.5s linear both,
+    cair 0.65s linear forwards,
+    balancar 4s linear infinite;
+  animation-delay:
+    calc(var(--desde) + 500ms),
+    calc(var(--desde) + 1400ms),
+    calc(var(--desde) + 2400ms);
+}
+
+.resgate .fechada {
+  animation: esconder 0.4s;
+  animation-delay: calc(var(--desde) + 1000ms);
+}
+
+.resgate .aberta {
+  animation: mostrar 0.4s;
+  animation-delay: calc(var(--desde) + 1000ms);
+}
+
+/* A bola trava, sobem estrelas, e o Pokémon aparece comemorando ao lado dela. */
+.capturado .bola {
+  animation:
+    travar 0.5s steps(1),
+    abrir-caminho 0.3s linear forwards;
+  animation-delay:
+    var(--desde),
+    calc(var(--desde) + 700ms);
+}
+
+.capturado .bicho {
+  animation:
+    sair-da-luz 0.35s linear backwards,
+    pular 0.6s infinite;
+  animation-delay:
+    calc(var(--desde) + 900ms),
+    calc(var(--desde) + 1250ms);
+}
+
+.estrela {
+  position: absolute;
+  bottom: 24px;
+  left: 54px;
+  opacity: 0;
+  animation: saltar 0.9s ease-out;
+  animation-delay: calc(var(--desde) + 100ms);
+}
+
+.confete {
+  position: absolute;
+  top: -34px;
+  width: 3px;
+  height: 3px;
+  background: #f8d058;
+  opacity: 0;
+  animation: chover 1.6s linear infinite;
+  animation-delay: calc(var(--desde) + var(--atraso));
+}
+
+.confete:nth-child(3n) {
+  background: #f07868;
+}
+
+.confete:nth-child(3n + 1) {
+  background: #78b0f0;
+}
+
+.confete:nth-child(even) {
+  animation-duration: 2.1s;
+}
+
+/* A bola abre, e o Pokémon se mostra antes de ir embora. */
+.escapou .fechada {
+  animation: esconder 0.1s forwards;
+  animation-delay: calc(var(--desde) + 250ms);
+}
+
+.escapou .aberta {
+  animation: mostrar 0.6s;
+  animation-delay: calc(var(--desde) + 250ms);
+}
+
+.escapou .bicho {
+  animation:
+    sair-da-luz 0.35s linear backwards,
+    pular 0.45s 3,
+    fugir 0.9s linear forwards;
+  animation-delay:
+    calc(var(--desde) + 300ms),
+    calc(var(--desde) + 900ms),
+    calc(var(--desde) + 2600ms);
+}
+
+/* Movimentos */
+
+@keyframes abrir-janela {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes chegar {
+  0% {
+    transform: translateY(-40px);
+  }
+  60% {
+    transform: none;
+  }
+  80% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes respirar {
+  50% {
+    transform: translateY(1px);
+  }
+}
+
+@keyframes avisar {
+  0% {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  6%,
+  90% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes piscar {
+  50% {
+    color: var(--papel);
+  }
+}
+
+@keyframes pular {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes entrar-em-campo {
+  from {
+    transform: translateX(140px);
+  }
+}
+
+@keyframes mostrar {
+  0%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes esconder {
+  0%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes voar {
+  0% {
+    transform: translate(-250px, 40px) rotate(0);
+  }
+  25% {
+    transform: translate(-185px, -28px) rotate(180deg);
+  }
+  50% {
+    transform: translate(-122px, -58px) rotate(360deg);
+  }
+  75% {
+    transform: translate(-60px, -58px) rotate(540deg);
+  }
+  100% {
+    transform: translate(0, -34px) rotate(720deg);
+  }
+}
+
+@keyframes virar-luz {
+  0% {
+    filter: brightness(0) invert(1);
+    transform: none;
+  }
+  100% {
+    filter: brightness(0) invert(1);
+    transform: scale(0);
+  }
+}
+
+@keyframes sair-da-luz {
+  0% {
+    filter: brightness(0) invert(1);
+    transform: translateY(20px) scale(0);
+  }
+  99% {
+    filter: brightness(0) invert(1);
+    transform: none;
+  }
+}
+
+@keyframes cair {
+  0% {
+    transform: translateY(-34px);
+  }
+  30% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-9px);
+  }
+  60% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-3px);
+  }
+  80%,
+  100% {
+    transform: none;
+  }
+}
+
+/* Três balanços e uma pausa. */
+@keyframes balancar {
+  0%,
+  12%,
+  20%,
+  32%,
+  40%,
+  52%,
+  100% {
+    transform: none;
+  }
+  3%,
+  43% {
+    transform: translateX(-4px) rotate(-24deg);
+  }
+  8%,
+  48% {
+    transform: translateX(2px) rotate(12deg);
+  }
+  23% {
+    transform: translateX(4px) rotate(24deg);
+  }
+  28% {
+    transform: translateX(-2px) rotate(-12deg);
+  }
+}
+
+@keyframes travar {
+  0%,
+  50% {
+    filter: brightness(0.55);
+  }
+  25%,
+  75% {
+    filter: none;
+  }
+}
+
+@keyframes abrir-caminho {
+  50% {
+    transform: translate(22px, -10px);
+  }
+  100% {
+    transform: translate(40px, 2px);
+  }
+}
+
+@keyframes saltar {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  60% {
+    opacity: 1;
+    transform: translate(var(--x), -34px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.4), -20px);
+  }
+}
+
+@keyframes chover {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, 112px);
+  }
+}
+
+@keyframes fugir {
+  0% {
+    transform: none;
+  }
+  20% {
+    transform: translate(18px, -10px);
+  }
+  40% {
+    transform: translate(36px, 0);
+    opacity: 1;
+  }
+  60% {
+    transform: translate(56px, -10px);
+  }
+  100% {
+    transform: translate(90px, 0);
+    opacity: 0;
+  }
 }

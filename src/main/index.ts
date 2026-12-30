@@ -12,6 +12,7 @@ import {
 } from '../compartilhado/painel'
 import { CofreEmArquivo } from './cofre'
 import { abrirBanco } from './dados/banco'
+import { explicar } from './explicar'
 import { Programa } from './programa'
 import { TWITCH, type EnderecosDaTwitch } from './twitch/enderecos'
 
@@ -38,7 +39,10 @@ async function iniciar(): Promise<void> {
   const programa = new Programa({
     banco,
     twitch: escolherTwitch(),
-    cofre: new CofreEmArquivo(join(app.getPath('userData'), 'login-do-streamer')),
+    cofres: {
+      streamer: new CofreEmArquivo(join(app.getPath('userData'), 'login-do-streamer')),
+      bot: new CofreEmArquivo(join(app.getPath('userData'), 'login-do-bot'))
+    },
     pastaDaRoleta: PASTA_DAS_TELAS,
     paginaDeDesenvolvimento: VITE && `${VITE}/roleta.html`,
     aoMudar: (estado) => {
@@ -98,23 +102,24 @@ type Atendente<Pedidos> = {
 
 function registrarAcoes(programa: Programa): void {
   const acoes: Atendente<Acoes> = {
-    conectarConta: () => programa.conta.conectar(),
-    cancelarLogin: () => programa.conta.cancelarLogin(),
-    desconectarConta: () => programa.desconectarConta(),
-    abrirPaginaDeLogin: () => {
-      const { conta } = programa.estado
-      if (conta.tipo !== 'aguardando') return
-      const { protocol, hostname } = new URL(conta.endereco)
+    conectarConta: (qual) => programa.conectarConta(qual),
+    cancelarLogin: (qual) => programa.contas[qual].cancelarLogin(),
+    desconectarConta: (qual) => programa.desconectarConta(qual),
+    abrirPaginaDeLogin: (qual) => {
+      const { estado } = programa.contas[qual]
+      if (estado.tipo !== 'aguardando') return
+      const { protocol, hostname } = new URL(estado.endereco)
       if (protocol !== 'https:' || hostname !== 'www.twitch.tv') {
         throw new Error('A Twitch indicou um endereço de login inesperado.')
       }
-      return shell.openExternal(conta.endereco)
+      return shell.openExternal(estado.endereco)
     },
     copiar: (texto) => clipboard.writeText(texto),
     iniciarBloco: () => programa.iniciarBloco(),
     encerrarBloco: () => programa.encerrarBloco(),
     abrirSorteio: (configuracao) => programa.abrirSorteio(configuracao),
     testarSorteio: (configuracao, quantos) => programa.palco.abrirTeste(configuracao, quantos),
+    mudarRoleta: (roleta) => programa.mudarRoleta(roleta),
     girar: () => programa.palco.girar(),
     confirmarResgate: () => programa.palco.confirmarResgate(),
     encerrarSorteio: () => programa.palco.encerrar(),
@@ -123,6 +128,10 @@ function registrarAcoes(programa: Programa): void {
     bloquearNick: (nick) => programa.bloquearNick(nick),
     desbloquearConta: (id) => programa.desbloquear(id),
     gravarAtalhos: (atalhos) => programa.gravarAtalhos(atalhos),
+    mudarQuemFala: (quemFala) => programa.mudarQuemFala(quemFala),
+    mudarMensagem: (acontecimento, mudanca) => programa.mudarMensagem(acontecimento, mudanca),
+    testarMensagem: () => programa.testarMensagem(),
+    gravarVolume: (volume) => programa.gravarVolume(volume),
     registrarVitorias: (bloco, origem, vencedores) =>
       programa.registrarVitorias(bloco, origem, vencedores),
     corrigirVitoria: (id, vencedor) => programa.corrigirVitoria(id, vencedor),
@@ -155,15 +164,6 @@ function registrarConsultas(programa: Programa): void {
 function atender(pedidos: object, nome: string, dados: unknown[]): unknown {
   if (!Object.hasOwn(pedidos, nome)) throw new Error('Pedido desconhecido.')
   return (pedidos as Record<string, (...dados: unknown[]) => unknown>)[nome]?.(...dados)
-}
-
-function explicar(erro: unknown): string {
-  // O fetch do Node descreve falhas de rede em inglês e sem explicação útil.
-  const semRede = erro instanceof TypeError && erro.message === 'fetch failed'
-  if (semRede || (erro instanceof Error && erro.name === 'TimeoutError')) {
-    return 'Sem conexão com a Twitch. Confira a internet e tente de novo.'
-  }
-  return erro instanceof Error ? erro.message : 'Algo deu errado. Tente de novo.'
 }
 
 /** Os testes do programa inteiro usam uma Twitch de mentira. O programa instalado, nunca. */

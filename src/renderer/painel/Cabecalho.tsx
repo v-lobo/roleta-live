@@ -9,11 +9,12 @@ const CHAT: Record<EstadoDoChat['tipo'], { texto: string; sinal: string }> = {
   recusado: { texto: 'Sem acesso ao chat', sinal: 'ruim' }
 }
 
-export type Aba = 'bloco' | 'lista'
+export type Aba = 'bloco' | 'lista' | 'configuracoes'
 
 const ABAS: { valor: Aba; nome: string }[] = [
   { valor: 'bloco', nome: 'Bloco' },
-  { valor: 'lista', nome: 'Lista' }
+  { valor: 'lista', nome: 'Lista' },
+  { valor: 'configuracoes', nome: 'Configurações' }
 ]
 
 export function Cabecalho({
@@ -55,7 +56,7 @@ export function Cabecalho({
           <strong>{conta.usuario.nome}</strong>
           <button
             className="discreto"
-            onClick={() => void pedir(window.pokeroleta.desconectarConta())}
+            onClick={() => void pedir(window.pokeroleta.desconectarConta('streamer'))}
           >
             Desconectar
           </button>

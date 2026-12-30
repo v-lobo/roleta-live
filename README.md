@@ -31,4 +31,5 @@ npm run typecheck
 | `src/main/dados` | Banco de dados: blocos, vitórias, entregas e ajustes |
 | `src/renderer/painel` | Painel do streamer |
 | `src/renderer/roleta` | Página que o OBS mostra |
+| `src/renderer/public/pokemon` | Imagens dos Pokémon, baixadas por `ferramentas/baixar-pokemon.mjs` |
 | `src/compartilhado` | Tipos e textos usados por mais de uma parte |

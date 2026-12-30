@@ -7,10 +7,16 @@ export interface CenaDaRoleta {
   premio: string
   horaDeGirar: number | null
   participantes: number
+  /** Os últimos que entraram, do mais antigo para o mais novo. */
+  chegaram: { id: string; nome: string }[]
   fase: Fase
+  /** De 0 a 100. */
+  volume: number
 }
 
-export function montarCena(sorteio: Sorteio | null): CenaDaRoleta | null {
+const CHEGADAS_NA_TELA = 6
+
+export function montarCena(sorteio: Sorteio | null, volume: number): CenaDaRoleta | null {
   if (!sorteio) return null
   return {
     id: sorteio.id,
@@ -18,6 +24,8 @@ export function montarCena(sorteio: Sorteio | null): CenaDaRoleta | null {
     premio: descreverPremio(sorteio.premio),
     horaDeGirar: sorteio.horaDeGirar,
     participantes: sorteio.participantes.length,
-    fase: sorteio.fase
+    chegaram: sorteio.participantes.slice(-CHEGADAS_NA_TELA).map(({ id, nome }) => ({ id, nome })),
+    fase: sorteio.fase,
+    volume
   }
 }

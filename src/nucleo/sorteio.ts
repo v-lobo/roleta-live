@@ -5,10 +5,12 @@ import {
   somarPesos,
   type Autor,
   type Barreira,
+  type Casa,
   type ConfiguracaoDoSorteio,
   type Participante,
   type Regras,
-  type Sorteio
+  type Sorteio,
+  type TipoDeRoleta
 } from '../compartilhado/sorteio'
 import { conferirPremio } from './premio'
 import { RegraViolada } from './regra-violada'
@@ -28,13 +30,14 @@ export function abrirSorteio(
   agora: number,
   teste = false
 ): Sorteio {
-  const { palavraChave, premio, regras } = conferirConfiguracao(configuracao)
+  const { palavraChave, premio, regras, roleta } = conferirConfiguracao(configuracao)
   return {
     id,
     teste,
     palavraChave,
     premio,
     regras,
+    roleta,
     horaDeGirar: regras.segundosParaGirar ? agora + regras.segundosParaGirar * 1000 : null,
     participantes: [],
     vencedores: [],
@@ -95,7 +98,7 @@ export function remover(sorteio: Sorteio, id: string): Sorteio {
 
 /** O sorteado sai da lista já no giro. Ele só volta se escapar e digitar a palavra-chave de novo. */
 export function girar(sorteio: Sorteio, agora: number, aleatorio: Aleatorio): Sorteio {
-  const { fase, participantes, regras } = sorteio
+  const { fase, participantes, regras, roleta } = sorteio
   if (fase.tipo === 'girando') throw new RegraViolada('A roleta já está girando.')
   if (fase.tipo === 'resgate') throw new RegraViolada('Espere o resgate terminar para girar de novo.')
   if (participantes.length === 0) throw new RegraViolada('Ainda não há participantes para girar.')
@@ -103,8 +106,13 @@ export function girar(sorteio: Sorteio, agora: number, aleatorio: Aleatorio): So
   const total = somarPesos(participantes, regras)
   const escolher = () => acharPorPeso(participantes, regras, aleatorio(total))
   const sorteado = escolher()
-  const faixa = Array.from({ length: TAMANHO_DA_FAIXA }, () => escolher().nome)
-  faixa[PARADA] = sorteado.nome
+  const criarCasa = (p: Participante): Casa => ({
+    id: p.id,
+    nome: p.nome,
+    peso: calcularPeso(p, regras)
+  })
+  const naFaixa = () =>
+    Array.from({ length: TAMANHO_DA_FAIXA }, (_, i) => (i === PARADA ? sorteado : escolher()))
 
   return {
     ...sorteio,
@@ -115,10 +123,19 @@ export function girar(sorteio: Sorteio, agora: number, aleatorio: Aleatorio): So
       chance: calcularPeso(sorteado, regras) / total,
       inicio: agora,
       fim: agora + DURACAO_DO_GIRO_MS,
-      faixa,
-      parada: PARADA
+      roleta,
+      casas: (roleta === 'roda' ? participantes : naFaixa()).map(criarCasa),
+      parada: roleta === 'roda' ? participantes.indexOf(sorteado) : PARADA,
+      // Longe das bordas, para nunca parecer que parou na casa vizinha.
+      encaixe: (10 + aleatorio(81)) / 100
     }
   }
+}
+
+/** Dá para trocar enquanto a roleta está parada, conforme a lista cresce. */
+export function mudarRoleta(sorteio: Sorteio, roleta: TipoDeRoleta): Sorteio {
+  if (sorteio.fase.tipo === 'girando') throw new RegraViolada('Espere a roleta parar para trocar.')
+  return { ...sorteio, roleta: conferirRoleta(roleta) }
 }
 
 export function pararRoleta(sorteio: Sorteio, agora: number): Sorteio {
@@ -193,8 +210,14 @@ export function conferirConfiguracao(configuracao: ConfiguracaoDoSorteio): Confi
   return {
     palavraChave: conferirPalavraChave(configuracao.palavraChave),
     premio: conferirPremio(configuracao.premio),
-    regras: conferirRegras(configuracao.regras)
+    regras: conferirRegras(configuracao.regras),
+    roleta: conferirRoleta(configuracao.roleta)
   }
+}
+
+/** Uma configuração guardada antes de existir a escolha fica com a roda. */
+function conferirRoleta(roleta: TipoDeRoleta | undefined): TipoDeRoleta {
+  return roleta === 'faixa' ? 'faixa' : 'roda'
 }
 
 function conferirPalavraChave(palavraChave: string): string {

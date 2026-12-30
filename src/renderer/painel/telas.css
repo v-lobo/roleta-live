@@ -53,6 +53,10 @@
   padding: 5px 14px;
 }
 
+.barra.aviso {
+  color: var(--amarelo);
+}
+
 .pergunta {
   display: flex;
   flex-wrap: wrap;
@@ -101,6 +105,12 @@ legend,
   padding: 4px;
   border-radius: 10px;
   background: var(--fundo);
+}
+
+/* Fora dos cartões, o fundo da tela esconderia o contorno do grupo. */
+.preparo .opcoes,
+.mensagens .opcoes {
+  background: var(--superficie);
 }
 
 .opcoes label {
@@ -235,6 +245,14 @@ legend,
 .registrado {
   color: var(--verde);
   overflow-wrap: anywhere;
+}
+
+.regra .opcoes {
+  grid-auto-columns: 84px;
+}
+
+.regra .opcoes span {
+  padding: 3px;
 }
 
 /* Regras e bloqueados */
@@ -603,4 +621,106 @@ button.abrir-linha:hover:enabled {
   display: grid;
   gap: 14px;
   width: min(100%, 480px);
+}
+
+/* Configurações */
+
+main.configuracoes {
+  grid-template-columns: minmax(0, 6fr) minmax(320px, 5fr);
+  gap: 24px 40px;
+  align-items: start;
+  overflow-y: auto;
+}
+
+.configuracoes h2 {
+  margin-bottom: 12px;
+}
+
+.configuracoes .preparo {
+  overflow: visible;
+}
+
+.mensagens {
+  display: grid;
+  gap: 20px;
+}
+
+.mensagens > h2 {
+  margin-bottom: -8px;
+}
+
+.mensagens .conexao {
+  justify-self: start;
+  gap: 12px;
+  max-width: none;
+}
+
+.mensagens .conexao h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.quem-fala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.quem-fala p {
+  flex-basis: 100%;
+}
+
+.mensagem {
+  display: grid;
+  gap: 8px;
+}
+
+.campos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  color: var(--apoio);
+}
+
+.campos span {
+  padding: 0 7px;
+  border-radius: 5px;
+  background: var(--relevo);
+  font-size: 13px;
+}
+
+.campos button {
+  margin-left: auto;
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 4px;
+}
+
+.volume input {
+  flex: 1;
+}
+
+.volume output {
+  min-width: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+.passos {
+  display: grid;
+  gap: 8px;
+  padding: 0 0 0 20px;
+}
+
+.passos li {
+  display: list-item;
+  min-height: 0;
+  padding-left: 4px;
+  border: 0;
 }

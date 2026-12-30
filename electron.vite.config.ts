@@ -32,6 +32,8 @@ export default defineConfig({
       proxy: { '/eventos': `http://127.0.0.1:${PORTA_DA_ROLETA}` }
     },
     build: {
+      // Versões do OBS anteriores à 31 ainda usam este navegador por dentro.
+      target: 'chrome103',
       rollupOptions: {
         input: {
           painel: resolve(__dirname, 'src/renderer/painel.html'),

@@ -12,7 +12,9 @@ const cena: CenaDaRoleta = {
   premio: '5 KK',
   horaDeGirar: null,
   participantes: 2,
-  fase: { tipo: 'aberto' }
+  chegaram: [],
+  fase: { tipo: 'aberto' },
+  volume: 60
 }
 
 let raiz: string
@@ -25,6 +27,8 @@ beforeEach(async () => {
   await mkdir(join(raiz, 'telas/assets'), { recursive: true })
   await writeFile(join(raiz, 'telas/roleta.html'), '<p>roleta</p>')
   await writeFile(join(raiz, 'telas/assets/a.js'), '1')
+  await mkdir(join(raiz, 'telas/pokemon/icone'), { recursive: true })
+  await writeFile(join(raiz, 'telas/pokemon/icone/25.png'), '')
   await writeFile(join(raiz, 'segredo.js'), 'segredo')
   servidor = new ServidorDaRoleta({
     pasta: join(raiz, 'telas'),
@@ -53,6 +57,7 @@ it('entrega a página e os arquivos dela', async () => {
   expect(await pedir('/roleta')).toBe(200)
   expect(await pedir('/assets/a.js')).toBe(200)
   expect(await pedir('/assets/nada.js')).toBe(404)
+  expect(await pedir('/pokemon/icone/25.png')).toBe(200)
 })
 
 it('não entrega nada de fora da pasta nem atende outro domínio', async () => {

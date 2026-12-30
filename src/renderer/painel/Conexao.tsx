@@ -1,26 +1,46 @@
-import type { EstadoDaConta } from '../../compartilhado/painel'
+import type { EstadoDaConta, QualConta } from '../../compartilhado/painel'
 import type { Pedir } from './Painel'
 
+const TEXTOS: Record<QualConta, { titulo: string; motivo: string; conferir: string }> = {
+  streamer: {
+    titulo: 'Conecte a conta do canal',
+    motivo:
+      'O PokeRoleta lê o chat dessa conta para saber quem entrou no sorteio. A senha é digitada só no site da Twitch.',
+    conferir: 'Confira se o site mostra este código e se você está na conta do canal.'
+  },
+  bot: {
+    titulo: 'Conecte a conta do bot',
+    motivo:
+      'Crie uma conta comum na Twitch com o nome que quiser para o bot e conecte-a aqui. A senha é digitada só no site da Twitch.',
+    conferir:
+      'Entre na Twitch com a conta do bot, não com a do canal. O jeito mais fácil é copiar o link e abrir em uma janela anônima.'
+  }
+}
+
 export function Conexao({
+  qual,
   conta,
   pedir,
   testar
 }: {
+  qual: QualConta
   conta: Exclude<EstadoDaConta, { tipo: 'conectada' }>
   pedir: Pedir
   /** Ausente quando já existe um sorteio na tela. */
   testar?: () => void
 }) {
+  const { titulo, motivo, conferir } = TEXTOS[qual]
+
   if (conta.tipo === 'aguardando') {
     return (
       <section className="conexao">
         <h2>Autorize no site da Twitch</h2>
-        <p>Confira se o site mostra este código e se você está na conta do canal.</p>
+        <p>{conferir}</p>
         <output className="codigo">{conta.codigo}</output>
         <div className="botoes">
           <button
             className="principal"
-            onClick={() => void pedir(window.pokeroleta.abrirPaginaDeLogin())}
+            onClick={() => void pedir(window.pokeroleta.abrirPaginaDeLogin(qual))}
           >
             Abrir a Twitch
           </button>
@@ -29,7 +49,7 @@ export function Conexao({
           </button>
           <button
             className="discreto"
-            onClick={() => void pedir(window.pokeroleta.cancelarLogin())}
+            onClick={() => void pedir(window.pokeroleta.cancelarLogin(qual))}
           >
             Cancelar
           </button>
@@ -42,21 +62,16 @@ export function Conexao({
   return (
     <section className="conexao">
       <h2>
-        {conta.tipo === 'expirada'
-          ? `O login de ${conta.usuario.nome} expirou`
-          : 'Conecte a conta do canal'}
+        {conta.tipo === 'expirada' ? `O login de ${conta.usuario.nome} expirou` : titulo}
       </h2>
-      <p>
-        O PokeRoleta lê o chat dessa conta para saber quem entrou no sorteio. A senha é digitada só
-        no site da Twitch.
-      </p>
+      <p>{motivo}</p>
       {conta.tipo === 'desconectada' && conta.aviso && <p className="aviso">{conta.aviso}</p>}
       <div className="botoes">
         <button
           className="principal"
-          onClick={() => void pedir(window.pokeroleta.conectarConta())}
+          onClick={() => void pedir(window.pokeroleta.conectarConta(qual))}
         >
-          Conectar com a Twitch
+          {qual === 'bot' ? 'Conectar o bot' : 'Conectar com a Twitch'}
         </button>
         {testar && (
           <button className="discreto" onClick={testar}>

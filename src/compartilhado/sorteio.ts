@@ -34,10 +34,16 @@ export interface Regras {
   segundosParaResgatar: number
 }
 
+export type TipoDeRoleta = 'roda' | 'faixa'
+
+/** A partir daqui os nomes ficam pequenos demais na roda, e o painel sugere a faixa. */
+export const MUITA_GENTE_NA_RODA = 60
+
 export interface ConfiguracaoDoSorteio {
   palavraChave: string
   premio: Premio
   regras: Regras
+  roleta: TipoDeRoleta
 }
 
 export const REGRAS_INICIAIS: Regras = {
@@ -61,6 +67,13 @@ export const LIMITES = {
   segundosParaResgatar: { minimo: 5, maximo: 600 }
 } as const
 
+/** Um pedaço da roda ou um cartão da faixa. */
+export interface Casa {
+  id: string
+  nome: string
+  peso: number
+}
+
 /** Instantes sempre em milissegundos desde a época, para a roleta retomar do ponto certo se recarregar. */
 export type Fase =
   | { tipo: 'aberto' }
@@ -70,9 +83,13 @@ export type Fase =
       chance: number
       inicio: number
       fim: number
-      faixa: string[]
-      /** Posição do sorteado dentro da faixa. */
+      roleta: TipoDeRoleta
+      /** Na roda, todos os participantes. Na faixa, uma sequência deles que inclui o sorteado. */
+      casas: Casa[]
+      /** Posição do sorteado entre as casas. */
       parada: number
+      /** Em que ponto da casa a roleta para, de 0 a 1. */
+      encaixe: number
     }
   | { tipo: 'resgate'; sorteado: Participante; chance: number; inicio: number; fim: number }
   | { tipo: 'capturado'; sorteado: Participante; chance: number; em: number; falas: string[] }
@@ -85,6 +102,7 @@ export interface Sorteio {
   palavraChave: string
   premio: Premio
   regras: Regras
+  roleta: TipoDeRoleta
   /** Quando o cronômetro chega a zero. Nulo quando o sorteio abriu sem cronômetro. */
   horaDeGirar: number | null
   participantes: Participante[]
@@ -142,4 +160,11 @@ export function descreverChance(chance: number): string {
 export function descreverTempo(milissegundos: number): string {
   const segundos = Math.max(0, Math.ceil(milissegundos / 1000))
   return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`
+}
+
+/** Como "Ana (2x), Beto", para quem venceu mais de uma vez no mesmo sorteio. */
+export function listarVencedores(vencedores: Participante[]): string {
+  return [...Map.groupBy(vencedores, (v) => v.id).values()]
+    .map((vezes) => `${vezes[0]?.nome}${vezes.length > 1 ? ` (${vezes.length}x)` : ''}`)
+    .join(', ')
 }

@@ -77,6 +77,28 @@ export class ApiDaTwitch {
     return contas
   }
 
+  /** Escreve no chat do canal como a pessoa dona da conta. */
+  async enviarMensagem(conta: ContaTwitch, idDoCanal: string, texto: string): Promise<void> {
+    const { estado } = conta
+    if (estado.tipo !== 'conectada') throw new Error('Conecte a conta que vai falar no chat.')
+    let corpo
+    try {
+      corpo = await this.#pedirComo(conta, 'POST', 'chat/messages', {
+        broadcaster_id: idDoCanal,
+        sender_id: estado.usuario.id,
+        message: texto
+      })
+    } catch (erro) {
+      if (!(erro instanceof PedidoRecusado) || erro.status !== 403) throw erro
+      throw new Error(`${estado.usuario.nome} não pode escrever no chat do canal.`)
+    }
+    // A Twitch pode aceitar o pedido e mesmo assim segurar a mensagem, como em chat só para subs.
+    const [envio] = corpo['data'] as { is_sent: boolean; drop_reason?: { message: string } }[]
+    if (!envio?.is_sent) {
+      throw new Error(`A Twitch segurou a mensagem: ${envio?.drop_reason?.message ?? 'sem motivo'}`)
+    }
+  }
+
   async #pedirComo(conta: ContaTwitch, metodo: string, caminho: string, corpo?: unknown) {
     const acesso = await conta.obterAcesso()
     try {

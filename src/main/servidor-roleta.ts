@@ -22,11 +22,11 @@ export class ServidorDaRoleta {
   readonly #aoMudarFontes: (abertas: number) => void
   readonly #fontes = new Set<ServerResponse>()
   readonly #servidor: Server
-  #cena: CenaDaRoleta | null = null
+  #evento = descreverEvento(null)
   #sinal: NodeJS.Timeout | undefined
 
   constructor(opcoes: {
-    /** Pasta com roleta.html e a subpasta assets. */
+    /** Pasta com roleta.html e as subpastas assets e pokemon. */
     pasta: string
     paginaDeDesenvolvimento?: string | undefined
     aoMudarFontes: (abertas: number) => void
@@ -54,8 +54,10 @@ export class ServidorDaRoleta {
   }
 
   mostrar(cena: CenaDaRoleta | null): void {
-    this.#cena = cena
-    for (const fonte of this.#fontes) fonte.write(this.#evento())
+    const evento = descreverEvento(cena)
+    if (evento === this.#evento) return
+    this.#evento = evento
+    for (const fonte of this.#fontes) fonte.write(evento)
   }
 
   parar(): void {
@@ -80,6 +82,10 @@ export class ServidorDaRoleta {
       return this.#enviarArquivo(resposta, 'roleta.html')
     }
     if (caminho.startsWith('/assets/')) return this.#enviarArquivo(resposta, caminho.slice(1))
+    // Essas imagens nunca mudam, e um giro usa centenas delas.
+    if (caminho.startsWith('/pokemon/')) {
+      return this.#enviarArquivo(resposta, caminho.slice(1), 'max-age=86400')
+    }
     responder(resposta, 404)
   }
 
@@ -89,7 +95,7 @@ export class ServidorDaRoleta {
       'cache-control': 'no-store',
       connection: 'keep-alive'
     })
-    resposta.write(`retry: 1000\n${this.#evento()}`)
+    resposta.write(`retry: 1000\n${this.#evento}`)
     this.#fontes.add(resposta)
     this.#aoMudarFontes(this.#fontes.size)
     pedido.on('close', () => {
@@ -98,21 +104,25 @@ export class ServidorDaRoleta {
     })
   }
 
-  async #enviarArquivo(resposta: ServerResponse, nome: string): Promise<void> {
+  async #enviarArquivo(
+    resposta: ServerResponse,
+    nome: string,
+    memoria = 'no-cache'
+  ): Promise<void> {
     const arquivo = normalize(join(this.#pasta, nome))
     const tipo = TIPOS[extname(arquivo)]
     if (!tipo || !arquivo.startsWith(normalize(this.#pasta) + sep)) return responder(resposta, 404)
     try {
       const conteudo = await readFile(arquivo)
-      resposta.writeHead(200, { 'content-type': tipo, 'cache-control': 'no-cache' }).end(conteudo)
+      resposta.writeHead(200, { 'content-type': tipo, 'cache-control': memoria }).end(conteudo)
     } catch {
       responder(resposta, 404)
     }
   }
+}
 
-  #evento(): string {
-    return `data: ${JSON.stringify(this.#cena)}\n\n`
-  }
+function descreverEvento(cena: CenaDaRoleta | null): string {
+  return `data: ${JSON.stringify(cena)}\n\n`
 }
 
 function responder(resposta: ServerResponse, status: number): void {

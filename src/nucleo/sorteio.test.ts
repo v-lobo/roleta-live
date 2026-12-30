@@ -5,7 +5,8 @@ import {
   type Participante,
   type Premio,
   type Regras,
-  type Sorteio
+  type Sorteio,
+  type TipoDeRoleta
 } from '../compartilhado/sorteio'
 import {
   abrirSorteio,
@@ -16,6 +17,7 @@ import {
   entrar,
   esgotarResgate,
   girar,
+  mudarRoleta,
   ouvirSorteado,
   pararRoleta,
   pedeEntrada,
@@ -25,8 +27,16 @@ import {
 
 const premio: Premio = { tipo: 'moeda', moeda: 'KK', quantia: 5 }
 const pessoa = (nome: string, sub = false): Participante => ({ id: `id-${nome}`, nome, sub })
-const abrir = (regras: Partial<Regras> = {}, palavraChave = '!pokebola') =>
-  abrirSorteio('s1', { palavraChave, premio, regras: { ...REGRAS_INICIAIS, ...regras } }, 1_000)
+const abrir = (
+  regras: Partial<Regras> = {},
+  palavraChave = '!pokebola',
+  roleta: TipoDeRoleta = 'roda'
+) =>
+  abrirSorteio(
+    's1',
+    { palavraChave, premio, regras: { ...REGRAS_INICIAIS, ...regras }, roleta },
+    1_000
+  )
 const comPessoas = (sorteio: Sorteio, ...nomes: string[]) =>
   nomes.reduce((atual, nome) => entrar(atual, pessoa(nome)), sorteio)
 const nomes = (pessoas: Participante[]) => pessoas.map((p) => p.nome)
@@ -138,10 +148,32 @@ describe('giro', () => {
     const girando = girar(comPessoas(abrir(), 'Ana', 'Beto', 'Caio'), 1_000, sempre(1))
     if (girando.fase.tipo !== 'girando') throw new Error('deveria estar girando')
     expect(girando.fase.sorteado.nome).toBe('Beto')
-    expect(girando.fase.faixa[girando.fase.parada]).toBe('Beto')
+    expect(girando.fase.casas.map((c) => c.nome)).toEqual(['Ana', 'Beto', 'Caio'])
+    expect(girando.fase.parada).toBe(1)
     expect(girando.fase.fim).toBe(1_000 + DURACAO_DO_GIRO_MS)
     expect(nomes(girando.participantes)).toEqual(['Ana', 'Caio'])
     expect(acharBarreira(girando, pessoa('Beto'))).toBe('participando')
+  })
+
+  it('põe o sorteado no ponto de parada da faixa, entre outros participantes', () => {
+    const faixa = mudarRoleta(comPessoas(abrir(), 'Ana', 'Beto', 'Caio'), 'faixa')
+    const { fase } = girar(faixa, 0, (n) => randomInt(n))
+    if (fase.tipo !== 'girando') throw new Error('deveria estar girando')
+    expect(fase.casas).toHaveLength(60)
+    expect(fase.casas[fase.parada]?.id).toBe(fase.sorteado.id)
+    expect(fase.encaixe).toBeGreaterThanOrEqual(0.1)
+    expect(fase.encaixe).toBeLessThanOrEqual(0.9)
+  })
+
+  it('dá ao sub uma fatia maior na roda', () => {
+    const { fase } = girar([pessoa('Ana', true), pessoa('Beto')].reduce(entrar, abrir()), 0, sempre(0))
+    expect(fase.tipo === 'girando' && fase.casas.map((c) => c.peso)).toEqual([2, 1])
+  })
+
+  it('só deixa trocar o tipo de roleta quando ela está parada', () => {
+    const girando = girar(comPessoas(abrir(), 'Ana', 'Beto'), 0, sempre(0))
+    expect(() => mudarRoleta(girando, 'faixa')).toThrow('Espere a roleta parar')
+    expect(mudarRoleta(pararRoleta(girando, 0), 'faixa').roleta).toBe('faixa')
   })
 
   it('deixa quem entra durante o giro para o próximo', () => {
@@ -277,7 +309,12 @@ describe('configuração', () => {
     [{ tipo: 'moeda', moeda: 'DD', quantia: 1.5 }, 'números inteiros'],
     [{ tipo: 'especial', descricao: '  ' }, 'Descreva o prêmio']
   ])('recusa o prêmio %j', (recusado, motivo) => {
-    const configuracao = { palavraChave: '!a', premio: recusado, regras: REGRAS_INICIAIS }
+    const configuracao = {
+      palavraChave: '!a',
+      premio: recusado,
+      regras: REGRAS_INICIAIS,
+      roleta: 'roda' as const
+    }
     expect(() => abrirSorteio('s1', configuracao, 0)).toThrow(motivo)
   })
 })

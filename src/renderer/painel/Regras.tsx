@@ -1,4 +1,5 @@
 import { LIMITES } from '../../compartilhado/sorteio'
+import { EscolhaDaRoleta } from './EscolhaDaRoleta'
 import type { Editar } from './FormularioDoSorteio'
 import type { RascunhoDeSorteio } from './rascunho'
 
@@ -113,6 +114,7 @@ export function Regras({ rascunho, editar }: { rascunho: RascunhoDeSorteio; edit
           ))}
         </select>
       </label>
+      <EscolhaDaRoleta roleta={rascunho.roleta} mudar={(roleta) => editar({ roleta })} />
     </section>
   )
 }

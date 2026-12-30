@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Acontecimento } from '../compartilhado/mensagens'
 import {
   REGRAS_INICIAIS,
   type Autor,
@@ -19,13 +20,15 @@ const MOD: Autor = { id: 'mod', nome: 'Mod', sub: false, moderador: true }
 const configurar = (regras: Partial<Regras> = {}): ConfiguracaoDoSorteio => ({
   palavraChave: '!pokebola',
   premio: { tipo: 'moeda', moeda: 'KK', quantia: 5 },
-  regras: { ...REGRAS_INICIAIS, soSeguidores: false, ...regras }
+  regras: { ...REGRAS_INICIAIS, soSeguidores: false, ...regras },
+  roleta: 'roda'
 })
 
 const buscarFollow = vi.fn<(id: string) => Promise<number | null>>()
 let bloqueados: string[]
 let venceramNoBloco: string[]
 let vitorias: [string, Premio][]
+let anuncios: Acontecimento[]
 let palco: Palco
 
 const nomes = () => palco.sorteio?.participantes.map((p) => p.nome)
@@ -38,12 +41,14 @@ beforeEach(() => {
   bloqueados = []
   venceramNoBloco = []
   vitorias = []
+  anuncios = []
   palco = new Palco({
     aoMudar: () => undefined,
     buscarFollow,
-    estaBloqueado: (id) => bloqueados.includes(id),
+    acharImpedimento: (id) => (id === 'bot' ? 'bot' : bloqueados.includes(id) ? 'bloqueado' : null),
     jaVenceuNoBloco: (id) => venceramNoBloco.includes(id),
     aoVencer: ({ nome }, premio) => vitorias.push([nome, premio]),
+    aoAcontecer: (acontecimento) => anuncios.push(acontecimento),
     aleatorio: () => 0
   })
 })
@@ -88,6 +93,23 @@ describe('do giro ao resgate', () => {
     expect(fase()).toBe('capturado')
     expect(palco.sorteio?.vencedores).toEqual([ANA])
     expect(vitorias).toHaveLength(1)
+  })
+
+  it('anuncia cada momento uma vez, na ordem', () => {
+    vi.advanceTimersByTime(30_000)
+    palco.girar()
+    vi.advanceTimersByTime(DURACAO_DO_GIRO_MS)
+    palco.receberMensagem(BETO, 'eu')
+    palco.receberMensagem(BETO, 'valeu')
+    palco.encerrar()
+    expect(anuncios).toEqual([
+      'aberto',
+      'sorteado',
+      'escapou',
+      'sorteado',
+      'capturado',
+      'encerrado'
+    ])
   })
 
   it('não deixa um relógio antigo mexer no sorteio seguinte', () => {
@@ -268,5 +290,7 @@ describe('sorteio de teste', () => {
     })
     expect(finais).toEqual(['capturado', 'escapou'])
     expect(vitorias).toEqual([])
+    palco.encerrar()
+    expect(anuncios).toEqual([])
   })
 })

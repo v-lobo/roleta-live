@@ -12,6 +12,7 @@ const SEGUIDORES = [
   'Ana', 'Beto_TV', 'caio_gamer', 'DudaPlays', 'elisa99', 'FehMestre', 'Gabs', 'HugoShiny',
   'isa_bell', 'JoaoDoPokemon', 'KakaTreinador', 'nome_bem_comprido_da_twit'
 ]
+const BOT = { id: 'PokeBot', login: 'pokebot', nome: 'PokeBot' }
 const SUBS = ['Ana', 'DudaPlays', 'Gabs', 'JoaoDoPokemon']
 
 const twitch = new TwitchFalsa()
@@ -38,7 +39,11 @@ const falar = (nome: string, texto: string) =>
   twitch.falar({ id: nome, nome, texto, sub: SUBS.includes(nome) })
 
 let programa = await abrirPrograma()
-const navegador = await chromium.launch({ channel: 'msedge' })
+const navegador = await chromium.launch({
+  channel: 'msedge',
+  // Como o navegador do OBS, que toca som sem esperar um clique.
+  args: ['--autoplay-policy=no-user-gesture-required']
+})
 
 try {
   let painel = await programa.firstWindow()
@@ -54,6 +59,11 @@ try {
     painel.getByRole('textbox', { name: nome, exact: true }).fill(valor)
   const abrirAba = (nome: string) =>
     painel.getByRole('navigation').getByRole('button', { name: nome }).click()
+  /** Para opções que só mudam depois que o programa guarda a escolha. */
+  const escolher = async (nome: string) => {
+    await painel.getByRole('radio', { name: nome }).click()
+    await painel.getByRole('radio', { name: nome, checked: true }).waitFor()
+  }
   /** Vitórias, KK, DD, especiais e pendente de um vencedor. A tela muda logo depois do clique. */
   const conferirLinha = async (nome: string, esperado: string[]) => {
     const linha = painel
@@ -68,6 +78,15 @@ try {
     }
     assert.deepEqual(await ler(), esperado)
   }
+  const contarNotas = (pagina: Page) =>
+    pagina.evaluate(`
+      window.notas = 0
+      const criar = AudioContext.prototype.createOscillator
+      AudioContext.prototype.createOscillator = function () {
+        window.notas += 1
+        return criar.call(this)
+      }`)
+  const lerNotas = (pagina: Page) => pagina.evaluate<number>('window.notas')
   const nomeEmDestaque = () => painel.locator('.momento strong').textContent()
   vigiar(painel, 'painel')
 
@@ -85,20 +104,39 @@ try {
   await pintarFundo()
   await painel.getByText('Roleta aberta no OBS').waitFor()
 
+  /** O nome na placa da roleta e, na faixa, também o do cartão que está no marcador. */
+  const lerRoletaParada = async () => {
+    await roleta.locator('.parou').waitFor({ timeout: 20_000 })
+    return {
+      placa: await roleta.locator('.placa').textContent(),
+      cartao: await roleta.evaluate(`
+        [...document.querySelectorAll('.trilho li')].find((li) => {
+          const { left, right } = li.getBoundingClientRect()
+          return left <= innerWidth / 2 && right >= innerWidth / 2
+        })?.textContent`)
+    }
+  }
+  const lerFalas = () => twitch.ditas.map(({ autor, texto }) => `${autor}: ${texto}`)
+
+  await contarNotas(roleta)
+
   // Sorteio de teste, antes mesmo de conectar a conta
   await clicar('Testar a roleta sem conectar')
   await roleta.getByText('30 participantes').waitFor()
   await fotografar(painel, '01-teste')
   await clicar('Girar roleta')
+  await roleta.locator('.disco').waitFor()
   await painel.getByText('Capturado!').waitFor({ timeout: 20_000 })
   await painel.getByText('cheguei!').waitFor()
   await clicar('Encerrar sorteio')
   await roleta.locator('.cena').waitFor({ state: 'detached' })
+  assert.ok((await lerNotas(roleta)) > 30, 'o giro e a captura têm som')
 
   // Login
   await clicar('Conectar com a Twitch')
   await painel.getByText('ABCDEFGH').waitFor()
   await fotografar(painel, '02-codigo')
+  twitch.semFalar = true
   twitch.autorizado = true
   await painel.getByText('Lendo o chat').waitFor()
 
@@ -107,7 +145,49 @@ try {
   await clicar('Iniciar bloco')
   await painel.getByText('0 vitórias').waitFor()
 
-  // Bloqueados, regras e atalhos
+  // Quem fala no chat: a conta do canal, que precisa autorizar de novo, ou um bot
+  await abrirAba('Configurações')
+  await escolher('Minha conta')
+  await painel.getByText('Falta autorizar Streamer a escrever no chat.').last().waitFor()
+  await abrirAba('Bloco')
+  await painel.getByText('As mensagens não estão saindo no chat.').waitFor()
+  await fotografar(painel, '03-sem-mensagens')
+  await clicar('Resolver')
+  twitch.semFalar = false
+  twitch.autorizado = false
+  await clicar('Autorizar na Twitch')
+  await painel.getByText('ABCDEFGH').last().waitFor()
+  await clicar('Cancelar')
+  await clicar('Autorizar na Twitch')
+  await painel.getByText('ABCDEFGH').last().waitFor()
+  twitch.autorizado = true
+  await clicar('Enviar mensagem de teste')
+  await painel.getByText('Enviada', { exact: true }).waitFor()
+  await escolher('Conta do bot')
+  await fotografar(painel, '03-conectar-bot')
+  twitch.entrando = BOT
+  await clicar('Conectar o bot')
+  await painel.getByText('As mensagens saem como PokeBot.').waitFor()
+  await clicar('Enviar mensagem de teste')
+  for (let vez = 0; vez < 40 && twitch.ditas.length < 2; vez++) await painel.waitForTimeout(50)
+  const doTeste = 'Teste do PokeRoleta: as mensagens do sorteio vão aparecer aqui.'
+  assert.deepEqual(lerFalas(), [`Streamer: ${doTeste}`, `PokeBot: ${doTeste}`])
+  twitch.ditas = []
+
+  // Textos: um campo que não existe é recusado, e a correção é guardada ao sair do campo
+  await preencher('Mensagem: Prêmio resgatado', 'Boa, {nik}!')
+  await preencher('Mensagem: Sorteio aberto', '{palavra} vale {premio}!')
+  await painel.getByText('A mensagem "Prêmio resgatado" não aceita {nik}.').waitFor()
+  await preencher('Mensagem: Prêmio resgatado', 'Boa, {nick}! {premio} na conta.')
+  await painel.getByRole('checkbox', { name: 'Prazo esgotado' }).click()
+  await painel.locator('textarea:disabled').waitFor()
+  await painel.getByRole('slider', { name: 'Volume da roleta' }).fill('30')
+  await painel.getByRole('slider', { name: 'Volume da roleta' }).blur()
+  await contarNotas(painel)
+  await clicar('Ouvir')
+  assert.ok((await lerNotas(painel)) > 0, 'dá para ouvir o volume escolhido')
+
+  // Bloqueados
   await painel.getByLabel('Nick para bloquear').fill('ninguem')
   await clicar('Bloquear')
   await painel.getByText('Não existe uma conta "ninguem" na Twitch.').waitFor()
@@ -115,6 +195,10 @@ try {
   await clicar('Bloquear')
   await painel.getByRole('button', { name: 'Desbloquear Nightbot' }).waitFor()
   assert.equal(await painel.getByRole('alert').count(), 0, 'o erro some quando dá certo')
+  await fotografar(painel, '03-configuracoes')
+
+  // Regras e atalhos
+  await abrirAba('Bloco')
   await painel.getByLabel('Prazo para resgatar').selectOption('15')
   await clicar('10 DD')
   await painel.getByRole('button', { name: 'Abrir sorteio de 10 DD' }).waitFor()
@@ -149,6 +233,7 @@ try {
   await painel.getByLabel('Quem vence continua no sorteio').uncheck()
 
   // Entradas
+  assert.deepEqual(twitch.ditas, [], 'sorteio de teste não fala no chat')
   await clicar('Abrir sorteio de 1,5 KK')
   await roleta.getByText('Giro em 1:5').waitFor()
   assert.ok(await painel.getByRole('button', { name: 'Girar roleta' }).isDisabled())
@@ -171,25 +256,22 @@ try {
   await roleta.getByText('11 participantes').waitFor()
   falar('elisa99', '!pokebola')
 
-  // Giro: recarregar a fonte no meio não pode mudar o resultado
+  // Giro na faixa: recarregar a fonte no meio não pode mudar o resultado
+  await escolher('Faixa')
   await clicar('Girar roleta')
   await roleta.locator('.trilho').waitFor()
   await roleta.waitForTimeout(1_500)
   await roleta.reload()
   await pintarFundo()
   await roleta.locator('.trilho').waitFor()
-  await roleta.waitForTimeout(5_700)
-  const noMarcador = await roleta.evaluate(`
-    [...document.querySelectorAll('.trilho li')].find((li) => {
-      const { left, right } = li.getBoundingClientRect()
-      return left <= innerWidth / 2 && right >= innerWidth / 2
-    })?.textContent`)
-  await fotografar(roleta, '07-roleta-parando')
+  const naFaixa = await lerRoletaParada()
+  await fotografar(roleta, '07-roleta-faixa')
 
   // Resgate no chat
   await painel.getByText('Esperando uma mensagem no chat').waitFor()
   const primeiro = (await nomeEmDestaque()) ?? ''
-  assert.equal(noMarcador, primeiro, 'a roleta para no nome que o painel mostra')
+  assert.equal(naFaixa.placa, primeiro, 'a placa mostra o nome que o painel mostra')
+  assert.equal(naFaixa.cartao, primeiro, 'a faixa para no cartão dessa pessoa')
   assert.notEqual(primeiro, 'elisa99', 'quem foi removido não concorre')
   await fotografar(painel, '08-resgate')
   await fotografar(roleta, '09-roleta-resgate')
@@ -197,16 +279,25 @@ try {
   falar(primeiro, 'EUUU')
   await painel.getByText('Capturado!').waitFor()
   await painel.getByText('EUUU').waitFor()
-  await roleta.getByText('Capturou 1,5 KK!').waitFor()
+  await roleta.getByText(`Capturado! ${primeiro} ganhou 1,5 KK!`).waitFor()
   await fotografar(painel, '10-capturado')
   await fotografar(roleta, '11-roleta-capturado')
   await roleta.getByText('10 participantes').waitFor({ timeout: 10_000 })
+  assert.deepEqual(lerFalas(), [
+    'PokeBot: !pokebola vale 1,5 KK!',
+    `PokeBot: @${primeiro}, a roleta parou em você! Mande qualquer mensagem em até 15 segundos para ganhar 1,5 KK. Sua chance era de ${SUBS.includes(primeiro) ? '13,3%' : '6,7%'}.`,
+    `PokeBot: Boa, ${primeiro}! 1,5 KK na conta.`
+  ])
 
   // Fuga, com o login vencendo no meio, e o streamer aceitando mesmo assim
+  await escolher('Roda')
   await clicar('Sortear outro vencedor')
+  const naRoda = await lerRoletaParada()
+  await fotografar(roleta, '11-roleta-roda')
   await painel.getByText('Escapou! Não respondeu a tempo').waitFor({ timeout: 30_000 })
   const segundo = (await nomeEmDestaque()) ?? ''
   assert.notEqual(segundo, primeiro)
+  assert.equal(naRoda.placa, segundo, 'a roda para no nome que o painel mostra')
   await fotografar(painel, '12-escapou')
   await fotografar(roleta, '13-roleta-escapou')
   falar(segundo, '!pokebola')
@@ -218,6 +309,12 @@ try {
   await roleta.locator('.cena').waitFor({ state: 'detached' })
 
   await painel.getByText('2 vitórias').waitFor()
+  assert.equal(lerFalas().length, 6, 'aberto, dois sorteados, dois capturados e encerrado')
+  assert.equal(
+    lerFalas().at(-1),
+    `PokeBot: Sorteio de 1,5 KK encerrado. Quem venceu: ${primeiro}, ${segundo}.`
+  )
+  assert.equal(await painel.getByText('As mensagens não estão saindo').count(), 0)
 
   // Disputa externa: sugestões do chat, nick que não existe e nada registrado pela metade
   await painel.getByRole('radio', { name: 'Disputa externa' }).check()
@@ -305,7 +402,8 @@ try {
   await painel.getByText('é da moderação').waitFor()
   assert.equal(await painel.getByText('já venceu neste bloco').count(), 2)
 
-  // Fechar o programa no meio do resgate não perde o sorteio
+  // Fechar o programa no meio do resgate não perde o sorteio, e a pessoa é chamada de novo
+  twitch.ditas = []
   await clicar('Girar roleta')
   await painel.getByText('Esperando uma mensagem no chat').waitFor({ timeout: 20_000 })
   const terceiro = (await nomeEmDestaque()) ?? ''
@@ -316,6 +414,8 @@ try {
   await painel.getByText('Lendo o chat').waitFor()
   await painel.getByText('Esperando uma mensagem no chat').waitFor()
   assert.equal(await nomeEmDestaque(), terceiro)
+  for (let vez = 0; vez < 40 && twitch.ditas.length < 2; vez++) await painel.waitForTimeout(50)
+  assert.equal(lerFalas().filter((fala) => fala.startsWith(`PokeBot: @${terceiro},`)).length, 2)
   assert.equal(await painel.locator('.participantes > ul > li').count(), 2)
   twitch.falar({ id: terceiro === CANAL.nome ? CANAL.id : terceiro, nome: terceiro, texto: 'voltei' })
   await painel.getByText('Capturado!').waitFor()
@@ -355,7 +455,19 @@ try {
   vigiar(painel, 'painel reaberto')
   await painel.getByText('Lendo o chat').waitFor()
   await painel.getByText('Roleta aberta no OBS').waitFor()
+  await abrirAba('Configurações')
   await painel.getByRole('button', { name: 'Desbloquear Nightbot' }).waitFor()
+  await painel.getByText('As mensagens saem como PokeBot.').waitFor()
+  assert.equal(
+    await painel.getByRole('textbox', { name: 'Mensagem: Sorteio aberto' }).inputValue(),
+    '{palavra} vale {premio}!'
+  )
+  assert.equal(
+    await painel.getByRole('slider', { name: 'Volume da roleta' }).inputValue(),
+    '30'
+  )
+  await abrirAba('Bloco')
+  assert.ok(await painel.getByRole('radio', { name: 'Roda' }).isChecked())
   assert.equal(await painel.getByLabel('Prazo para resgatar').inputValue(), '15')
   await painel.getByRole('button', { name: 'Abrir sorteio de 1,5 KK' }).waitFor()
   assert.ok(await painel.getByLabel('Impedir quem já venceu no bloco').isChecked())

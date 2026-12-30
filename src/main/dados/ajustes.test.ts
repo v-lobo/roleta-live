@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import { MENSAGENS_INICIAIS } from '../../compartilhado/mensagens'
 import { REGRAS_INICIAIS, type ConfiguracaoDoSorteio } from '../../compartilhado/sorteio'
 import { abrirSorteio } from '../../nucleo/sorteio'
 import { Ajustes } from './ajustes'
@@ -12,7 +13,8 @@ import { RegistroDeVitorias } from './vitorias'
 const configuracao: ConfiguracaoDoSorteio = {
   palavraChave: '!eevee',
   premio: { tipo: 'moeda', moeda: 'KK', quantia: 1.5 },
-  regras: { ...REGRAS_INICIAIS, multiplicadorDeSub: 4 }
+  regras: { ...REGRAS_INICIAIS, multiplicadorDeSub: 4 },
+  roleta: 'faixa'
 }
 
 let pasta: string
@@ -59,6 +61,22 @@ it('completa regras que a configuração guardada não tinha', () => {
   const { segundosParaGirar: _, ...antigas } = configuracao.regras
   ajustes.gravarUltimaConfiguracao({ ...configuracao, regras: antigas } as ConfiguracaoDoSorteio)
   expect(ajustes.lerUltimaConfiguracao()?.regras).toEqual(configuracao.regras)
+})
+
+it('usa a roda quando a configuração guardada é de antes da escolha', () => {
+  const { roleta: _, ...antiga } = configuracao
+  ajustes.gravarUltimaConfiguracao(antiga as ConfiguracaoDoSorteio)
+  expect(ajustes.lerUltimaConfiguracao()?.roleta).toBe('roda')
+})
+
+it('guarda as mensagens do chat e o volume', () => {
+  expect(ajustes.lerMensagens()).toEqual(MENSAGENS_INICIAIS)
+  ajustes.gravarMensagens({ ...MENSAGENS_INICIAIS, quemFala: 'bot' })
+  ajustes.gravarVolume(0)
+  reabrir()
+  expect(ajustes.lerMensagens().quemFala).toBe('bot')
+  expect(ajustes.lerVolume()).toBe(0)
+  expect(() => ajustes.gravarVolume(101)).toThrow('de 0 a 100')
 })
 
 it('ignora uma configuração estragada em vez de travar o programa', () => {

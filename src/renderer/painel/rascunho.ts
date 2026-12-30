@@ -3,7 +3,8 @@ import {
   type ConfiguracaoDoSorteio,
   type Moeda,
   type Premio,
-  type Regras
+  type Regras,
+  type TipoDeRoleta
 } from '../../compartilhado/sorteio'
 
 /** Um prêmio como o streamer o deixou, talvez pela metade. */
@@ -17,6 +18,7 @@ export interface RascunhoDeSorteio {
   palavraChave: string
   premio: RascunhoDePremio
   regras: Omit<Regras, 'diasDeFollow'> & { diasDeFollow: string }
+  roleta: TipoDeRoleta
 }
 
 export function criarRascunhoDePremio(premio: Premio | null): RascunhoDePremio {
@@ -35,7 +37,8 @@ export function criarRascunhoDeSorteio(ultima: ConfiguracaoDoSorteio | null): Ra
   return {
     palavraChave: ultima?.palavraChave ?? '!pokebola',
     premio: criarRascunhoDePremio(ultima?.premio ?? null),
-    regras: { ...regras, diasDeFollow: String(regras.diasDeFollow) }
+    regras: { ...regras, diasDeFollow: String(regras.diasDeFollow) },
+    roleta: ultima?.roleta ?? 'roda'
   }
 }
 
@@ -45,7 +48,8 @@ export function lerSorteio(rascunho: RascunhoDeSorteio): ConfiguracaoDoSorteio |
   const palavraChave = rascunho.palavraChave.trim()
   if (!premio || !palavraChave) return null
   const diasDeFollow = Number(rascunho.regras.diasDeFollow || 0)
-  return { palavraChave, premio, regras: { ...rascunho.regras, diasDeFollow } }
+  const { roleta } = rascunho
+  return { palavraChave, premio, regras: { ...rascunho.regras, diasDeFollow }, roleta }
 }
 
 export function lerPremio({ tipo, quantia, descricao }: RascunhoDePremio): Premio | null {

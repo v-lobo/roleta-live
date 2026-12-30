@@ -1,39 +1,40 @@
-import { useLayoutEffect, useRef } from 'react'
-import type { Fase } from '../../compartilhado/sorteio'
+import { memo, useLayoutEffect, useRef, type RefObject } from 'react'
+import type { Pintor } from './Giro'
+import { acharPosicao, type FaseDeGiro } from './movimento'
+import { Pokemon } from './Pokemon'
 
-type Giro = Extract<Fase, { tipo: 'girando' }>
+/** Precisa ser igual à largura de cada cartão no CSS, contando as margens. */
+const PASSO = 72
 
-/** A posição vem do relógio, então recarregar a fonte no OBS não reinicia o giro. */
-export function Faixa({ giro }: { giro: Giro }) {
+export const Faixa = memo(function Faixa({
+  giro,
+  sorteio,
+  pintor
+}: {
+  giro: FaseDeGiro
+  sorteio: string
+  pintor: RefObject<Pintor>
+}) {
   const trilho = useRef<HTMLOListElement>(null)
 
   useLayoutEffect(() => {
-    let quadro = 0
-    const desenhar = () => {
-      const elemento = trilho.current
-      const alvo = elemento?.children[giro.parada]
-      if (!elemento || !(alvo instanceof HTMLElement)) return
-      const progresso = Math.min(1, (Date.now() - giro.inicio) / (giro.fim - giro.inicio))
-      const centroDoAlvo = alvo.offsetLeft + alvo.offsetWidth / 2
-      elemento.style.transform = `translateX(${-centroDoAlvo * desacelerar(progresso)}px)`
-      if (progresso < 1) quadro = requestAnimationFrame(desenhar)
+    pintor.current = (avanco) => {
+      if (!trilho.current) return
+      trilho.current.style.transform = `translateX(${-acharPosicao(giro, avanco) * PASSO}px)`
     }
-    desenhar()
-    return () => cancelAnimationFrame(quadro)
-  }, [giro])
+  }, [giro, pintor])
 
   return (
-    <div className="janela">
+    <div className="caixa janela">
       <ol className="trilho" ref={trilho}>
-        {giro.faixa.map((nome, posicao) => (
-          <li key={posicao}>{nome}</li>
+        {giro.casas.map(({ id, nome }, posicao) => (
+          <li key={posicao} className={posicao === giro.parada ? 'alvo' : undefined}>
+            <Pokemon tamanho="grande" sorteio={sorteio} participante={id} />
+            <span>{nome}</span>
+          </li>
         ))}
       </ol>
       <span className="marcador" />
     </div>
   )
-}
-
-function desacelerar(progresso: number): number {
-  return 1 - (1 - progresso) ** 4
-}
+})
