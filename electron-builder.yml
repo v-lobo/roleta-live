@@ -1,0 +1,34 @@
+# Como o instalador é montado. `appId` e `productName` não devem mudar depois da primeira entrega: é
+# por eles que uma versão nova entra no lugar da antiga e encontra os dados.
+appId: com.github.v-lobo.pokeroleta
+productName: PokeRoleta
+
+directories:
+  output: dist
+
+# O build já junta tudo o que o programa usa, então node_modules fica de fora.
+files:
+  - out/**
+  - package.json
+
+electronLanguages: [pt-BR, en-US]
+
+win:
+  target:
+    - target: nsis
+      arch: x64
+  icon: assets/icone.png
+
+# Um clique, só para o usuário atual do Windows, sem pedir administrador.
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: PokeRoleta-Instalador-${version}.${ext}
+  installerLanguages: [pt_BR]
+  language: '1046'
+  # Os rankings e o login continuam no PC mesmo se o programa for desinstalado.
+  deleteAppDataOnUninstall: false
+
+# Os instaladores são entregues à mão. Com um endereço aqui, o programa instalado passaria a procurar
+# e a instalar versões novas sozinho.
+publish: null

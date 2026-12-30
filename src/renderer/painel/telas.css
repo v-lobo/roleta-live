@@ -1,0 +1,922 @@
+/* Conexão com a Twitch */
+
+.conexao {
+  display: grid;
+  gap: 16px;
+  align-content: center;
+  justify-self: center;
+  max-width: 460px;
+}
+
+.conexao h2 {
+  font-size: 24px;
+}
+
+.codigo {
+  font:
+    700 40px/1.2 'Cascadia Mono',
+    Consolas,
+    monospace;
+  letter-spacing: 0.08em;
+  user-select: all;
+}
+
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Bloco */
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  min-height: 58px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--linha);
+  color: var(--apoio);
+}
+
+.barra strong {
+  color: var(--texto);
+}
+
+.barra > button,
+.barra > .pergunta {
+  margin-left: auto;
+}
+
+.barra button {
+  padding: 5px 14px;
+}
+
+.barra.aviso {
+  color: var(--amarelo);
+}
+
+.pergunta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.modo {
+  margin-bottom: 20px;
+}
+
+/* Novo sorteio */
+
+.controle {
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--superficie);
+  overflow-y: auto;
+}
+
+.formulario {
+  display: grid;
+  gap: 20px;
+}
+
+fieldset {
+  display: grid;
+  gap: 10px;
+  border: 0;
+}
+
+legend,
+.campo span {
+  display: block;
+  padding: 0;
+  margin-bottom: 6px;
+  color: var(--apoio);
+}
+
+.opcoes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--fundo);
+}
+
+/* Fora dos cartões, o fundo da tela esconderia o contorno do grupo. */
+.preparo .opcoes,
+.mensagens .opcoes {
+  background: var(--superficie);
+}
+
+.opcoes label {
+  position: relative;
+  cursor: pointer;
+}
+
+.opcoes input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.opcoes span {
+  display: block;
+  padding: 6px;
+  border-radius: 7px;
+  color: var(--apoio);
+  font-weight: 600;
+  text-align: center;
+}
+
+.opcoes input:checked + span {
+  background: var(--relevo);
+  color: var(--texto);
+}
+
+.opcoes input:focus-visible + span {
+  outline: 2px solid var(--amarelo);
+}
+
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.atalhos button {
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+.atalhos .removivel::after {
+  content: '×';
+  margin-left: 8px;
+  color: var(--apoio);
+}
+
+.lado-a-lado {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.testar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--apoio);
+}
+
+/* Vencedores informados à mão */
+
+.combobox {
+  position: relative;
+}
+
+.combobox ul {
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + 4px) 0 auto;
+  max-height: 232px;
+  padding: 4px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: var(--relevo);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 45%);
+  overflow-y: auto;
+}
+
+.combobox li {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.combobox li:hover,
+.combobox li[aria-selected='true'] {
+  background: #3b4350;
+}
+
+.campos-do-vencedor {
+  display: grid;
+  gap: 12px;
+}
+
+.vencedor-informado {
+  padding-top: 16px;
+  border-top: 1px solid var(--linha);
+}
+
+.vencedor-informado .titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 34px;
+  margin-bottom: 6px;
+  color: var(--apoio);
+}
+
+.campos-do-vencedor .premio {
+  grid-template-columns: auto 1fr;
+}
+
+.campos-do-vencedor .opcoes span {
+  padding-inline: 12px;
+}
+
+.campos-do-vencedor .atalhos {
+  grid-column: 1 / -1;
+}
+
+.campos-do-vencedor legend {
+  display: none;
+}
+
+.registrado {
+  color: var(--verde);
+  overflow-wrap: anywhere;
+}
+
+.regra .opcoes {
+  grid-auto-columns: 84px;
+}
+
+.regra .opcoes span {
+  padding: 3px;
+}
+
+/* Regras e bloqueados */
+
+.preparo {
+  display: grid;
+  align-content: start;
+  gap: 32px;
+  /* Espaço para o contorno de foco não ser cortado pela rolagem. */
+  padding: 0 4px;
+  overflow-y: auto;
+}
+
+.regras {
+  display: grid;
+  gap: 24px;
+}
+
+.regras h2 {
+  margin-bottom: 4px;
+}
+
+.regra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--relevo);
+}
+
+.regra :is(select, input[type='number']) {
+  width: auto;
+  padding: 4px 8px;
+}
+
+.regra input[type='number'] {
+  width: 76px;
+}
+
+.marcar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.desligada {
+  opacity: 0.45;
+}
+
+.multiplicador {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.multiplicador output {
+  min-width: 32px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.bloqueados form {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+/* Sorteio em andamento */
+
+.andamento {
+  display: grid;
+  gap: 12px;
+}
+
+.andamento h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.momento {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 24px 16px;
+  border-radius: 10px;
+  background: var(--fundo);
+  color: var(--apoio);
+  text-align: center;
+}
+
+.momento strong {
+  color: var(--texto);
+  font-size: 30px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.momento.resgate strong,
+.hora-de-girar {
+  color: var(--amarelo);
+}
+
+.momento.capturado strong {
+  color: var(--verde);
+}
+
+.hora-de-girar {
+  font-weight: 650;
+}
+
+.contagem {
+  font-variant-numeric: tabular-nums;
+}
+
+.resgate .contagem {
+  color: var(--texto);
+  font-size: 20px;
+}
+
+.momento q {
+  color: var(--texto);
+  overflow-wrap: anywhere;
+}
+
+progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--relevo);
+}
+
+progress::-webkit-progress-value {
+  background: var(--amarelo);
+}
+
+.andamento .pergunta {
+  display: grid;
+  padding: 14px;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+}
+
+.vencedores {
+  margin-top: 8px;
+  color: var(--apoio);
+  overflow-wrap: anywhere;
+}
+
+.vencedores strong {
+  color: var(--texto);
+}
+
+/* Participantes */
+
+.participantes {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+  min-height: 0;
+}
+
+.topo-dos-participantes {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  /* A altura da busca, que só aparece depois que alguém tenta entrar. */
+  min-height: 37px;
+  /* A mesma margem da lista, que tem a barra de rolagem. */
+  padding-right: 6px;
+}
+
+.topo-dos-participantes h2 {
+  text-wrap: nowrap;
+}
+
+/* O motivo de quem não entrou sobe para perto da busca. */
+.participantes.sem-achados {
+  align-content: start;
+  grid-template-rows: none;
+}
+
+.topo-dos-participantes input {
+  flex: 0 1 220px;
+  min-width: 120px;
+  padding: 6px 10px;
+}
+
+.participantes > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  align-content: start;
+  gap: 0 20px;
+  padding-right: 6px;
+  overflow-y: auto;
+}
+
+li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 38px;
+  border-bottom: 1px solid var(--relevo);
+}
+
+.nome {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chance {
+  color: var(--apoio);
+  font-variant-numeric: tabular-nums;
+}
+
+.acoes {
+  position: absolute;
+  inset: 0 0 1px auto;
+  display: flex;
+  align-items: center;
+  padding-left: 12px;
+  background: var(--fundo);
+  opacity: 0;
+}
+
+li:hover .acoes,
+li:focus-within .acoes {
+  opacity: 1;
+}
+
+.conferindo {
+  margin-left: 12px;
+  color: var(--amarelo);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+details {
+  max-height: 220px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--superficie);
+  overflow-y: auto;
+}
+
+summary {
+  color: var(--apoio);
+  cursor: pointer;
+}
+
+/* Lista */
+
+.vazio {
+  align-self: center;
+  justify-self: center;
+  color: var(--apoio);
+}
+
+main.lista {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  overflow-y: auto;
+}
+
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.topo select {
+  width: auto;
+}
+
+.topo > button {
+  margin-left: auto;
+}
+
+.adicionar {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--superficie);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--relevo);
+  text-align: left;
+}
+
+thead th {
+  padding-top: 0;
+  color: var(--apoio);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+tr > :last-child {
+  padding-right: 0;
+}
+
+td strong {
+  font-weight: 650;
+}
+
+td > button {
+  white-space: nowrap;
+}
+
+button.abrir-linha {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 6px 2px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  /* Um nick quebrado no meio é difícil de conferir na hora de pagar. */
+  white-space: nowrap;
+}
+
+button.abrir-linha:hover:enabled {
+  background: none;
+  text-decoration: underline;
+}
+
+.abrir-linha::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: solid var(--apoio);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+
+.abrir-linha[aria-expanded='true']::before {
+  transform: rotate(45deg);
+}
+
+.envios > thead th:first-child {
+  width: 36%;
+}
+
+.envios > thead th:last-child {
+  width: 260px;
+}
+
+.de-fora {
+  display: block;
+  color: var(--apoio);
+  font-size: 13px;
+}
+
+.enviado {
+  color: var(--verde);
+}
+
+/* O texto começa na mesma linha vertical do nick, que vem depois da seta. */
+.detalhes td {
+  padding: 12px 17px 4px;
+  background: var(--superficie);
+}
+
+.detalhes section {
+  margin-bottom: 12px;
+}
+
+.detalhes h3 {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.detalhes h3 span {
+  margin-left: 12px;
+  color: var(--apoio);
+  font-weight: 400;
+}
+
+.detalhes li {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 6px 0;
+}
+
+.detalhes li:last-child {
+  border: 0;
+}
+
+.quando,
+.origem {
+  color: var(--apoio);
+}
+
+.correcoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-left: auto;
+}
+
+.detalhes .enviado {
+  margin-left: auto;
+}
+
+.correcao form {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 480px);
+}
+
+/* Rankings */
+
+main.vitrine {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+}
+
+.vitrine .barra {
+  gap: 8px 16px;
+}
+
+.vitrine .opcoes {
+  background: var(--superficie);
+}
+
+.vitrine .opcoes span {
+  padding: 2px 12px;
+}
+
+.vizinhos {
+  display: flex;
+  gap: 4px;
+}
+
+.vizinhos button {
+  padding: 0 14px 3px;
+  font-size: 20px;
+}
+
+.palco {
+  position: relative;
+  flex: 1;
+}
+
+/* Na live, os controles ficam sobre o quadro e só aparecem quando o mouse se move. */
+.vitrine:fullscreen .barra {
+  position: absolute;
+  z-index: 1;
+  bottom: 24px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 48px);
+  padding: 8px 16px;
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+  background: var(--fundo);
+  transform: translateX(-50%);
+}
+
+.quieta:fullscreen {
+  cursor: none;
+}
+
+.quieta:fullscreen .barra:not(:has(:focus-visible)) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Histórico */
+
+.busca {
+  width: min(100%, 340px);
+}
+
+.bloco-antigo {
+  border-bottom: 1px solid var(--relevo);
+}
+
+.bloco-antigo h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 20px;
+  padding: 10px 0;
+  font: inherit;
+}
+
+.bloco-antigo > table,
+.bloco-antigo > p {
+  margin: 0 0 24px 17px;
+}
+
+.bloco-antigo > table {
+  width: calc(100% - 17px);
+}
+
+.vitorias td {
+  overflow-wrap: anywhere;
+}
+
+/* Larguras fixas, para as colunas se alinharem entre um bloco e outro. */
+.vitorias {
+  table-layout: fixed;
+}
+
+.vitorias :is(th, td):first-child {
+  width: 110px;
+}
+
+.vitorias :is(th, td):last-child {
+  width: 100px;
+}
+
+button.nick {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+button.nick:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.pessoa {
+  display: grid;
+  gap: 4px;
+}
+
+.pessoa h2 {
+  font-size: 24px;
+}
+
+.pessoa table {
+  margin-top: 20px;
+}
+
+/* Configurações */
+
+main.configuracoes {
+  grid-template-columns: minmax(0, 6fr) minmax(320px, 5fr);
+  gap: 24px 40px;
+  align-items: start;
+  overflow-y: auto;
+}
+
+.configuracoes h2 {
+  margin-bottom: 12px;
+}
+
+.configuracoes .preparo {
+  overflow: visible;
+}
+
+.mensagens {
+  display: grid;
+  gap: 20px;
+}
+
+.mensagens > h2 {
+  margin-bottom: -8px;
+}
+
+.mensagens .conexao {
+  justify-self: start;
+  gap: 12px;
+  max-width: none;
+}
+
+.mensagens .conexao h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.quem-fala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.quem-fala p {
+  flex-basis: 100%;
+}
+
+.mensagem {
+  display: grid;
+  gap: 8px;
+}
+
+.campos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  color: var(--apoio);
+}
+
+.campos span {
+  padding: 0 7px;
+  border-radius: 5px;
+  background: var(--relevo);
+  font-size: 13px;
+}
+
+.campos button {
+  margin-left: auto;
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 4px;
+}
+
+.volume input {
+  flex: 1;
+}
+
+.volume output {
+  min-width: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+.passos {
+  display: grid;
+  gap: 8px;
+  padding: 0 0 0 20px;
+}
+
+.passos li {
+  display: list-item;
+  min-height: 0;
+  padding-left: 4px;
+  border: 0;
+}

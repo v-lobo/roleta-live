@@ -1,0 +1,263 @@
+/* Medidas em pixels de uma tela de 480 x 270, que Visor.tsx amplia. */
+
+.salao {
+  --passo: calc(48px * var(--escala));
+  background: url('./imagens/fundo.png') 0 0 / var(--passo) var(--passo);
+  image-rendering: pixelated;
+  animation: passear 4s steps(48) infinite;
+}
+
+.ranking,
+.mural {
+  position: absolute;
+  inset: 0;
+}
+
+.ranking {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.salao ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.salao li {
+  min-height: 0;
+  border: 0;
+}
+
+.titulo-do-ranking {
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  min-width: 190px;
+  margin: 10px auto 0;
+  padding: 3px 12px 5px;
+}
+
+.ranking-vazio {
+  width: max-content;
+  margin: 72px auto 0;
+  padding: 12px 16px;
+}
+
+/* Pódio */
+
+.lado-do-podio {
+  position: relative;
+  width: 288px;
+}
+
+.podio {
+  position: absolute;
+  bottom: 0;
+  left: 2px;
+  display: grid;
+  grid-template-columns: repeat(3, 92px);
+  gap: 4px;
+  align-items: end;
+}
+
+.podio li {
+  --altura: 44px;
+  --cor: #d89060;
+  --claro: #f0b890;
+  --escuro: #a86038;
+  display: grid;
+  grid-area: 1 / 3;
+  justify-items: center;
+  gap: 0;
+}
+
+/* O primeiro fica no meio, e o segundo, à esquerda dele. */
+.podio li:first-child {
+  grid-area: 1 / 2;
+}
+
+.podio li:nth-child(2) {
+  grid-area: 1 / 1;
+}
+
+/* A altura e a cor são da posição: quem empata sobe ao mesmo degrau. */
+.podio .lugar-1 {
+  --altura: 84px;
+  --cor: #f0c040;
+  --claro: #f8e898;
+  --escuro: #c08820;
+}
+
+.podio .lugar-2 {
+  --altura: 64px;
+  --cor: #b8c4d0;
+  --claro: #e8f0f8;
+  --escuro: #8090a0;
+}
+
+.placa-do-podio {
+  position: relative;
+  display: grid;
+  width: 88px;
+  margin-bottom: 4px;
+  padding: 3px 4px;
+  text-align: center;
+  animation: abrir-janela 0.25s steps(5) backwards;
+  animation-delay: calc(var(--espera) + 800ms);
+}
+
+.placa-do-podio img {
+  position: absolute;
+  top: -12px;
+  left: 36px;
+}
+
+.podio li > img {
+  z-index: 1;
+  width: 64px;
+  height: 64px;
+  margin-bottom: -3px;
+  animation:
+    sair-da-luz 0.35s linear backwards,
+    respirar 0.8s steps(1) infinite;
+  animation-delay:
+    calc(var(--espera) + 450ms),
+    calc(var(--espera) + 800ms);
+}
+
+.podio .lugar-1 > img {
+  animation-name: sair-da-luz, pular;
+}
+
+/* Continua para baixo, porque sobra espaço em telas que não são 16:9. */
+.degrau {
+  width: 100%;
+  height: calc(var(--altura) + 200px);
+  margin-bottom: -200px;
+  padding-top: 10px;
+  background: var(--cor);
+  box-shadow:
+    inset 0 5px var(--claro),
+    inset 3px 0 var(--claro),
+    inset -3px 0 var(--escuro),
+    0 -2px var(--moldura),
+    -2px 0 var(--moldura),
+    2px 0 var(--moldura);
+  color: var(--papel);
+  text-align: center;
+  text-shadow: 1px 1px var(--escuro);
+  animation: subir 0.4s steps(10) backwards;
+  animation-delay: var(--espera);
+}
+
+/* Do quarto ao décimo */
+
+.colocados {
+  align-self: start;
+  width: 176px;
+  margin-top: 10px;
+  padding: 2px 6px;
+  animation: abrir-janela 0.25s steps(5) backwards;
+}
+
+.colocados li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 33px;
+  animation: chegar-de-lado 0.3s steps(8) backwards;
+  animation-delay: var(--espera);
+}
+
+.colocados li + li {
+  border-top: 1px solid var(--sombra);
+}
+
+.colocados li > :first-child {
+  width: 14px;
+  text-align: right;
+}
+
+.colocados li > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.colocados strong,
+.colocados em {
+  display: block;
+}
+
+.colocados p {
+  padding: 1px 0;
+  border-top: 1px solid var(--sombra);
+  text-align: center;
+}
+
+.ranking > .confete {
+  top: -8px;
+  --queda: 290px;
+  animation-duration: 3.4s;
+}
+
+.ranking > .confete:nth-child(even) {
+  animation-duration: 4.3s;
+}
+
+/* Mural */
+
+.mural ol {
+  display: grid;
+  grid-template-columns: repeat(2, 226px);
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.mural li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 60px;
+  padding: 4px 8px;
+  animation: abrir-janela 0.25s steps(5) backwards;
+  animation-delay: var(--espera);
+}
+
+.mural li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.mural li > div > * {
+  display: block;
+}
+
+.mural li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Movimentos */
+
+@keyframes passear {
+  to {
+    background-position: var(--passo) var(--passo);
+  }
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(calc(var(--altura) + 4px));
+  }
+}
+
+@keyframes chegar-de-lado {
+  from {
+    opacity: 0;
+    transform: translateX(200px);
+  }
+}
