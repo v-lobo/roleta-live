@@ -4,6 +4,7 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { assentar } from './assentar.mjs'
 
 const ORIGEM =
   'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii'
@@ -18,7 +19,8 @@ const pastas = [
 const pedidos = pastas.flatMap(([origem, destino]) =>
   Array.from({ length: TOTAL }, (_, i) => ({
     endereco: `${ORIGEM}/${origem}/${i + 1}.png`,
-    arquivo: join(DESTINO, destino, `${i + 1}.png`)
+    arquivo: join(DESTINO, destino, `${i + 1}.png`),
+    preparar: destino === 'grande' ? assentar : (imagem) => imagem
   }))
 )
 
@@ -28,7 +30,8 @@ await Promise.all(
     for (let pedido = pedidos.shift(); pedido; pedido = pedidos.shift()) {
       const resposta = await fetch(pedido.endereco)
       if (!resposta.ok) throw new Error(`${pedido.endereco}: ${resposta.status}`)
-      await writeFile(pedido.arquivo, new Uint8Array(await resposta.arrayBuffer()))
+      const imagem = Buffer.from(await resposta.arrayBuffer())
+      await writeFile(pedido.arquivo, pedido.preparar(imagem))
     }
   })
 )

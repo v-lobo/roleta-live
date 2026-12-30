@@ -1,0 +1,138 @@
+/* As cores ficam no visor, e não na página, porque o painel tem as suas com os mesmos nomes. */
+.visor {
+  --papel: #f8f8f0;
+  --tinta: #404048;
+  --sombra: #d0d0c0;
+  --moldura: #385070;
+  --moldura-clara: #98b8d0;
+  --vermelho: #d83828;
+  --verde: #288048;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.ampliado {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  color: var(--tinta);
+  font: 10px/12px 'Jersey 10', 'Segoe UI', sans-serif;
+}
+
+.visor img {
+  image-rendering: pixelated;
+}
+
+/* A fonte só tem um peso: engrossar ou inclinar por cálculo borraria os pixels. */
+.visor strong,
+.visor em {
+  font-weight: 400;
+  font-style: normal;
+}
+
+.visor em {
+  color: var(--vermelho);
+}
+
+.t10 {
+  font-size: 10px;
+  line-height: 12px;
+}
+
+.t20 {
+  font-size: 20px;
+  line-height: 20px;
+}
+
+.t30 {
+  font-size: 30px;
+  line-height: 28px;
+}
+
+/* As quatro sombras deixam os cantos vazios, como uma moldura feita pixel a pixel. */
+.caixa {
+  background: var(--papel);
+  box-shadow:
+    inset 0 0 0 1px var(--moldura-clara),
+    0 -2px var(--moldura),
+    0 2px var(--moldura),
+    -2px 0 var(--moldura),
+    2px 0 var(--moldura);
+  text-shadow: 1px 1px var(--sombra);
+  overflow-wrap: anywhere;
+}
+
+/* Chove a partir de --desde, com um atraso diferente para cada um. */
+.confete {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  background: #f8d058;
+  opacity: 0;
+  animation: chover 1.6s linear infinite;
+  animation-delay: calc(var(--desde) + var(--atraso));
+}
+
+.confete:nth-child(3n) {
+  background: #f07868;
+}
+
+.confete:nth-child(3n + 1) {
+  background: #78b0f0;
+}
+
+.confete:nth-child(even) {
+  animation-duration: 2.1s;
+}
+
+/* Movimentos */
+
+@keyframes abrir-janela {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes respirar {
+  50% {
+    transform: translateY(1px);
+  }
+}
+
+@keyframes pular {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes sair-da-luz {
+  0% {
+    filter: brightness(0) invert(1);
+    transform: translateY(20px) scale(0);
+  }
+  99% {
+    filter: brightness(0) invert(1);
+    transform: none;
+  }
+}
+
+@keyframes chover {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, var(--queda));
+  }
+}

@@ -1,5 +1,6 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { descreverPremio, type Premio } from '../../compartilhado/sorteio'
+import { Opcoes } from './Opcoes'
 import type { Pedir } from './Painel'
 import { criarRascunhoDePremio, lerPremio, type RascunhoDePremio } from './rascunho'
 
@@ -21,24 +22,15 @@ export function EscolhaDoPremio({
   /** Presente onde os próprios atalhos também podem ser editados. */
   pedir?: Pedir
 }) {
-  const grupo = useId()
-
   return (
     <fieldset className="premio">
       <legend>Prêmio</legend>
-      <div className="opcoes">
-        {TIPOS.map(({ valor, nome }) => (
-          <label key={valor}>
-            <input
-              type="radio"
-              name={grupo}
-              checked={premio.tipo === valor}
-              onChange={() => mudar({ ...premio, tipo: valor })}
-            />
-            <span>{nome}</span>
-          </label>
-        ))}
-      </div>
+      <Opcoes
+        rotulo="Tipo de prêmio"
+        opcoes={TIPOS}
+        valor={premio.tipo}
+        mudar={(tipo) => mudar({ ...premio, tipo })}
+      />
       {premio.tipo === 'especial' ? (
         <input
           aria-label="Item ou Pokémon"

@@ -31,5 +31,7 @@ npm run typecheck
 | `src/main/dados` | Banco de dados: blocos, vitórias, entregas e ajustes |
 | `src/renderer/painel` | Painel do streamer |
 | `src/renderer/roleta` | Página que o OBS mostra |
+| `src/renderer/ranking` | Pódio e mural de especiais |
+| `src/renderer/pixels` | O que a roleta e os rankings têm em comum no estilo Game Boy Advance |
 | `src/renderer/public/pokemon` | Imagens dos Pokémon, baixadas por `ferramentas/baixar-pokemon.mjs` |
 | `src/compartilhado` | Tipos e textos usados por mais de uma parte |

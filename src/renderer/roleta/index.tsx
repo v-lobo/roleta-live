@@ -1,10 +1,9 @@
-import './fonte.css'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { CenaDaRoleta } from '../../compartilhado/roleta'
+import { Visor } from '../pixels/Visor'
 import { mudarVolume } from '../sons'
 import { Cena } from './Cena'
-import { Tela } from './Tela'
 import './roleta.css'
 
 function Roleta() {
@@ -25,9 +24,9 @@ function Roleta() {
 
   return (
     cena && (
-      <Tela>
+      <Visor largura={320} altura={180}>
         <Cena key={cena.id} cena={cena} />
-      </Tela>
+      </Visor>
     )
   )
 }

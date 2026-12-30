@@ -1,13 +1,4 @@
-/* Medidas em pixels de uma tela de 320 x 180, que Tela.tsx amplia. */
-:root {
-  --papel: #f8f8f0;
-  --tinta: #404048;
-  --sombra: #d0d0c0;
-  --moldura: #385070;
-  --moldura-clara: #98b8d0;
-  --vermelho: #d83828;
-  --verde: #288048;
-}
+/* Medidas em pixels de uma tela de 320 x 180, que Visor.tsx amplia. */
 
 * {
   box-sizing: border-box;
@@ -26,63 +17,9 @@ body {
   overflow: hidden;
 }
 
-img {
-  image-rendering: pixelated;
-}
-
-.tela {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 320px;
-  height: 180px;
-  transform-origin: 0 0;
-  color: var(--tinta);
-  font: 10px/12px 'Jersey 10', 'Segoe UI', sans-serif;
-}
-
 .cena {
   position: absolute;
   inset: 0;
-}
-
-/* A fonte só tem um peso: engrossar ou inclinar por cálculo borraria os pixels. */
-strong,
-em {
-  font-weight: 400;
-  font-style: normal;
-}
-
-em {
-  color: var(--vermelho);
-}
-
-.t10 {
-  font-size: 10px;
-  line-height: 12px;
-}
-
-.t20 {
-  font-size: 20px;
-  line-height: 20px;
-}
-
-.t30 {
-  font-size: 30px;
-  line-height: 28px;
-}
-
-/* As quatro sombras deixam os cantos vazios, como uma moldura feita pixel a pixel. */
-.caixa {
-  background: var(--papel);
-  box-shadow:
-    inset 0 0 0 1px var(--moldura-clara),
-    0 -2px var(--moldura),
-    0 2px var(--moldura),
-    -2px 0 var(--moldura),
-    2px 0 var(--moldura);
-  text-shadow: 1px 1px var(--sombra);
-  overflow-wrap: anywhere;
 }
 
 /* Chamada */
@@ -480,27 +417,9 @@ em {
   animation-delay: calc(var(--desde) + 100ms);
 }
 
-.confete {
-  position: absolute;
+.captura .confete {
   top: -34px;
-  width: 3px;
-  height: 3px;
-  background: #f8d058;
-  opacity: 0;
-  animation: chover 1.6s linear infinite;
-  animation-delay: calc(var(--desde) + var(--atraso));
-}
-
-.confete:nth-child(3n) {
-  background: #f07868;
-}
-
-.confete:nth-child(3n + 1) {
-  background: #78b0f0;
-}
-
-.confete:nth-child(even) {
-  animation-duration: 2.1s;
+  --queda: 112px;
 }
 
 /* A bola abre, e o Pokémon se mostra antes de ir embora. */
@@ -527,12 +446,6 @@ em {
 
 /* Movimentos */
 
-@keyframes abrir-janela {
-  from {
-    transform: scaleY(0);
-  }
-}
-
 @keyframes chegar {
   0% {
     transform: translateY(-40px);
@@ -542,12 +455,6 @@ em {
   }
   80% {
     transform: translateY(-8px);
-  }
-}
-
-@keyframes respirar {
-  50% {
-    transform: translateY(1px);
   }
 }
 
@@ -569,17 +476,6 @@ em {
 @keyframes piscar {
   50% {
     color: var(--papel);
-  }
-}
-
-@keyframes pular {
-  0%,
-  60%,
-  100% {
-    transform: none;
-  }
-  30% {
-    transform: translateY(-8px);
   }
 }
 
@@ -629,17 +525,6 @@ em {
   100% {
     filter: brightness(0) invert(1);
     transform: scale(0);
-  }
-}
-
-@keyframes sair-da-luz {
-  0% {
-    filter: brightness(0) invert(1);
-    transform: translateY(20px) scale(0);
-  }
-  99% {
-    filter: brightness(0) invert(1);
-    transform: none;
   }
 }
 
@@ -724,20 +609,6 @@ em {
   100% {
     opacity: 0;
     transform: translate(calc(var(--x) * 1.4), -20px);
-  }
-}
-
-@keyframes chover {
-  0% {
-    opacity: 1;
-    transform: none;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(6px, 112px);
   }
 }
 

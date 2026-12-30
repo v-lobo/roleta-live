@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CenaDaRoleta } from '../../compartilhado/roleta'
+import { acharImagem, Pokemon } from '../pixels/Pokemon'
+import { escolherTamanho } from '../pixels/texto'
 import { tocar } from '../sons'
 import { Faixa } from './Faixa'
 import plataforma from './imagens/plataforma.png'
 import { acharCasa, calcularAvanco, type FaseDeGiro } from './movimento'
-import { acharImagem, Pokemon } from './Pokemon'
 import { Roda } from './Roda'
-import { escolherTamanho } from './texto'
 
 /** Trocar o Pokémon a cada quadro seria um pisca-pisca. */
 const PAUSA_ENTRE_CASAS_MS = 90

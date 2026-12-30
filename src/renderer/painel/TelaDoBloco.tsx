@@ -11,6 +11,7 @@ import { BotaoComPergunta } from './BotaoComPergunta'
 import { Conexao } from './Conexao'
 import { FormularioDeVitorias } from './FormularioDeVitorias'
 import { FormularioDoSorteio, type Editar } from './FormularioDoSorteio'
+import { Opcoes } from './Opcoes'
 import type { Pedir } from './Painel'
 import { Participantes } from './Participantes'
 import { criarRascunhoDeSorteio, lerSorteio, type RascunhoDeSorteio } from './rascunho'
@@ -24,6 +25,13 @@ const DEMONSTRACAO: ConfiguracaoDoSorteio = {
   roleta: 'roda'
 }
 const FALSOS_NA_DEMONSTRACAO = 30
+
+type Modo = 'sorteio' | 'disputa'
+
+const MODOS: { valor: Modo; nome: string }[] = [
+  { valor: 'sorteio', nome: 'Sorteio' },
+  { valor: 'disputa', nome: 'Disputa externa' }
+]
 
 export function TelaDoBloco({
   estado,
@@ -107,7 +115,7 @@ function Conteudo({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
   const [rascunho, setRascunho] = useState<RascunhoDeSorteio>(() =>
     criarRascunhoDeSorteio(estado.ultimaConfiguracao)
   )
-  const [modo, setModo] = useState<'sorteio' | 'disputa'>('sorteio')
+  const [modo, setModo] = useState<Modo>('sorteio')
   const editar = useCallback<Editar>(
     (mudanca) => setRascunho((atual) => ({ ...atual, ...mudanca })),
     []
@@ -155,19 +163,13 @@ function Conteudo({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
       <section className="controle" aria-label={bloco ? 'Registrar no bloco' : 'Iniciar bloco'}>
         {bloco ? (
           <>
-            <div className="opcoes modo" role="group" aria-label="O que fazer agora">
-              {(['sorteio', 'disputa'] as const).map((valor) => (
-                <label key={valor}>
-                  <input
-                    type="radio"
-                    name="modo"
-                    checked={modo === valor}
-                    onChange={() => setModo(valor)}
-                  />
-                  <span>{valor === 'sorteio' ? 'Sorteio' : 'Disputa externa'}</span>
-                </label>
-              ))}
-            </div>
+            <Opcoes
+              rotulo="O que fazer agora"
+              className="modo"
+              opcoes={MODOS}
+              valor={modo}
+              mudar={setModo}
+            />
             <div hidden={modo !== 'sorteio'}>
               <FormularioDoSorteio
                 rascunho={rascunho}

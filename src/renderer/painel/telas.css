@@ -65,7 +65,6 @@
 }
 
 .modo {
-  grid-template-columns: 1fr 1fr;
   margin-bottom: 20px;
 }
 
@@ -621,6 +620,138 @@ button.abrir-linha:hover:enabled {
   display: grid;
   gap: 14px;
   width: min(100%, 480px);
+}
+
+/* Rankings */
+
+main.vitrine {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+}
+
+.vitrine .barra {
+  gap: 8px 16px;
+}
+
+.vitrine .opcoes {
+  background: var(--superficie);
+}
+
+.vitrine .opcoes span {
+  padding: 2px 12px;
+}
+
+.vizinhos {
+  display: flex;
+  gap: 4px;
+}
+
+.vizinhos button {
+  padding: 0 14px 3px;
+  font-size: 20px;
+}
+
+.palco {
+  position: relative;
+  flex: 1;
+}
+
+/* Na live, os controles ficam sobre o quadro e só aparecem quando o mouse se move. */
+.vitrine:fullscreen .barra {
+  position: absolute;
+  z-index: 1;
+  bottom: 24px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 48px);
+  padding: 8px 16px;
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+  background: var(--fundo);
+  transform: translateX(-50%);
+}
+
+.quieta:fullscreen {
+  cursor: none;
+}
+
+.quieta:fullscreen .barra:not(:has(:focus-visible)) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Histórico */
+
+.busca {
+  width: min(100%, 340px);
+}
+
+.bloco-antigo {
+  border-bottom: 1px solid var(--relevo);
+}
+
+.bloco-antigo h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 20px;
+  padding: 10px 0;
+  font: inherit;
+}
+
+.bloco-antigo > table,
+.bloco-antigo > p {
+  margin: 0 0 24px 17px;
+}
+
+.bloco-antigo > table {
+  width: calc(100% - 17px);
+}
+
+.vitorias td {
+  overflow-wrap: anywhere;
+}
+
+/* Larguras fixas, para as colunas se alinharem entre um bloco e outro. */
+.vitorias {
+  table-layout: fixed;
+}
+
+.vitorias :is(th, td):first-child {
+  width: 110px;
+}
+
+.vitorias :is(th, td):last-child {
+  width: 100px;
+}
+
+button.nick {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+button.nick:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.pessoa {
+  display: grid;
+  gap: 4px;
+}
+
+.pessoa h2 {
+  font-size: 24px;
+}
+
+.pessoa table {
+  margin-top: 20px;
 }
 
 /* Configurações */

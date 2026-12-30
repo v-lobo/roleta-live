@@ -1,10 +1,10 @@
 import { memo, useLayoutEffect, useRef, type RefObject } from 'react'
+import pokebola from '../pixels/imagens/pokebola.png'
+import { acharImagem } from '../pixels/Pokemon'
+import { LETRA } from '../pixels/texto'
 import type { Pintor } from './Giro'
-import pokebola from './imagens/pokebola.png'
 import ponteiro from './imagens/ponteiro.png'
 import { acharAngulo, somarCasas, type FaseDeGiro } from './movimento'
-import { acharImagem } from './Pokemon'
-import { LETRA } from './texto'
 
 const DIAMETRO = 172
 const RAIO = DIAMETRO / 2

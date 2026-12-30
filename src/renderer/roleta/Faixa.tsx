@@ -1,7 +1,7 @@
 import { memo, useLayoutEffect, useRef, type RefObject } from 'react'
+import { Pokemon } from '../pixels/Pokemon'
 import type { Pintor } from './Giro'
 import { acharPosicao, type FaseDeGiro } from './movimento'
-import { Pokemon } from './Pokemon'
 
 /** Precisa ser igual à largura de cada cartão no CSS, contando as margens. */
 const PASSO = 72

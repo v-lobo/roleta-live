@@ -27,7 +27,7 @@ export function montarLista(vitorias: Vitoria[], idDoBloco: number): LinhaDaList
 }
 
 /** Soma em milésimos inteiros: 0,1 + 0,2 precisa dar 0,3. */
-function somar(vitorias: Vitoria[]): Total {
+export function somar(vitorias: Vitoria[]): Total {
   const milesimos = { KK: 0, DD: 0 }
   const especiais: string[] = []
   for (const { premio } of vitorias) {

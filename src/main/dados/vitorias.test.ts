@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Conta } from '../../compartilhado/painel'
+import type { Ranking } from '../../compartilhado/ranking'
 import type { Premio } from '../../compartilhado/sorteio'
 import { descreverTotal, type Origem } from '../../compartilhado/vitorias'
 import { abrirBanco } from './banco'
@@ -22,7 +23,7 @@ let banco: DatabaseSync
 let registro: RegistroDeVitorias
 
 const blocoAtual = () => registro.lerBlocoAberto()!
-const vencer = (viewer: Conta, premio: Premio, em: number, origem = SORTEIO) =>
+const vencer = (viewer: Conta, premio: Premio, em: number, origem: Origem = SORTEIO) =>
   registro.registrar(blocoAtual().id, origem, [{ viewer, premio }], em)
 const linhas = (idDoBloco = registro.listarBlocos()[0]!.id) =>
   registro.lerLista(idDoBloco).linhas.map((l) => ({
@@ -114,6 +115,76 @@ describe('lista', () => {
     vencer(ANA, kk(5), SEGUNDA)
     vencer({ id: 'ana', nome: 'AnaNova' }, kk(5), SEGUNDA)
     expect(linhas()).toMatchObject([{ nome: 'AnaNova', vitorias: 2, pendente: '10 KK' }])
+  })
+})
+
+describe('ranking e histórico', () => {
+  const HOJE = { de: '2026-12-29', ate: '2026-12-29' }
+  const placar = (ranking: Ranking) =>
+    ranking.colocados.map(({ posicao, viewer, total }) => `${posicao}º ${viewer.nome} ${total}`)
+
+  /** Segunda: Ana 1,1 KK e um especial, Beto 30 DD. Terça: Beto 1,1 KK. */
+  const encherDoisBlocos = () => {
+    vencer(ANA, kk(0.1), SEGUNDA)
+    vencer(ANA, kk(1), SEGUNDA + HORA)
+    vencer(BETO, dd(30), SEGUNDA + HORA)
+    vencer(ANA, especial('Eevee Shiny'), SEGUNDA + 2 * HORA, MARBLES)
+    registro.encerrarBloco(SEGUNDA + 5 * HORA)
+    registro.iniciarBloco(TERCA)
+    vencer(BETO, kk(1.1), TERCA)
+  }
+  beforeEach(encherDoisBlocos)
+
+  it('classifica por moeda ou por vitórias, com os empates na ordem de chegada', () => {
+    expect(placar(registro.lerRanking('KK', null))).toEqual(['1º Ana 1.1', '1º Beto 1.1'])
+    expect(placar(registro.lerRanking('DD', null))).toEqual(['1º Beto 30'])
+    expect(placar(registro.lerRanking('vitorias', null))).toEqual(['1º Ana 3', '2º Beto 2'])
+  })
+
+  it('segue a data do bloco e aponta os dias vizinhos com vitórias', () => {
+    expect(registro.lerRanking('KK', HOJE)).toMatchObject({
+      colocados: [{ viewer: BETO }],
+      anterior: '2026-12-28',
+      seguinte: null
+    })
+    expect(registro.lerRanking('DD', { de: '2026-12-01', ate: '2026-12-27' })).toMatchObject({
+      colocados: [],
+      anterior: null,
+      seguinte: '2026-12-28'
+    })
+  })
+
+  it('não muda com a entrega dos prêmios', () => {
+    registro.entregar(ANA.id, TERCA)
+    expect(placar(registro.lerRanking('KK', null))).toEqual(['1º Ana 1.1', '1º Beto 1.1'])
+  })
+
+  it('reúne os prêmios especiais no mural, do mais novo para o mais antigo', () => {
+    vencer(BETO, especial('Mew'), TERCA + HORA)
+    expect(registro.lerMural()).toMatchObject([
+      { viewer: BETO, premio: especial('Mew'), origem: SORTEIO },
+      { viewer: ANA, premio: especial('Eevee Shiny'), origem: MARBLES }
+    ])
+  })
+
+  it('mostra tudo o que uma pessoa já ganhou, recebido ou não', () => {
+    registro.entregar(BETO.id, TERCA + HORA)
+    vencer(BETO, dd(5), TERCA + 2 * HORA)
+    const perfil = registro.lerPerfil(BETO.id)!
+    expect(descreverTotal(perfil.ganho)).toBe('1,1 KK + 35 DD')
+    expect(descreverTotal(perfil.pendente)).toBe('5 DD')
+    expect(perfil.vitorias.map((v) => v.premio)).toEqual([dd(5), kk(1.1), dd(30)])
+    expect(registro.lerPerfil('ninguem')).toBeNull()
+  })
+
+  it('lista as vitórias de um bloco na ordem em que aconteceram', () => {
+    const antigo = registro.listarBlocos()[1]!.id
+    expect(registro.lerVitoriasDoBloco(antigo).map((v) => v.viewer.nome)).toEqual([
+      'Ana',
+      'Ana',
+      'Beto',
+      'Ana'
+    ])
   })
 })
 

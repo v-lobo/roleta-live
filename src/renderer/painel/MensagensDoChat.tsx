@@ -9,6 +9,7 @@ import {
 } from '../../compartilhado/mensagens'
 import type { EstadoDoPainel } from '../../compartilhado/painel'
 import { Conexao } from './Conexao'
+import { Opcoes } from './Opcoes'
 import type { Pedir } from './Painel'
 
 const QUEM_FALA: { valor: QuemFala; nome: string }[] = [
@@ -32,19 +33,12 @@ export function MensagensDoChat({ estado, pedir }: { estado: EstadoDoPainel; ped
   return (
     <section className="mensagens">
       <h2>Mensagens no chat</h2>
-      <div className="opcoes" role="group" aria-label="Quem fala no chat">
-        {QUEM_FALA.map(({ valor, nome }) => (
-          <label key={valor}>
-            <input
-              type="radio"
-              name="quem-fala"
-              checked={mensagens.quemFala === valor}
-              onChange={() => void pedir(window.pokeroleta.mudarQuemFala(valor))}
-            />
-            <span>{nome}</span>
-          </label>
-        ))}
-      </div>
+      <Opcoes
+        rotulo="Quem fala no chat"
+        opcoes={QUEM_FALA}
+        valor={mensagens.quemFala}
+        mudar={(quemFala) => void pedir(window.pokeroleta.mudarQuemFala(quemFala))}
+      />
       <QuemEstaFalando estado={estado} pedir={pedir} />
 
       {ACONTECIMENTOS.map(({ id, nome, campos }) => {

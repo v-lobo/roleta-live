@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { _electron, chromium, type Page } from 'playwright-core'
 import { ENDERECO_DA_ROLETA } from '../src/compartilhado/enderecos.ts'
 import { CANAL, TwitchFalsa } from './twitch-falsa.mts'
@@ -436,13 +437,19 @@ try {
   await clicar('Registrar vitória')
   await painel.getByText(`Registrado: ${primeiro} (10 DD).`).waitFor()
   await conferirLinha(primeiro, ['2', '1,5', '10', '–', '10 DD'])
+  await nick().fill('novato')
+  await nick().press('Escape')
+  await painel.getByRole('radio', { name: 'Especial' }).check()
+  await painel.getByRole('textbox', { name: 'Item ou Pokémon' }).fill('Eevee shiny')
+  await clicar('Registrar vitória')
+  await conferirLinha('Novato', ['1', '–', '–', 'Eevee shiny', 'Eevee shiny'])
 
   // O que ficou pendente aparece no bloco seguinte
   await abrirAba('Bloco')
   await clicar('Iniciar bloco')
   await painel.getByText('0 vitórias').waitFor()
   await abrirAba('Lista')
-  await painel.getByText('Falta enviar para 4 pessoas').waitFor()
+  await painel.getByText('Falta enviar para 5 pessoas').waitFor()
   await conferirLinha(primeiro, ['–', '–', '–', '–', '10 DD inclui outros blocos'])
   await fotografar(painel, '20-lista-pendencias')
   await painel.getByRole('combobox', { name: 'Bloco' }).selectOption({ index: 1 })
@@ -450,6 +457,10 @@ try {
 
   // Fechar e abrir de novo mantém login, bloqueados, regras, bloco e a fonte do OBS
   await programa.close()
+  // Leva o primeiro bloco para outra época, para os rankings terem um período anterior.
+  const banco = new DatabaseSync(join(dados, 'pokeroleta.db'))
+  banco.exec("UPDATE blocos SET data = '2025-06-18' WHERE encerrado_em IS NOT NULL")
+  banco.close()
   programa = await abrirPrograma()
   painel = await programa.firstWindow()
   vigiar(painel, 'painel reaberto')
@@ -471,6 +482,82 @@ try {
   assert.equal(await painel.getByLabel('Prazo para resgatar').inputValue(), '15')
   await painel.getByRole('button', { name: 'Abrir sorteio de 1,5 KK' }).waitFor()
   assert.ok(await painel.getByLabel('Impedir quem já venceu no bloco').isChecked())
+
+  // Rankings: o período atual está vazio, e o anterior com vitórias fica a um clique
+  const lerRanking = async (lista: string) =>
+    (await painel.locator(lista).allInnerTexts()).map((texto) => texto.replace(/\s+/g, ' '))
+  await abrirAba('Rankings')
+  await painel.getByText('Ninguém ganhou KK neste período.').waitFor()
+  await clicar('Período anterior')
+  await painel.getByText('Semana de 16/06/2025 a 22/06/2025').waitFor()
+  assert.deepEqual(await lerRanking('.podio li'), [
+    'Zeca 7,25 KK 1',
+    `${primeiro} 1,5 KK 2`,
+    `${segundo} 1,5 KK 2`
+  ])
+  assert.deepEqual(await lerRanking('.colocados li'), [`2 ${terceiro} 1,5 KK`])
+  await painel.getByRole('radio', { name: 'DD' }).check()
+  await painel.getByText('Ranking de DD').waitFor()
+  assert.deepEqual(await lerRanking('.podio li'), [`${primeiro} 10 DD 1`])
+  await painel.getByRole('radio', { name: 'Vitórias' }).check()
+  await painel.getByRole('radio', { name: 'Mensal' }).check()
+  await painel.getByText('Junho de 2025').waitFor()
+  assert.deepEqual(await lerRanking('.podio li'), [
+    `${primeiro} 2 vitórias 1`,
+    `${segundo} 1 vitória 2`,
+    'Zeca 1 vitória 2'
+  ])
+  assert.ok(await painel.getByRole('button', { name: 'Período anterior' }).isDisabled())
+  await painel.waitForTimeout(4_000)
+  await fotografar(painel, '21-rankings')
+  assert.deepEqual(
+    await painel.evaluate(`[
+      [...document.querySelectorAll('.salao img')].every((img) => img.naturalWidth > 0),
+      document.fonts.check('10px "Jersey 10"')
+    ]`),
+    [true, true],
+    'imagens e fonte também abrem dentro do programa'
+  )
+
+  // Tela cheia: as setas trocam de período e os controles só aparecem com o mouse
+  await clicar('Tela cheia')
+  await painel.locator('.vitrine:fullscreen').waitFor()
+  const verControles = () =>
+    painel.evaluate<string>("getComputedStyle(document.querySelector('.vitrine .barra')).opacity")
+  await painel.waitForTimeout(5_500)
+  assert.equal(await verControles(), '0')
+  await fotografar(painel, '22-tela-cheia')
+  await painel.keyboard.press('ArrowRight')
+  await painel.getByText('Ninguém venceu neste período.').waitFor()
+  await painel.keyboard.press('ArrowLeft')
+  await painel.getByText('Junho de 2025').waitFor()
+  await painel.mouse.move(200, 200)
+  await painel.mouse.move(260, 220)
+  assert.equal(await verControles(), '1')
+  await painel.getByRole('radio', { name: 'Especiais' }).check()
+  await painel.getByText('Mural de especiais').waitFor()
+  assert.deepEqual(await lerRanking('.mural li'), ['Eevee shiny Novato 18/06/2025 · Sorteio'])
+  await clicar('Sair da tela cheia')
+  await painel.getByRole('button', { name: 'Tela cheia', exact: true }).waitFor()
+
+  // Histórico: um bloco antigo, e tudo o que uma pessoa já ganhou
+  await abrirAba('Histórico')
+  await painel.getByText('Ninguém venceu neste bloco ainda.').waitFor()
+  await clicar('18/06/2025')
+  await painel.getByRole('cell', { name: 'Eevee shiny' }).waitFor()
+  assert.equal(await painel.locator('tbody tr').count(), 6)
+  await fotografar(painel, '23-historico')
+  await painel.getByRole('button', { name: primeiro, exact: true }).first().click()
+  await painel
+    .getByText('2 vitórias, com 1,5 KK + 10 DD. Falta enviar 10 DD.', { exact: true })
+    .waitFor()
+  assert.equal(await painel.locator('tbody tr').count(), 2)
+  await fotografar(painel, '24-historico-pessoa')
+  await painel.getByRole('combobox', { name: 'Buscar por nick' }).fill('zzz')
+  await painel.getByText('Ninguém com esse nick venceu ainda.').waitFor()
+  await clicar('Ver todos os blocos')
+  await painel.getByRole('button', { name: '18/06/2025' }).waitFor()
+  await abrirAba('Bloco')
 
   // Um bloco sem vitórias não deixa rastro
   await clicar('Encerrar bloco')

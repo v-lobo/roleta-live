@@ -156,6 +156,11 @@ function registrarConsultas(programa: Programa): void {
     listarBlocos: () => programa.vitorias.listarBlocos(),
     lerLista: (idDoBloco) => programa.vitorias.lerLista(idDoBloco),
     listarDisputas: () => programa.vitorias.listarDisputas(),
+    listarVencedores: () => programa.vitorias.listarVencedores(),
+    lerVitoriasDoBloco: (idDoBloco) => programa.vitorias.lerVitoriasDoBloco(idDoBloco),
+    lerPerfil: (idDoViewer) => programa.vitorias.lerPerfil(idDoViewer),
+    lerRanking: (criterio, intervalo) => programa.vitorias.lerRanking(criterio, intervalo),
+    lerMural: () => programa.vitorias.lerMural(),
     sugerirContas: (texto) => programa.sugestoes.buscar(texto)
   }
   ipcMain.handle(CANAL_DE_CONSULTA, (_evento, nome, dados) => atender(consultas, nome, dados))

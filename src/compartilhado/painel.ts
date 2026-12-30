@@ -1,4 +1,6 @@
 import type { Acontecimento, Mensagem, Mensagens, QuemFala } from './mensagens'
+import type { Intervalo } from './periodo'
+import type { Criterio, Ranking } from './ranking'
 import type {
   Barreira,
   ConfiguracaoDoSorteio,
@@ -6,7 +8,7 @@ import type {
   Sorteio,
   TipoDeRoleta
 } from './sorteio'
-import type { Bloco, ListaDoBloco, Origem, VencedorInformado } from './vitorias'
+import type { Bloco, ListaDoBloco, Origem, Perfil, VencedorInformado, Vitoria } from './vitorias'
 
 export interface Conta {
   id: string
@@ -158,6 +160,13 @@ export interface Consultas {
   listarBlocos(): Promise<Bloco[]>
   lerLista(idDoBloco: number): Promise<ListaDoBloco>
   listarDisputas(): Promise<string[]>
+  /** Quem já venceu alguma vez, do mais recente para o mais antigo. */
+  listarVencedores(): Promise<Conta[]>
+  lerVitoriasDoBloco(idDoBloco: number): Promise<Vitoria[]>
+  lerPerfil(idDoViewer: string): Promise<Perfil | null>
+  lerRanking(criterio: Criterio, intervalo: Intervalo | null): Promise<Ranking>
+  /** Todas as vitórias com prêmio especial, da mais nova para a mais antiga. */
+  lerMural(): Promise<Vitoria[]>
   sugerirContas(texto: string): Promise<Conta[]>
 }
 
@@ -166,6 +175,11 @@ export const NOMES_DAS_CONSULTAS = [
   'listarBlocos',
   'lerLista',
   'listarDisputas',
+  'listarVencedores',
+  'lerVitoriasDoBloco',
+  'lerPerfil',
+  'lerRanking',
+  'lerMural',
   'sugerirContas'
 ] as const satisfies (keyof Consultas)[]
 

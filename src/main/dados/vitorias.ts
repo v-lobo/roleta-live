@@ -1,15 +1,19 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite'
 import type { Conta } from '../../compartilhado/painel'
+import type { Intervalo } from '../../compartilhado/periodo'
+import type { Criterio, Ranking } from '../../compartilhado/ranking'
 import type { Moeda, Premio } from '../../compartilhado/sorteio'
 import {
   lerDia,
   type Bloco,
   type ListaDoBloco,
   type Origem,
+  type Perfil,
   type Vitoria
 } from '../../compartilhado/vitorias'
-import { montarLista } from '../../nucleo/lista'
+import { montarLista, somar } from '../../nucleo/lista'
 import { conferirPremio } from '../../nucleo/premio'
+import { classificar } from '../../nucleo/ranking'
 import { RegraViolada } from '../../nucleo/regra-violada'
 import { emTransacao } from './banco'
 
@@ -166,6 +170,71 @@ export class RegistroDeVitorias {
     )
   }
 
+  /** Na ordem em que aconteceram. */
+  lerVitoriasDoBloco(idDoBloco: number): Vitoria[] {
+    return this.#banco
+      .prepare(`${SELECIONAR_VITORIAS} WHERE v.bloco_id = ? ORDER BY v.em, v.id`)
+      .all(idDoBloco)
+      .map(lerVitoria)
+  }
+
+  lerPerfil(idDoViewer: string): Perfil | null {
+    const vitorias = this.#banco
+      .prepare(`${SELECIONAR_VITORIAS} WHERE v.viewer_id = ? ORDER BY v.em DESC, v.id DESC`)
+      .all(idDoViewer)
+      .map(lerVitoria)
+    const viewer = vitorias[0]?.viewer
+    if (!viewer) return null
+    return {
+      viewer,
+      ganho: somar(vitorias),
+      pendente: somar(vitorias.filter((v) => !v.entrega)),
+      vitorias
+    }
+  }
+
+  /** O intervalo vale para a data do bloco. Nulo soma desde sempre. */
+  lerRanking(criterio: Criterio, intervalo: Intervalo | null): Ranking {
+    const moeda = criterio === 'vitorias' ? null : criterio
+    const { de, ate } = intervalo ?? { de: '0000', ate: '9999' }
+    const total = moeda ? 'SUM(v.milesimos) / 1000.0' : 'COUNT(*)'
+    const daMoeda = '(:moeda IS NULL OR v.moeda = :moeda)'
+    const totais = this.#banco
+      .prepare(
+        // Entre empatados, aparece antes quem chegou primeiro àquele total.
+        `SELECT w.id, w.nome, ${total} AS total
+         FROM vitorias v JOIN blocos b ON b.id = v.bloco_id JOIN viewers w ON w.id = v.viewer_id
+         WHERE ${daMoeda} AND b.data BETWEEN :de AND :ate
+         GROUP BY w.id ORDER BY total DESC, MAX(v.em), w.nome`
+      )
+      .all({ moeda, de, ate })
+    const vizinhos = this.#banco
+      .prepare(
+        `SELECT MAX(b.data) FILTER (WHERE b.data < :de) AS anterior,
+                MIN(b.data) FILTER (WHERE b.data > :ate) AS seguinte
+         FROM vitorias v JOIN blocos b ON b.id = v.bloco_id WHERE ${daMoeda}`
+      )
+      .get({ moeda, de, ate })
+    return {
+      ...classificar(
+        totais.map((linha) => ({
+          viewer: { id: String(linha['id']), nome: String(linha['nome']) },
+          total: Number(linha['total'])
+        }))
+      ),
+      anterior: lerTexto(vizinhos?.['anterior']),
+      seguinte: lerTexto(vizinhos?.['seguinte'])
+    }
+  }
+
+  /** As vitórias com prêmio especial, da mais nova para a mais antiga. */
+  lerMural(): Vitoria[] {
+    return this.#banco
+      .prepare(`${SELECIONAR_VITORIAS} WHERE v.especial IS NOT NULL ORDER BY v.em DESC, v.id DESC`)
+      .all()
+      .map(lerVitoria)
+  }
+
   /** Quem já venceu alguma vez, do mais recente para o mais antigo. */
   listarVencedores(): Conta[] {
     return this.#banco
@@ -225,6 +294,10 @@ function separarPremio(bruto: Premio) {
   return premio.tipo === 'moeda'
     ? { moeda: premio.moeda, milesimos: Math.round(premio.quantia * 1000), especial: null }
     : { moeda: null, milesimos: null, especial: premio.descricao }
+}
+
+function lerTexto(valor: SQLOutputValue | undefined): string | null {
+  return typeof valor === 'string' ? valor : null
 }
 
 function lerBloco(linha: Linha): Bloco {

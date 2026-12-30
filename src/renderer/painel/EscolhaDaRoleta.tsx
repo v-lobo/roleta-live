@@ -1,5 +1,5 @@
-import { useId } from 'react'
 import type { TipoDeRoleta } from '../../compartilhado/sorteio'
+import { Opcoes } from './Opcoes'
 
 const ROLETAS: { valor: TipoDeRoleta; nome: string }[] = [
   { valor: 'roda', nome: 'Roda' },
@@ -15,24 +15,16 @@ export function EscolhaDaRoleta({
   impedida?: boolean
   mudar: (roleta: TipoDeRoleta) => void
 }) {
-  const grupo = useId()
   return (
-    <div className="regra" role="group" aria-label="Roleta no OBS">
+    <div className="regra">
       <span>Roleta no OBS</span>
-      <div className={`opcoes ${impedida ? 'desligada' : ''}`}>
-        {ROLETAS.map(({ valor, nome }) => (
-          <label key={valor}>
-            <input
-              type="radio"
-              name={grupo}
-              disabled={impedida}
-              checked={roleta === valor}
-              onChange={() => mudar(valor)}
-            />
-            <span>{nome}</span>
-          </label>
-        ))}
-      </div>
+      <Opcoes
+        rotulo="Roleta no OBS"
+        opcoes={ROLETAS}
+        valor={roleta}
+        impedida={impedida}
+        mudar={mudar}
+      />
     </div>
   )
 }

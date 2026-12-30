@@ -3,10 +3,15 @@ import { descreverPremio, type Premio } from '../../compartilhado/sorteio'
 import type { Origem } from '../../compartilhado/vitorias'
 import { CamposDoVencedor, lerVencedor, type RascunhoDeVencedor } from './CamposDoVencedor'
 import { Combobox } from './Combobox'
+import { Opcoes } from './Opcoes'
 import type { Pedir } from './Painel'
 import { criarRascunhoDePremio } from './rascunho'
 import { useConsulta } from './useConsulta'
 
+const ORIGENS: { valor: Origem['tipo']; nome: string }[] = [
+  { valor: 'sorteio', nome: 'De um sorteio' },
+  { valor: 'disputa', nome: 'De uma disputa externa' }
+]
 const DISPUTAS_COMUNS = ['Marbles', 'Corrida de carrinhos']
 
 type Linha = RascunhoDeVencedor & { chave: number }
@@ -65,19 +70,7 @@ export function FormularioDeVitorias({
   return (
     <form className="formulario" onSubmit={(evento) => void registrar(evento)}>
       {aceitaSorteio && (
-        <div className="opcoes" role="group" aria-label="Origem da vitória">
-          {(['sorteio', 'disputa'] as const).map((valor) => (
-            <label key={valor}>
-              <input
-                type="radio"
-                name="origem"
-                checked={tipo === valor}
-                onChange={() => setTipo(valor)}
-              />
-              <span>{valor === 'sorteio' ? 'De um sorteio' : 'De uma disputa externa'}</span>
-            </label>
-          ))}
-        </div>
+        <Opcoes rotulo="Origem da vitória" opcoes={ORIGENS} valor={tipo} mudar={setTipo} />
       )}
       {tipo === 'disputa' && (
         <div className="campo">

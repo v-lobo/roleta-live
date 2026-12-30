@@ -90,13 +90,15 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 
 - **Bloco:** controle do sorteio, participantes, resgate e disputas externas.
 - **Lista:** nick, vitórias hoje, KK hoje, DD hoje, especiais, total pendente e o botão "enviado". Quem tem pendência antiga aparece mesmo sem ter vencido hoje. Cada linha abre as vitórias da pessoa, para corrigir ou anular. Blocos antigos podem ser consultados, e o programa abre a lista sozinho quando o bloco é encerrado.
-- **Rankings:** tela cheia para mostrar na live, com pódio animado para os 3 primeiros e lista até o 10º.
+- **Rankings:** tela cheia para mostrar na live, com pódio animado para os 3 primeiros e lista até o 10º. No painel aparece o mesmo quadro, em tamanho menor.
   - Critérios: KK, DD e número de vitórias. Empates dividem a posição.
-  - Períodos: diário, semanal (segunda a domingo), mensal e all time, com navegação pelos anteriores.
+  - Períodos: diário, semanal (segunda a domingo), mensal e all time, com navegação pelos anteriores que tiveram vitórias.
+  - Cada vencedor tem sempre o mesmo Pokémon nos rankings.
+  - Em tela cheia, os controles só aparecem quando o mouse se move. As setas do teclado trocam de período ou de página, e Esc sai.
   - Aba com o mural de especiais: vencedor, prêmio, data e origem.
   - Nunca mostra pendentes.
 - **Histórico:** blocos por data com os seus vencedores, e busca por nick com tudo o que a pessoa já ganhou.
-- **Configurações:** quem fala no chat e com quais textos, conta do bot, volume, bloqueados e como pôr a roleta no OBS. Os atalhos de prêmio e as regras são ajustados na própria tela do bloco, que lembra os últimos usados.
+- **Configurações:** quem fala no chat e com quais textos, conta do canal e do bot, volume, bloqueados e como pôr a roleta no OBS. Os atalhos de prêmio e as regras são ajustados na própria tela do bloco, que lembra os últimos usados.
 
 O histórico segue a conta da Twitch, então quem troca de nick mantém as vitórias.
 

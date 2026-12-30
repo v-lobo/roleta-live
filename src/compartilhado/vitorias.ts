@@ -51,6 +51,15 @@ export interface ListaDoBloco {
   linhas: LinhaDaLista[]
 }
 
+/** Tudo o que uma pessoa já ganhou. */
+export interface Perfil {
+  viewer: Conta
+  ganho: Total
+  pendente: Total
+  /** Da mais nova para a mais antiga. */
+  vitorias: Vitoria[]
+}
+
 /** Um vencedor informado à mão. Sem `id`, o programa procura o nick na Twitch. */
 export interface VencedorInformado {
   nick: string
@@ -80,6 +89,13 @@ export function descreverData(data: string): string {
 
 export function descreverHora(instante: number): string {
   return new Date(instante).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+}
+
+export function descreverHorario({ iniciadoEm, encerradoEm }: Bloco): string {
+  const inicio = descreverHora(iniciadoEm)
+  return encerradoEm === null
+    ? `aberto desde ${inicio}`
+    : `das ${inicio} às ${descreverHora(encerradoEm)}`
 }
 
 /** O dia no fuso deste computador, como "2026-12-30". */

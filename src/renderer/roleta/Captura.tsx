@@ -1,15 +1,16 @@
 import { useEffect, useMemo, type CSSProperties } from 'react'
 import type { CenaDaRoleta } from '../../compartilhado/roleta'
 import { descreverChance, descreverTempo, type Fase } from '../../compartilhado/sorteio'
+import { Confetes } from '../pixels/Confetes'
+import fechada from '../pixels/imagens/pokebola.png'
+import { Pokemon } from '../pixels/Pokemon'
+import { escolherTamanho } from '../pixels/texto'
 import { tocar, type Som } from '../sons'
 import { calcularResto, useAgora } from '../useAgora'
 import { Fala } from './Fala'
 import estrela from './imagens/estrela.png'
 import plataforma from './imagens/plataforma.png'
 import aberta from './imagens/pokebola-aberta.png'
-import fechada from './imagens/pokebola.png'
-import { Pokemon } from './Pokemon'
-import { escolherTamanho } from './texto'
 
 type FaseDeCaptura = Extract<Fase, { tipo: 'resgate' | 'capturado' | 'escapou' }>
 
@@ -17,11 +18,6 @@ const LARGURA_DA_FALA = 284
 const LINHAS_DA_FALA = 3
 /** Um som atrasado menos do que isto ainda combina com a imagem. */
 const TOLERANCIA_MS = 400
-const CONFETES = Array.from({ length: 18 }, (_, i) => ({
-  // 47 e 117 não têm divisor em comum, então os confetes se espalham sem formar fileiras.
-  left: (i * 47) % 117,
-  '--atraso': `${900 + i * 90}ms`
-})) as CSSProperties[]
 
 export function Captura({ cena, fase }: { cena: CenaDaRoleta; fase: FaseDeCaptura }) {
   const { sorteado, chance } = fase
@@ -73,9 +69,7 @@ export function Captura({ cena, fase }: { cena: CenaDaRoleta; fase: FaseDeCaptur
                   style={{ '--x': x } as CSSProperties}
                 />
               ))}
-              {CONFETES.map((estilo, i) => (
-                <i key={i} className="confete" style={estilo} />
-              ))}
+              <Confetes quantos={18} largura={117} />
             </>
           )}
         </div>

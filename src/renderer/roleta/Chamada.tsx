@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CenaDaRoleta } from '../../compartilhado/roleta'
 import { descreverTempo } from '../../compartilhado/sorteio'
+import { Pokemon } from '../pixels/Pokemon'
+import { escolherTamanho } from '../pixels/texto'
 import { tocar } from '../sons'
 import { useAgora } from '../useAgora'
-import { Pokemon } from './Pokemon'
-import { escolherTamanho } from './texto'
 
 const LARGURA_DO_TEXTO = 270
 

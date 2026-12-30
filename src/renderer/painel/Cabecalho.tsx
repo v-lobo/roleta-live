@@ -1,5 +1,4 @@
 import type { EstadoDaConta, EstadoDoChat } from '../../compartilhado/painel'
-import type { Pedir } from './Painel'
 
 const CHAT: Record<EstadoDoChat['tipo'], { texto: string; sinal: string }> = {
   parado: { texto: 'Chat desligado', sinal: 'neutro' },
@@ -9,11 +8,13 @@ const CHAT: Record<EstadoDoChat['tipo'], { texto: string; sinal: string }> = {
   recusado: { texto: 'Sem acesso ao chat', sinal: 'ruim' }
 }
 
-export type Aba = 'bloco' | 'lista' | 'configuracoes'
+export type Aba = 'bloco' | 'lista' | 'rankings' | 'historico' | 'configuracoes'
 
 const ABAS: { valor: Aba; nome: string }[] = [
   { valor: 'bloco', nome: 'Bloco' },
   { valor: 'lista', nome: 'Lista' },
+  { valor: 'rankings', nome: 'Rankings' },
+  { valor: 'historico', nome: 'Histórico' },
   { valor: 'configuracoes', nome: 'Configurações' }
 ]
 
@@ -21,14 +22,12 @@ export function Cabecalho({
   conta,
   chat,
   aba,
-  mudarDeAba,
-  pedir
+  mudarDeAba
 }: {
   conta: EstadoDaConta
   chat: EstadoDoChat
   aba: Aba
   mudarDeAba: (aba: Aba) => void
-  pedir: Pedir
 }) {
   const { texto, sinal } = CHAT[chat.tipo]
   return (
@@ -54,12 +53,6 @@ export function Cabecalho({
             {texto}
           </span>
           <strong>{conta.usuario.nome}</strong>
-          <button
-            className="discreto"
-            onClick={() => void pedir(window.pokeroleta.desconectarConta('streamer'))}
-          >
-            Desconectar
-          </button>
         </div>
       )}
       {'motivo' in chat && <p className="motivo">{chat.motivo}</p>}

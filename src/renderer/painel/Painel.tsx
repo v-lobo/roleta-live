@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { EstadoDoPainel, Resposta } from '../../compartilhado/painel'
+import { lerDia } from '../../compartilhado/vitorias'
 import { Cabecalho, type Aba } from './Cabecalho'
 import { Configuracoes } from './Configuracoes'
 import { FonteDoObs } from './FonteDoObs'
+import { Historico } from './Historico'
 import { Lista } from './Lista'
+import { Rankings } from './Rankings'
 import { TelaDoBloco } from './TelaDoBloco'
 
 /** Mostra o erro, se houver, e diz se o pedido deu certo. */
@@ -41,7 +44,6 @@ export function Painel() {
         chat={estado.chat}
         aba={aba}
         mudarDeAba={mudarDeAba}
-        pedir={pedir}
       />
       {erro && (
         <div className="erro" role="alert">
@@ -61,6 +63,13 @@ export function Painel() {
       {aba === 'lista' && (
         <Lista versao={estado.versaoDosDados} atalhos={estado.atalhos} pedir={pedir} />
       )}
+      {aba === 'rankings' && (
+        <Rankings
+          versao={estado.versaoDosDados}
+          hoje={estado.bloco?.data ?? lerDia(Date.now())}
+        />
+      )}
+      {aba === 'historico' && <Historico versao={estado.versaoDosDados} />}
       {aba === 'configuracoes' && <Configuracoes estado={estado} pedir={pedir} />}
       <FonteDoObs servidor={estado.servidor} pedir={pedir} />
     </div>

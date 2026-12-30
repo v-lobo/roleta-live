@@ -3,6 +3,7 @@ import { descreverPremio, descreverQuantia, type Premio } from '../../compartilh
 import {
   descreverData,
   descreverHora,
+  descreverHorario,
   descreverOrigem,
   descreverTotal,
   estaVazio,
@@ -61,7 +62,7 @@ export function Lista({
         >
           {blocos.map((b) => (
             <option key={b.id} value={b.id}>
-              {descreverBloco(b)}
+              {descreverData(b.data)}, {descreverHorario(b)}
             </option>
           ))}
         </select>
@@ -301,13 +302,6 @@ function DesfazerEnvio({ entrega, nome, pedir }: { entrega: Entrega; nome: strin
       Desfazer
     </button>
   )
-}
-
-function descreverBloco({ data, iniciadoEm, encerradoEm }: Bloco): string {
-  const inicio = descreverHora(iniciadoEm)
-  return encerradoEm === null
-    ? `${descreverData(data)}, aberto desde ${inicio}`
-    : `${descreverData(data)}, das ${inicio} às ${descreverHora(encerradoEm)}`
 }
 
 function descreverMomento(instante: number): string {
