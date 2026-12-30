@@ -1,0 +1,194 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  REGRAS_INICIAIS,
+  type ConfiguracaoDoSorteio,
+  type Participante,
+  type Regras
+} from '../compartilhado/sorteio'
+import { DURACAO_DO_GIRO_MS } from '../nucleo/sorteio'
+import { Palco } from './palco'
+import { PedidoRecusado } from './twitch/api'
+
+const ANA: Participante = { id: 'ana', nome: 'Ana', sub: false }
+const BETO: Participante = { id: 'beto', nome: 'Beto', sub: false }
+const DONO: Participante = { id: 'dono', nome: 'Dono', sub: true }
+
+const configurar = (regras: Partial<Regras> = {}): ConfiguracaoDoSorteio => ({
+  palavraChave: '!pokebola',
+  premio: { tipo: 'moeda', moeda: 'KK', quantia: 5 },
+  regras: { ...REGRAS_INICIAIS, soSeguidores: false, ...regras }
+})
+
+const buscarFollow = vi.fn<(id: string) => Promise<number | null>>()
+let bloqueados: string[]
+let palco: Palco
+
+const nomes = () => palco.sorteio?.participantes.map((p) => p.nome)
+const fase = () => palco.sorteio?.fase.tipo
+const pedir = (autor: Participante) => palco.receberMensagem(autor, '!pokebola')
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  buscarFollow.mockReset()
+  bloqueados = []
+  palco = new Palco({
+    aoMudar: () => undefined,
+    buscarFollow,
+    nuncaEntra: (id) => id === 'dono' || bloqueados.includes(id),
+    aleatorio: () => 0
+  })
+})
+
+afterEach(() => {
+  palco.encerrar()
+  vi.useRealTimers()
+})
+
+describe('do giro ao resgate', () => {
+  beforeEach(() => {
+    palco.abrir(configurar())
+    pedir(ANA)
+    pedir(BETO)
+    palco.girar()
+    vi.advanceTimersByTime(DURACAO_DO_GIRO_MS)
+  })
+
+  it('captura quem fala dentro do prazo e não escapa depois', () => {
+    expect(fase()).toBe('resgate')
+    vi.advanceTimersByTime(29_000)
+    palco.receberMensagem(ANA, 'eu')
+    expect(fase()).toBe('capturado')
+    vi.advanceTimersByTime(60_000)
+    expect(fase()).toBe('capturado')
+  })
+
+  it('deixa escapar no fim do prazo, e a palavra-chave traz a pessoa de volta', () => {
+    vi.advanceTimersByTime(30_000)
+    expect(fase()).toBe('escapou')
+    expect(nomes()).toEqual(['Beto'])
+    pedir(ANA)
+    expect(nomes()).toEqual(['Beto', 'Ana'])
+  })
+
+  it('aceita a confirmação do streamer no lugar da mensagem', () => {
+    palco.confirmarResgate()
+    vi.advanceTimersByTime(60_000)
+    expect(fase()).toBe('capturado')
+    expect(palco.sorteio?.vencedores).toEqual([ANA])
+  })
+
+  it('não deixa um relógio antigo mexer no sorteio seguinte', () => {
+    palco.encerrar()
+    palco.abrir(configurar())
+    vi.advanceTimersByTime(60_000)
+    expect(fase()).toBe('aberto')
+  })
+})
+
+describe('portaria', () => {
+  it('nunca deixa entrar o dono do canal nem os bloqueados', () => {
+    bloqueados = ['beto']
+    palco.abrir(configurar())
+    ;[ANA, BETO, DONO].forEach(pedir)
+    expect(nomes()).toEqual(['Ana'])
+    expect(palco.portaria.barrados).toEqual([])
+  })
+
+  it('espera a Twitch dizer que a pessoa segue o canal', async () => {
+    buscarFollow.mockImplementation(async (id) => (id === 'ana' ? 1 : null))
+    palco.abrir(configurar({ soSeguidores: true }))
+    pedir(ANA)
+    pedir(ANA)
+    pedir(BETO)
+    expect(nomes()).toEqual([])
+    expect(palco.portaria.conferindo).toBe(2)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(nomes()).toEqual(['Ana'])
+    expect(palco.portaria).toEqual({
+      conferindo: 0,
+      barrados: [{ id: 'beto', nome: 'Beto', motivo: 'nao-segue' }]
+    })
+    expect(buscarFollow).toHaveBeenCalledTimes(2)
+  })
+
+  it('confere de novo quem seguiu depois de ser barrado', async () => {
+    buscarFollow.mockResolvedValueOnce(null).mockResolvedValueOnce(1)
+    palco.abrir(configurar({ soSeguidores: true }))
+    pedir(ANA)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(palco.portaria.barrados).toHaveLength(1)
+    pedir(ANA)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(nomes()).toEqual(['Ana'])
+    expect(palco.portaria.barrados).toEqual([])
+  })
+
+  it('insiste quando a internet falha, sem perder a pessoa', async () => {
+    buscarFollow.mockRejectedValueOnce(new TypeError('fetch failed')).mockResolvedValueOnce(1)
+    palco.abrir(configurar({ soSeguidores: true }))
+    pedir(ANA)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(palco.portaria.conferindo).toBe(1)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(nomes()).toEqual(['Ana'])
+  })
+
+  it('mostra quando a Twitch não deixa conferir', async () => {
+    buscarFollow.mockRejectedValue(new PedidoRecusado(401, 'sem permissão'))
+    palco.abrir(configurar({ soSeguidores: true }))
+    pedir(ANA)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(palco.portaria.barrados[0]?.motivo).toBe('sem-conferencia')
+  })
+
+  it('consulta poucos por vez e ainda assim atende todo mundo', async () => {
+    let juntas = 0
+    let pico = 0
+    buscarFollow.mockImplementation(async () => {
+      pico = Math.max(pico, ++juntas)
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      juntas--
+      return 1
+    })
+    palco.abrir(configurar({ soSeguidores: true }))
+    for (let i = 0; i < 95; i++) pedir({ id: `p${i}`, nome: `P${i}`, sub: false })
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(nomes()).toHaveLength(95)
+    expect(pico).toBe(10)
+  })
+
+  it('descarta a resposta que chega depois de encerrar', async () => {
+    buscarFollow.mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve(1), 1_000))
+    )
+    palco.abrir(configurar({ soSeguidores: true }))
+    pedir(ANA)
+    palco.encerrar()
+    palco.abrir(configurar({ soSeguidores: true }))
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(nomes()).toEqual([])
+    expect(palco.portaria.conferindo).toBe(0)
+  })
+})
+
+describe('sorteio de teste', () => {
+  it('enche a lista sozinho e ignora o chat de verdade', () => {
+    palco.abrirTeste(configurar({ soSeguidores: true }), 40)
+    pedir(ANA)
+    vi.advanceTimersByTime(4_000)
+    expect(nomes()).toHaveLength(40)
+    expect(nomes()).not.toContain('Ana')
+    expect(buscarFollow).not.toHaveBeenCalled()
+  })
+
+  it('mostra uma captura e depois uma fuga', () => {
+    palco.abrirTeste(configurar(), 5)
+    vi.advanceTimersByTime(4_000)
+    const finais = [1, 2].map(() => {
+      palco.girar()
+      vi.advanceTimersByTime(DURACAO_DO_GIRO_MS + 31_000)
+      return fase()
+    })
+    expect(finais).toEqual(['capturado', 'escapou'])
+  })
+})

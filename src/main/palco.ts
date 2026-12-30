@@ -1,52 +1,210 @@
 import { randomInt, randomUUID } from 'node:crypto'
+import type { Barrado, Portaria } from '../compartilhado/painel'
 import type { ConfiguracaoDoSorteio, Participante, Sorteio } from '../compartilhado/sorteio'
 import {
   abrirSorteio,
+  acharBarreira,
+  acharBarreiraDeFollow,
+  confirmarResgate,
+  entrar,
+  esgotarResgate,
   girar,
+  ouvirSorteado,
   pararRoleta,
-  registrarMensagem,
+  pedeEntrada,
   RegraViolada,
+  remover,
   type Aleatorio
 } from '../nucleo/sorteio'
+import { ConferenteDeFollows, type BuscarFollow } from './conferente'
+import { criarParticipantesFalsos } from './participantes-falsos'
 
-/** Guarda o sorteio em andamento e faz a roleta parar na hora certa. */
+const ENTRADA_DOS_FALSOS_MS = 3_000
+const RESPOSTA_DO_FALSO_MS = 4_000
+const MAXIMO_DE_FALSOS = 500
+
+/** Conduz o sorteio em andamento: quem entra, quando a roleta para e quando o resgate acaba. */
 export class Palco {
   #sorteio: Sorteio | null = null
-  #parada: NodeJS.Timeout | undefined
+  /** A única coisa com hora marcada: a parada da roleta ou o fim do resgate. */
+  #hora: NodeJS.Timeout | undefined
+  #teste: { chegada: NodeJS.Timeout; resposta: NodeJS.Timeout | undefined; giros: number } | null =
+    null
+  #conferente: { fila: ConferenteDeFollows; parar: AbortController } | null = null
+  #conferindo = new Set<string>()
+  #barrados = new Map<string, Barrado>()
+
   readonly #aoMudar: () => void
+  readonly #buscarFollow: BuscarFollow
+  readonly #nuncaEntra: (id: string) => boolean
   readonly #aleatorio: Aleatorio
 
-  constructor(aoMudar: () => void, aleatorio: Aleatorio = (n) => randomInt(n)) {
-    this.#aoMudar = aoMudar
-    this.#aleatorio = aleatorio
+  constructor(opcoes: {
+    aoMudar: () => void
+    buscarFollow: BuscarFollow
+    /** O dono do canal e os bloqueados. */
+    nuncaEntra: (id: string) => boolean
+    aleatorio?: Aleatorio
+  }) {
+    this.#aoMudar = opcoes.aoMudar
+    this.#buscarFollow = opcoes.buscarFollow
+    this.#nuncaEntra = opcoes.nuncaEntra
+    this.#aleatorio = opcoes.aleatorio ?? ((n) => randomInt(n))
   }
 
   get sorteio(): Sorteio | null {
     return this.#sorteio
   }
 
+  get portaria(): Portaria {
+    return { conferindo: this.#conferindo.size, barrados: [...this.#barrados.values()] }
+  }
+
   abrir(configuracao: ConfiguracaoDoSorteio): void {
-    if (this.#sorteio) throw new RegraViolada('Encerre o sorteio atual antes de abrir outro.')
-    this.#trocar(abrirSorteio(randomUUID(), configuracao))
+    this.#exigirPalcoLivre()
+    const sorteio = abrirSorteio(randomUUID(), configuracao, Date.now())
+    const parar = new AbortController()
+    this.#conferente = { fila: new ConferenteDeFollows(this.#buscarFollow, parar.signal), parar }
+    this.#trocar(sorteio)
+  }
+
+  abrirTeste(configuracao: ConfiguracaoDoSorteio, quantos: number): void {
+    this.#exigirPalcoLivre()
+    if (!Number.isInteger(quantos) || quantos < 1 || quantos > MAXIMO_DE_FALSOS) {
+      throw new RegraViolada(`O teste aceita de 1 a ${MAXIMO_DE_FALSOS} participantes.`)
+    }
+    const sorteio = abrirSorteio(randomUUID(), configuracao, Date.now(), true)
+    const falsos = criarParticipantesFalsos(quantos, sorteio.regras.soSubs, this.#aleatorio)
+    const chegada = setInterval(() => {
+      const falso = falsos.shift()
+      if (falso && this.#sorteio) this.#trocar(entrar(this.#sorteio, falso))
+      else clearInterval(chegada)
+    }, ENTRADA_DOS_FALSOS_MS / quantos)
+    this.#teste = { chegada, resposta: undefined, giros: 0 }
+    this.#trocar(sorteio)
   }
 
   receberMensagem(autor: Participante, texto: string): void {
-    if (this.#sorteio) this.#trocar(registrarMensagem(this.#sorteio, autor, texto))
+    const sorteio = this.#sorteio
+    if (!sorteio || sorteio.teste) return
+    this.#ouvir(autor.id, texto)
+    if (pedeEntrada(sorteio, texto)) this.#receberNaPorta(autor)
   }
 
   girar(): void {
-    if (!this.#sorteio) throw new RegraViolada('Abra um sorteio antes de girar.')
-    const girando = girar(this.#sorteio, Date.now(), this.#aleatorio)
+    const girando = girar(this.#exigirSorteio(), Date.now(), this.#aleatorio)
     this.#trocar(girando)
-    if (girando.fase.tipo !== 'girando') return
-    this.#parada = setTimeout(() => {
-      if (this.#sorteio) this.#trocar(pararRoleta(this.#sorteio))
-    }, girando.fase.fim - girando.fase.inicio)
+    if (girando.fase.tipo === 'girando') {
+      this.#marcarHora(girando.fase.fim, () => this.#abrirResgate())
+    }
+  }
+
+  confirmarResgate(): void {
+    this.#trocar(confirmarResgate(this.#exigirSorteio(), Date.now()))
+    this.#desmarcarHora()
+  }
+
+  remover(id: string): void {
+    this.#barrados.delete(id)
+    if (this.#sorteio) this.#trocar(remover(this.#sorteio, id))
   }
 
   encerrar(): void {
-    clearTimeout(this.#parada)
+    this.#desmarcarHora()
+    clearInterval(this.#teste?.chegada)
+    this.#teste = null
+    this.#conferente?.parar.abort()
+    this.#conferente = null
+    this.#conferindo.clear()
+    this.#barrados.clear()
     this.#trocar(null)
+  }
+
+  #abrirResgate(): void {
+    if (!this.#sorteio) return
+    const resgate = pararRoleta(this.#sorteio, Date.now())
+    this.#trocar(resgate)
+    if (resgate.fase.tipo !== 'resgate') return
+    this.#marcarHora(resgate.fase.fim, () => {
+      if (this.#sorteio) this.#trocar(esgotarResgate(this.#sorteio, Date.now()))
+    })
+    this.#responderPeloFalso(resgate.fase.sorteado.id)
+  }
+
+  /** No teste, um sorteado responde e o seguinte deixa escapar, para o streamer ver os dois finais. */
+  #responderPeloFalso(id: string): void {
+    if (!this.#teste) return
+    this.#teste.giros += 1
+    if (this.#teste.giros % 2 === 0) return
+    this.#teste.resposta = setTimeout(() => this.#ouvir(id, 'cheguei!'), RESPOSTA_DO_FALSO_MS)
+  }
+
+  #ouvir(id: string, texto: string): void {
+    if (!this.#sorteio) return
+    const depois = ouvirSorteado(this.#sorteio, id, texto, Date.now())
+    const resgatou = this.#sorteio.fase.tipo === 'resgate' && depois.fase.tipo === 'capturado'
+    if (resgatou) this.#desmarcarHora()
+    this.#trocar(depois)
+  }
+
+  #receberNaPorta(autor: Participante): void {
+    const sorteio = this.#sorteio
+    if (!sorteio || this.#nuncaEntra(autor.id) || this.#conferindo.has(autor.id)) return
+    const barreira = acharBarreira(sorteio, autor)
+    if (barreira === 'nao-e-sub') return this.#barrar(autor, barreira)
+    if (barreira) return
+    if (!sorteio.regras.soSeguidores) return this.#deixarEntrar(autor)
+    void this.#conferirFollow(sorteio, autor)
+  }
+
+  async #conferirFollow(sorteio: Sorteio, autor: Participante): Promise<void> {
+    const conferente = this.#conferente
+    if (!conferente) return
+    this.#conferindo.add(autor.id)
+    this.#aoMudar()
+    let motivo: Barrado['motivo'] | null
+    try {
+      const seguiuEm = await conferente.fila.conferir(autor.id)
+      motivo = acharBarreiraDeFollow(sorteio.regras, seguiuEm, Date.now())
+    } catch {
+      motivo = 'sem-conferencia'
+    }
+    // O sorteio pode ter sido encerrado enquanto a Twitch respondia.
+    if (conferente.parar.signal.aborted) return
+    this.#conferindo.delete(autor.id)
+    if (motivo) this.#barrar(autor, motivo)
+    else this.#deixarEntrar(autor)
+  }
+
+  #deixarEntrar(autor: Participante): void {
+    this.#barrados.delete(autor.id)
+    // A pessoa pode ter sido bloqueada durante a conferência.
+    if (this.#sorteio && !this.#nuncaEntra(autor.id)) this.#trocar(entrar(this.#sorteio, autor))
+    this.#aoMudar()
+  }
+
+  #barrar({ id, nome }: Participante, motivo: Barrado['motivo']): void {
+    this.#barrados.set(id, { id, nome, motivo })
+    this.#aoMudar()
+  }
+
+  #marcarHora(quando: number, fazer: () => void): void {
+    this.#desmarcarHora()
+    this.#hora = setTimeout(fazer, quando - Date.now())
+  }
+
+  #desmarcarHora(): void {
+    clearTimeout(this.#hora)
+    clearTimeout(this.#teste?.resposta)
+  }
+
+  #exigirSorteio(): Sorteio {
+    if (!this.#sorteio) throw new RegraViolada('Abra um sorteio primeiro.')
+    return this.#sorteio
+  }
+
+  #exigirPalcoLivre(): void {
+    if (this.#sorteio) throw new RegraViolada('Encerre o sorteio atual antes de abrir outro.')
   }
 
   #trocar(sorteio: Sorteio | null): void {

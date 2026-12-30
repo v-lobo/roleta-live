@@ -1,11 +1,15 @@
 import { ENDERECO_DA_ROLETA, PORTA_DA_ROLETA } from '../compartilhado/enderecos'
 import type {
+  Conta,
   EstadoDaConta,
   EstadoDoChat,
   EstadoDoPainel,
   EstadoDoServidor
 } from '../compartilhado/painel'
 import { montarCena } from '../compartilhado/roleta'
+import type { ConfiguracaoDoSorteio } from '../compartilhado/sorteio'
+import { conferirConfiguracao, RegraViolada } from '../nucleo/sorteio'
+import type { Banco } from './banco'
 import { Palco } from './palco'
 import { ServidorDaRoleta } from './servidor-roleta'
 import { ApiDaTwitch } from './twitch/api'
@@ -21,6 +25,7 @@ export class Programa {
   readonly conta: ContaTwitch
   readonly palco: Palco
   readonly #api: ApiDaTwitch
+  readonly #banco: Banco
   readonly #servidor: ServidorDaRoleta
   readonly #twitch: EnderecosDaTwitch
   readonly #aoMudar: (estado: EstadoDoPainel) => void
@@ -29,16 +34,22 @@ export class Programa {
   #chat: EstadoDoChat = { tipo: 'parado' }
   #roleta: EstadoDoServidor = { tipo: 'iniciando' }
   #aviso: NodeJS.Timeout | undefined
+  #bloqueados: Conta[]
+  #ultimaConfiguracao: ConfiguracaoDoSorteio | null
 
   constructor(opcoes: {
     twitch: EnderecosDaTwitch
     cofre: Cofre
+    banco: Banco
     pastaDaRoleta: string
     paginaDeDesenvolvimento?: string | undefined
     aoMudar: (estado: EstadoDoPainel) => void
   }) {
     this.#twitch = opcoes.twitch
     this.#aoMudar = opcoes.aoMudar
+    this.#banco = opcoes.banco
+    this.#bloqueados = opcoes.banco.listarBloqueados()
+    this.#ultimaConfiguracao = opcoes.banco.lerUltimaConfiguracao()
     this.#api = new ApiDaTwitch(opcoes.twitch.api, CLIENT_ID)
     this.conta = new ContaTwitch({
       twitch: new LoginDaTwitch(opcoes.twitch.login, CLIENT_ID, PERMISSOES_DO_STREAMER),
@@ -46,7 +57,11 @@ export class Programa {
       buscarNome: (acesso, id) => this.#api.buscarNome(acesso, id),
       aoMudar: (estado) => this.#contaMudou(estado)
     })
-    this.palco = new Palco(() => this.#avisar())
+    this.palco = new Palco({
+      aoMudar: () => this.#avisar(),
+      buscarFollow: (id) => this.#api.buscarFollow(this.conta, this.#idDoCanal ?? '', id),
+      nuncaEntra: (id) => id === this.#idDoCanal || this.#bloqueados.some((b) => b.id === id)
+    })
     this.#servidor = new ServidorDaRoleta({
       pasta: opcoes.pastaDaRoleta,
       paginaDeDesenvolvimento: opcoes.paginaDeDesenvolvimento,
@@ -62,8 +77,50 @@ export class Programa {
       conta: this.conta.estado,
       chat: this.#chat,
       servidor: this.#roleta,
-      sorteio: this.palco.sorteio
+      sorteio: this.palco.sorteio,
+      portaria: this.palco.portaria,
+      bloqueados: this.#bloqueados,
+      ultimaConfiguracao: this.#ultimaConfiguracao
     }
+  }
+
+  abrirSorteio(configuracao: ConfiguracaoDoSorteio): void {
+    this.palco.abrir(configuracao)
+    this.#lembrar(configuracao)
+  }
+
+  testarSorteio(configuracao: ConfiguracaoDoSorteio, participantes: number): void {
+    this.palco.abrirTeste(configuracao, participantes)
+  }
+
+  async desconectarConta(): Promise<void> {
+    if (this.palco.sorteio && !this.palco.sorteio.teste) {
+      throw new RegraViolada('Encerre o sorteio antes de desconectar a conta.')
+    }
+    await this.conta.desconectar()
+  }
+
+  bloquear(conta: Conta): void {
+    this.#banco.bloquear(conta)
+    this.#bloqueados = this.#banco.listarBloqueados()
+    this.palco.remover(conta.id)
+    this.#avisar()
+  }
+
+  async bloquearNick(nick: string): Promise<void> {
+    const login = nick.trim().replace(/^@/, '').toLowerCase()
+    if (!/^\w{1,25}$/.test(login)) {
+      throw new RegraViolada('Digite o nick como aparece no endereço do canal, sem espaços ou acentos.')
+    }
+    const conta = await this.#api.buscarConta(this.conta, login)
+    if (!conta) throw new RegraViolada(`Não existe uma conta "${login}" na Twitch.`)
+    this.bloquear(conta)
+  }
+
+  desbloquear(id: string): void {
+    this.#banco.desbloquear(id)
+    this.#bloqueados = this.#banco.listarBloqueados()
+    this.#avisar()
   }
 
   async iniciar(): Promise<void> {
@@ -71,10 +128,12 @@ export class Programa {
   }
 
   encerrar(): void {
-    clearTimeout(this.#aviso)
+    this.palco.encerrar()
     this.#leitor?.parar()
     this.conta.encerrar()
     this.#servidor.parar()
+    clearTimeout(this.#aviso)
+    this.#banco.fechar()
   }
 
   async #abrirServidor(): Promise<void> {
@@ -91,6 +150,11 @@ export class Programa {
       }
     }
     this.#avisar()
+  }
+
+  #lembrar(configuracao: ConfiguracaoDoSorteio): void {
+    this.#ultimaConfiguracao = conferirConfiguracao(configuracao)
+    this.#banco.gravarUltimaConfiguracao(this.#ultimaConfiguracao)
   }
 
   #contaMudou(estado: EstadoDaConta): void {

@@ -32,6 +32,7 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 ### Entrada
 
 - Palavra-chave editável, sem diferenciar maiúsculas de minúsculas. Entrada sempre grátis.
+- Ela precisa ser a primeira palavra da mensagem. Em chat compartilhado, só contam as mensagens do chat do próprio canal.
 - O cronômetro marca a hora do primeiro giro. Ele não fecha as entradas.
 - A palavra-chave vale para todos até o sorteio ser encerrado. Quem entra durante um giro ou um resgate concorre a partir do giro seguinte.
 - Quem escapou pode entrar de novo digitando a palavra-chave.
@@ -47,7 +48,8 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 | Impedir quem já venceu no bloco | Desligado |
 
 - O streamer, a conta do bot e a lista de bloqueados nunca participam. Moderadores e VIPs participam normalmente.
-- O painel mostra os participantes ao vivo, com a chance de cada um e um botão para remover.
+- O painel mostra os participantes ao vivo, com a chance de cada um e botões para remover ou bloquear.
+- O painel também mostra quem foi barrado e por quê. Quem passar a cumprir a regra entra digitando a palavra-chave de novo.
 
 ### Chance
 
@@ -60,6 +62,7 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 - Prazo padrão de 30 segundos, configurável, contado a partir do momento em que a roleta para e o bot menciona o sorteado.
 - Vale qualquer mensagem dele no chat depois desse momento. Mensagens enviadas durante o giro não contam.
 - O painel mostra as mensagens do sorteado, o tempo restante e um botão para confirmar à mão, útil também se a conexão com o chat cair.
+- Logo depois do prazo, o streamer ainda pode aceitar quem respondeu por pouco. O próximo giro encerra essa chance.
 - Quem escapa não conta como vencedor. O próximo giro é sempre um clique do streamer.
 
 ### Disputa externa
@@ -97,12 +100,12 @@ Uma fonte de navegador com fundo transparente, servida pelo próprio programa no
 2. **Giro:** faixa horizontal ou roda clássica, à escolha em cada sorteio. O app lembra a última. Com cerca de 60 participantes ou mais, o painel sugere a faixa.
 3. **Captura:** a Pokébola balança enquanto o prazo corre.
 4. **Resultado:** nick, prêmio e chance, ou "escapou!".
-5. **Vazio:** some sozinha depois de alguns segundos.
+5. **De volta à chamada:** depois de alguns segundos o resultado dá lugar à palavra-chave, que continua valendo. A roleta só some quando o sorteio é encerrado.
 
 - Cada participante recebe um Pokémon aleatório, sem efeito na chance. Na roda, a fatia do sub é maior conforme o multiplicador.
 - Roleta e rankings em pixel art, no estilo Game Boy Advance. O painel é mais limpo.
 - Sons de giro, captura e fuga, livres de direitos e com volume ajustável.
-- Modo de teste com participantes falsos, que não grava nada nem fala no chat.
+- Sorteio de teste com participantes falsos, que não grava nada nem fala no chat e funciona até sem conta conectada. Os sorteados falsos se revezam: um responde, o seguinte escapa.
 
 ## Bot no chat
 
@@ -133,8 +136,8 @@ Motivos registrados em [ADR 0001](adr/0001-app-local-no-pc-do-streamer.md) e [AD
 Tudo abaixo faz parte da primeira versão.
 
 1. **Caminho completo mínimo:** login, leitura do chat, um sorteio simples e o resultado aparecendo no OBS. Testa cedo as partes mais incertas.
-2. **Regras do sorteio:** entrada, chance, giro, resgate e modo de teste, com testes automatizados.
-3. **Vitórias:** blocos, lista, entrega, correções e disputas externas.
+2. **Regras do sorteio:** entrada, chance, giro, resgate e sorteio de teste, com testes automatizados.
+3. **Vitórias:** blocos, lista, entrega, correções, disputas externas e a opção de impedir quem já venceu no bloco.
 4. **Roleta final:** faixa, roda, captura, sons e mensagens do bot.
 5. **Rankings, mural e histórico.**
 6. **Instalador e atualização automática.**

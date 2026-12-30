@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TwitchFalsa } from '../../../testes/twitch-falsa.mts'
 import type { EstadoDoChat } from '../../compartilhado/painel'
-import { ApiDaTwitch } from './api'
+import { ApiDaTwitch, PedidoRecusado } from './api'
 import { LeitorDeChat } from './chat'
 import { ContaTwitch, type Cofre } from './conta'
 import { LoginDaTwitch, type Sessao } from './login'
@@ -119,6 +119,28 @@ describe('login', () => {
     expect(conta.estado).toEqual({ tipo: 'desconectada' })
     expect(cofre.sessao).toBeNull()
     expect(twitch.revogados).toEqual([acesso])
+  })
+})
+
+describe('consultas', () => {
+  it('diz desde quando a pessoa segue o canal', async () => {
+    await conectar()
+    twitch.seguidores.set('1', new Date('2026-05-24T22:22:08Z'))
+    expect(await api.buscarFollow(conta, '1000', '1')).toBe(Date.UTC(2026, 4, 24, 22, 22, 8))
+    expect(await api.buscarFollow(conta, '1000', '2')).toBeNull()
+  })
+
+  it('recusa de vez quando falta a permissão de seguidores', async () => {
+    await conectar()
+    twitch.recusarFollows = true
+    await expect(api.buscarFollow(conta, '1000', '1')).rejects.toThrow(PedidoRecusado)
+  })
+
+  it('acha uma conta pelo nick', async () => {
+    await conectar()
+    twitch.contas.set('nightbot', { id: '19', nome: 'Nightbot' })
+    expect(await api.buscarConta(conta, 'nightbot')).toEqual({ id: '19', nome: 'Nightbot' })
+    expect(await api.buscarConta(conta, 'ninguem')).toBeNull()
   })
 })
 

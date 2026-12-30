@@ -1,20 +1,7 @@
-import type { Dispatch, FormEvent, SetStateAction } from 'react'
-import { descreverPremio, type Moeda, type Premio } from '../../compartilhado/sorteio'
+import { useState, type FormEvent } from 'react'
+import { descreverPremio } from '../../compartilhado/sorteio'
 import type { Pedir } from './Painel'
-
-export interface Rascunho {
-  palavraChave: string
-  tipo: Moeda | 'especial'
-  quantia: string
-  descricao: string
-}
-
-export const RASCUNHO_INICIAL: Rascunho = {
-  palavraChave: '!pokebola',
-  tipo: 'KK',
-  quantia: '',
-  descricao: ''
-}
+import { lerPremio, lerRascunho, type Rascunho } from './rascunho'
 
 const TIPOS: { valor: Rascunho['tipo']; nome: string }[] = [
   { valor: 'KK', nome: 'KK' },
@@ -22,27 +9,41 @@ const TIPOS: { valor: Rascunho['tipo']; nome: string }[] = [
   { valor: 'especial', nome: 'Especial' }
 ]
 
+const CRONOMETROS = [
+  { segundos: 0, nome: 'Sem cronômetro' },
+  { segundos: 30, nome: '30 segundos' },
+  { segundos: 60, nome: '1 minuto' },
+  { segundos: 120, nome: '2 minutos' },
+  { segundos: 180, nome: '3 minutos' },
+  { segundos: 300, nome: '5 minutos' },
+  { segundos: 600, nome: '10 minutos' }
+]
+
+export type Editar = (mudanca: Partial<Rascunho>) => void
+
 export function FormularioDoSorteio({
   rascunho,
-  aoEditar,
+  editar,
   pedir
 }: {
   rascunho: Rascunho
-  aoEditar: Dispatch<SetStateAction<Rascunho>>
+  editar: Editar
   pedir: Pedir
 }) {
+  const [falsos, setFalsos] = useState('30')
   const premio = lerPremio(rascunho)
-  const pronto = premio && rascunho.palavraChave.trim()
-  const editar = (mudanca: Partial<Rascunho>) => aoEditar((atual) => ({ ...atual, ...mudanca }))
+  const configuracao = lerRascunho(rascunho)
 
   const abrir = (evento: FormEvent) => {
     evento.preventDefault()
-    if (!pronto) return
-    void pedir(window.pokeroleta.abrirSorteio({ palavraChave: rascunho.palavraChave, premio }))
+    if (configuracao) void pedir(window.pokeroleta.abrirSorteio(configuracao))
+  }
+  const testar = () => {
+    if (configuracao) void pedir(window.pokeroleta.testarSorteio(configuracao, Number(falsos)))
   }
 
   return (
-    <form onSubmit={abrir}>
+    <form className="formulario" onSubmit={abrir}>
       <h2>Novo sorteio</h2>
 
       <fieldset>
@@ -79,28 +80,51 @@ export function FormularioDoSorteio({
         )}
       </fieldset>
 
-      <label className="campo">
-        <span>Palavra-chave no chat</span>
-        <input
-          maxLength={30}
-          value={rascunho.palavraChave}
-          onChange={(e) => editar({ palavraChave: e.target.value })}
-        />
-      </label>
+      <div className="lado-a-lado">
+        <label className="campo">
+          <span>Palavra-chave</span>
+          <input
+            maxLength={30}
+            value={rascunho.palavraChave}
+            onChange={(e) => editar({ palavraChave: e.target.value })}
+          />
+        </label>
+        <label className="campo">
+          <span>Cronômetro</span>
+          <select
+            value={rascunho.regras.segundosParaGirar}
+            onChange={(e) =>
+              editar({ regras: { ...rascunho.regras, segundosParaGirar: Number(e.target.value) } })
+            }
+          >
+            {CRONOMETROS.map(({ segundos, nome }) => (
+              <option key={segundos} value={segundos}>
+                {nome}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
-      <button className="principal grande" disabled={!pronto}>
+      <button className="principal grande" disabled={!configuracao}>
         {premio ? `Abrir sorteio de ${descreverPremio(premio)}` : 'Abrir sorteio'}
       </button>
+
+      <div className="testar">
+        <button type="button" disabled={!configuracao} onClick={testar}>
+          Testar
+        </button>
+        <span>com</span>
+        <input
+          type="number"
+          aria-label="Quantidade de participantes falsos"
+          min={1}
+          max={500}
+          value={falsos}
+          onChange={(e) => setFalsos(e.target.value)}
+        />
+        <span>participantes falsos</span>
+      </div>
     </form>
   )
-}
-
-function lerPremio({ tipo, quantia, descricao }: Rascunho): Premio | null {
-  if (tipo === 'especial') {
-    return descricao.trim() ? { tipo: 'especial', descricao: descricao.trim() } : null
-  }
-  const limpa = quantia.trim()
-  if (!/^\d+([.,]\d+)?$/.test(limpa)) return null
-  const valor = Number(limpa.replace(',', '.'))
-  return valor > 0 ? { tipo: 'moeda', moeda: tipo, quantia: valor } : null
 }

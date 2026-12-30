@@ -19,6 +19,11 @@ interface Fala {
 export class TwitchFalsa {
   autorizado = false
   recusarLeitura = false
+  recusarFollows = false
+  /** IDs de quem segue o canal e desde quando. */
+  seguidores = new Map<string, Date>()
+  /** Contas que existem, além da do canal, por login. */
+  contas = new Map<string, { id: string; nome: string }>()
   /** Segundos de validade de cada acesso novo. */
   validade = 14_400
   renovacoes = 0
@@ -44,7 +49,9 @@ export class TwitchFalsa {
       const id = randomUUID()
       this.aberturas += 1
       this.#sessoes.set(id, soquete)
+      const vida = setInterval(() => enviar(soquete, 'session_keepalive', {}), 5_000)
       soquete.on('close', () => {
+        clearInterval(vida)
         this.#sessoes.delete(id)
         this.#escutando.delete(soquete)
       })
@@ -117,7 +124,7 @@ export class TwitchFalsa {
     const bruto = await lerCorpo(pedido)
     const campos = new URLSearchParams(bruto)
     const acesso = pedido.headers.authorization?.split(' ')[1] ?? ''
-    const [caminho] = (pedido.url ?? '').split('?')
+    const { pathname: caminho, searchParams: consulta } = new URL(pedido.url ?? '/', this.base)
 
     switch (caminho) {
       case '/oauth2/device':
@@ -149,7 +156,18 @@ export class TwitchFalsa {
     }
 
     if (!this.#acessos.has(acesso)) return { status: 401, corpo: { message: 'Invalid OAuth token' } }
-    if (caminho === '/helix/users') return ok({ data: [{ login: CANAL.login, display_name: CANAL.nome }] })
+    if (caminho === '/helix/users') {
+      const login = consulta.get('login')
+      if (!login) return ok({ data: [{ ...CANAL, display_name: CANAL.nome }] })
+      const conta = this.contas.get(login)
+      return ok({ data: conta ? [{ id: conta.id, login, display_name: conta.nome }] : [] })
+    }
+    if (caminho === '/helix/channels/followers') {
+      if (this.recusarFollows) return { status: 401, corpo: { message: 'sem permissão' } }
+      const id = consulta.get('user_id') ?? ''
+      const desde = consulta.get('broadcaster_id') === CANAL.id && this.seguidores.get(id)
+      return ok({ total: 1, data: desde ? [{ user_id: id, followed_at: desde.toISOString() }] : [] })
+    }
     if (caminho === '/helix/eventsub/subscriptions') {
       if (this.recusarLeitura) return { status: 403, corpo: { message: 'sem permissão' } }
       const soquete = this.#sessoes.get(JSON.parse(bruto).transport.session_id)

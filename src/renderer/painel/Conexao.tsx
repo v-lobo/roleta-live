@@ -1,5 +1,12 @@
 import type { EstadoDaConta } from '../../compartilhado/painel'
+import { REGRAS_INICIAIS, type ConfiguracaoDoSorteio } from '../../compartilhado/sorteio'
 import type { Pedir } from './Painel'
+
+const DEMONSTRACAO: ConfiguracaoDoSorteio = {
+  palavraChave: '!pokebola',
+  premio: { tipo: 'moeda', moeda: 'KK', quantia: 5 },
+  regras: REGRAS_INICIAIS
+}
 
 export function Conexao({
   conta,
@@ -55,6 +62,14 @@ export function Conexao({
         >
           Conectar com a Twitch
         </button>
+        {conta.tipo === 'desconectada' && (
+          <button
+            className="discreto"
+            onClick={() => void pedir(window.pokeroleta.testarSorteio(DEMONSTRACAO, 30))}
+          >
+            Testar a roleta sem conectar
+          </button>
+        )}
       </div>
     </section>
   )

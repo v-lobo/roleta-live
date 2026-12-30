@@ -1,5 +1,6 @@
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, BrowserWindow, clipboard, ipcMain, Menu, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, shell } from 'electron'
 import {
   CANAL_DE_ACAO,
   CANAL_DO_ESTADO,
@@ -7,6 +8,7 @@ import {
   type Acoes,
   type Resposta
 } from '../compartilhado/painel'
+import { Banco } from './banco'
 import { CofreEmArquivo } from './cofre'
 import { Programa } from './programa'
 import { TWITCH, type EnderecosDaTwitch } from './twitch/enderecos'
@@ -29,7 +31,10 @@ if (app.requestSingleInstanceLock()) {
 
 async function iniciar(): Promise<void> {
   Menu.setApplicationMenu(null)
+  const banco = abrirBanco()
+  if (!banco) return app.quit()
   const programa = new Programa({
+    banco,
     twitch: escolherTwitch(),
     cofre: new CofreEmArquivo(join(app.getPath('userData'), 'login-do-streamer')),
     pastaDaRoleta: PASTA_DAS_TELAS,
@@ -44,6 +49,20 @@ async function iniciar(): Promise<void> {
 
   janela = abrirPainel()
   await programa.iniciar()
+}
+
+function abrirBanco(): Banco | null {
+  const pasta = app.getPath('userData')
+  try {
+    mkdirSync(pasta, { recursive: true })
+    return new Banco(join(pasta, 'pokeroleta.db'))
+  } catch (erro) {
+    dialog.showErrorBox(
+      'O PokeRoleta não conseguiu abrir os seus dados',
+      `${erro instanceof Error ? erro.message : erro}\n\nOs dados ficam em ${pasta}. Nada foi apagado.`
+    )
+    return null
+  }
 }
 
 function abrirPainel(): BrowserWindow {
@@ -69,7 +88,7 @@ function registrarAcoes(programa: Programa): void {
   const acoes: { [Nome in keyof Acoes]: (...dados: Parameters<Acoes[Nome]>) => unknown } = {
     conectarConta: () => programa.conta.conectar(),
     cancelarLogin: () => programa.conta.cancelarLogin(),
-    desconectarConta: () => programa.conta.desconectar(),
+    desconectarConta: () => programa.desconectarConta(),
     abrirPaginaDeLogin: () => {
       const { conta } = programa.estado
       if (conta.tipo !== 'aguardando') return
@@ -80,9 +99,15 @@ function registrarAcoes(programa: Programa): void {
       return shell.openExternal(conta.endereco)
     },
     copiar: (texto) => clipboard.writeText(texto),
-    abrirSorteio: (configuracao) => programa.palco.abrir(configuracao),
+    abrirSorteio: (configuracao) => programa.abrirSorteio(configuracao),
+    testarSorteio: (configuracao, quantos) => programa.testarSorteio(configuracao, quantos),
     girar: () => programa.palco.girar(),
-    encerrarSorteio: () => programa.palco.encerrar()
+    confirmarResgate: () => programa.palco.confirmarResgate(),
+    encerrarSorteio: () => programa.palco.encerrar(),
+    removerParticipante: (id) => programa.palco.remover(id),
+    bloquearConta: (conta) => programa.bloquear(conta),
+    bloquearNick: (nick) => programa.bloquearNick(nick),
+    desbloquearConta: (id) => programa.desbloquear(id)
   }
 
   ipcMain.handle(CANAL_LER_ESTADO, () => programa.estado)

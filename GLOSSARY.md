@@ -18,6 +18,10 @@ _Evitar_: Sessão, dia de live, evento
 Uma rodada dentro de um bloco, com uma palavra-chave e um prêmio, da qual saem um ou mais vencedores, um por vez.
 _Evitar_: Giveaway, raffle, rifa
 
+**Sorteio de teste**:
+Um sorteio com participantes falsos, para o operador ensaiar e ajustar o OBS. Não vale prêmio nem gera vitória.
+_Evitar_: Simulação, ensaio, demonstração
+
 **Disputa externa**:
 Uma competição dentro do bloco que acontece fora da roleta, como marbles ou corrida de carrinhos, com vencedores informados pelo operador. Não tem resgate.
 _Evitar_: Sorteio externo, sorteio por fora, minigame
@@ -41,6 +45,10 @@ _Evitar_: Inscrito, assinante, membro
 **Multiplicador de sub**:
 Quantas vezes a chance de um sub é maior que a de um participante comum no mesmo sorteio.
 _Evitar_: Sorte, bônus, tickets extras
+
+**Barrado**:
+Quem digitou a palavra-chave mas não cumpre uma regra daquele sorteio, como seguir o canal. Pode tentar de novo quando passar a cumprir.
+_Evitar_: Bloqueado, recusado
 
 **Bloqueado**:
 Uma conta que nunca pode participar de sorteios.

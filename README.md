@@ -25,7 +25,7 @@ npm run typecheck
 | Pasta | O que tem |
 |---|---|
 | `src/nucleo` | Regras do sorteio, sem depender de Twitch, tela ou Electron |
-| `src/main` | Programa: login e chat da Twitch, sorteio em andamento e servidor da roleta |
+| `src/main` | Programa: login e chat da Twitch, sorteio em andamento, banco de dados e servidor da roleta |
 | `src/renderer/painel` | Painel do streamer |
 | `src/renderer/roleta` | Página que o OBS mostra |
 | `src/compartilhado` | Tipos e textos usados por mais de uma parte |

@@ -1,3 +1,4 @@
+import type { Conta } from '../../compartilhado/painel'
 import type { ContaTwitch } from './conta'
 
 const PRAZO_MS = 15_000
@@ -37,6 +38,21 @@ export class ApiDaTwitch {
       condition: { broadcaster_user_id: idDoCanal, user_id: idDoCanal },
       transport: { method: 'websocket', session_id: idDaSessao }
     })
+  }
+
+  /** Devolve null quando o nick não existe na Twitch. */
+  async buscarConta(conta: ContaTwitch, login: string): Promise<Conta | null> {
+    const corpo = await this.#pedirComo(conta, 'GET', `users?login=${encodeURIComponent(login)}`)
+    const [achada] = corpo['data'] as { id: string; login: string; display_name?: string }[]
+    return achada ? { id: achada.id, nome: achada.display_name || achada.login } : null
+  }
+
+  /** Devolve quando a pessoa seguiu o canal, ou null se não segue. */
+  async buscarFollow(conta: ContaTwitch, idDoCanal: string, id: string): Promise<number | null> {
+    const consulta = new URLSearchParams({ broadcaster_id: idDoCanal, user_id: id })
+    const corpo = await this.#pedirComo(conta, 'GET', `channels/followers?${consulta}`)
+    const [follow] = corpo['data'] as { followed_at: string }[]
+    return follow ? Date.parse(follow.followed_at) : null
   }
 
   async #pedirComo(conta: ContaTwitch, metodo: string, caminho: string, corpo?: unknown) {

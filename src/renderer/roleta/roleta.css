@@ -119,3 +119,17 @@ strong {
   background: var(--vermelho);
   transform: translateX(-50%);
 }
+
+.tempo {
+  height: 0.5rem;
+  background: var(--vermelho);
+  transform-origin: left;
+}
+
+.capturado strong {
+  color: #2f8a4e;
+}
+
+.escapou strong {
+  color: var(--moldura);
+}

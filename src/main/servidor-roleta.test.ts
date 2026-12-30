@@ -10,6 +10,7 @@ const cena: CenaDaRoleta = {
   id: 's1',
   palavraChave: '!pokebola',
   premio: '5 KK',
+  horaDeGirar: null,
   participantes: 2,
   fase: { tipo: 'aberto' }
 }

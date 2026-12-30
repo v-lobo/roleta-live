@@ -1,0 +1,77 @@
+import { LIMITES } from '../../compartilhado/sorteio'
+import type { Editar } from './FormularioDoSorteio'
+import type { Rascunho } from './rascunho'
+
+const PRAZOS = [15, 20, 30, 45, 60, 90, 120]
+
+export function Regras({ rascunho, editar }: { rascunho: Rascunho; editar: Editar }) {
+  const { regras } = rascunho
+  const mudar = (mudanca: Partial<Rascunho['regras']>) =>
+    editar({ regras: { ...regras, ...mudanca } })
+
+  return (
+    <section className="regras">
+      <h2>Regras</h2>
+      <div className="regra">
+        <label className="marcar">
+          <input
+            type="checkbox"
+            checked={regras.soSeguidores}
+            onChange={(e) => mudar({ soSeguidores: e.target.checked })}
+          />
+          Só seguidores
+        </label>
+        <label className={regras.soSeguidores ? undefined : 'desligada'}>
+          há pelo menos{' '}
+          <input
+            type="number"
+            aria-label="Dias mínimos de follow"
+            min={LIMITES.diasDeFollow.minimo}
+            max={LIMITES.diasDeFollow.maximo}
+            disabled={!regras.soSeguidores}
+            value={regras.diasDeFollow}
+            onChange={(e) => mudar({ diasDeFollow: e.target.value })}
+          />{' '}
+          dias
+        </label>
+      </div>
+      <div className="regra">
+        <label className="marcar">
+          <input
+            type="checkbox"
+            checked={regras.soSubs}
+            onChange={(e) => mudar({ soSubs: e.target.checked })}
+          />
+          Só subs
+        </label>
+      </div>
+      <label className={`regra ${regras.soSubs ? 'desligada' : ''}`}>
+        <span>Chance dos subs</span>
+        <span className="multiplicador">
+          <input
+            type="range"
+            min={LIMITES.multiplicadorDeSub.minimo}
+            max={LIMITES.multiplicadorDeSub.maximo}
+            disabled={regras.soSubs}
+            value={regras.multiplicadorDeSub}
+            onChange={(e) => mudar({ multiplicadorDeSub: Number(e.target.value) })}
+          />
+          <output>{regras.multiplicadorDeSub}x</output>
+        </span>
+      </label>
+      <label className="regra">
+        <span>Prazo para resgatar</span>
+        <select
+          value={regras.segundosParaResgatar}
+          onChange={(e) => mudar({ segundosParaResgatar: Number(e.target.value) })}
+        >
+          {PRAZOS.map((segundos) => (
+            <option key={segundos} value={segundos}>
+              {segundos} segundos
+            </option>
+          ))}
+        </select>
+      </label>
+    </section>
+  )
+}
