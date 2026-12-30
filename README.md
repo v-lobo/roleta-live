@@ -24,7 +24,8 @@ npm run typecheck
 
 ## Sprites WebP da roleta
 
-Para usar uma pasta local de sprites frontais de Champions, com o programa fechado, rode
+A roleta já inclui 424 sprites animados de Champions e funciona sem internet.
+Para trocar a coleção, feche o programa e rode
 
 ```powershell
 npm run importar:champions -- "C:\caminho\generation-ix\champions"
@@ -32,9 +33,9 @@ npm run dev
 ```
 
 Sem argumento, o importador lê `assets/champions`. Ele aceita nomes como `25.webp` e
-`666-fancy.webp` e ignora subpastas. Só os arquivos convertidos em
-`src/renderer/roleta/champions` são necessários para o build offline.
-Sem essa coleção, a roleta usa as miniaturas originais. Rankings e mural mantêm os PNGs.
+`666-fancy.webp` e ignora subpastas. Guarde os originais fora do Git. O importador
+atualiza os WebP em `src/renderer/public/assets/champions` e a duração e o número
+de quadros em `src/renderer/roleta/ciclos.json`. Rankings e mural mantêm os PNGs.
 
 ## Onde fica cada coisa
 
@@ -47,6 +48,6 @@ Sem essa coleção, a roleta usa as miniaturas originais. Rankings e mural mant�
 | `src/renderer/roleta` | Página que o OBS mostra |
 | `src/renderer/ranking` | Pódio e mural de especiais |
 | `src/renderer/pixels` | Componentes em pixel art dos rankings e do mural |
-| `src/renderer/roleta/miniaturas.png` | Cor e relevo dos Pokémon da roleta, gerados por `node ferramentas/miniaturas.mjs` |
+| `src/renderer/public/assets/champions` | Retratos e animações da roleta, gerados por `ferramentas/champions.mjs` |
 | `src/renderer/public/pokemon` | Imagens dos Pokémon, baixadas por `ferramentas/baixar-pokemon.mjs` |
 | `src/compartilhado` | Tipos e textos usados por mais de uma parte |

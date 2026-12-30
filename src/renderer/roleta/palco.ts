@@ -39,7 +39,7 @@ export function montarPalco(
 
   let atlas: T.Texture | null = null
   const destaque = criarDestaque(motor)
-  const grade = new T.PlaneGeometry(1, 1, 88, 88)
+  const grade = new T.PlaneGeometry(1, 1, 24, 24)
   const bonecos: ReturnType<typeof criarMiniatura>[] = []
   let fechado = false
   let repintar = true
@@ -143,7 +143,7 @@ export function montarPalco(
 
       const casa = giro.casas[selecionado]
       const pulo = salto((agora - giro.fim + 900) / 560)
-      if (casa) exibir(0, casa.id, 392, 34 + 44 * pulo, 335 + 20 * pulo, 0.12 * Math.sin(t * 2))
+      if (casa) exibir(0, casa.id, 392, 20 + 30 * pulo, 335 + 12 * pulo, 0.12 * Math.sin(t * 2))
     } else if (fase.tipo !== 'girando') {
       const chamada = fase.tipo === 'aberto'
       const resgate = fase.tipo === 'resgate'

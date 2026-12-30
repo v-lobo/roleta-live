@@ -113,7 +113,7 @@ Uma fonte de navegador com fundo transparente, servida pelo próprio programa no
 5. **De volta à chamada:** depois de alguns segundos o resultado dá lugar à palavra-chave, que continua valendo. A roleta só some quando o sorteio é encerrado.
 
 - Cada participante recebe um Pokémon aleatório, sem efeito na chance. Na roda, a fatia do sub é maior conforme o multiplicador.
-- A roleta usa uma arena 3D com miniaturas em relevo. Sem WebGL 2, mantém os textos do sorteio e o resultado. Os rankings e o mural continuam em pixel art, no estilo Game Boy Advance. O painel é mais limpo.
+- A roleta usa uma arena 3D com sprites animados de Champions. Sem WebGL 2, mantém os textos do sorteio e o resultado. Os rankings e o mural continuam em pixel art, no estilo Game Boy Advance. O painel é mais limpo.
 - Sons de entrada, giro, captura e fuga, com volume ajustável. São criados pelo próprio programa, então não há direitos de terceiros.
 - Funciona a partir do Chromium 103, o navegador interno de versões do OBS anteriores à 31.
 - Sorteio de teste com participantes falsos, que não grava nada nem fala no chat e funciona até sem conta conectada. Os sorteados falsos se revezam: um responde, o seguinte escapa.

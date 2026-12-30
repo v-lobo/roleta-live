@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { champions, colunas, escolherRetrato } from './colecao'
+import { colunas, escolherRetrato } from './colecao'
 import { somarCasas, type FaseDeGiro } from './movimento'
 import { aro, disco, montar, volta } from './objetos'
 
@@ -16,10 +16,7 @@ export function pintarRoda(giro: FaseDeGiro, sorteio: string, atlas: T.Texture |
   const raio = 384
   c.fillStyle = '#233957'
   c.fillRect(-raio, -raio, raio * 2, raio * 2)
-  const retrato = document.createElement('canvas')
   const tamanho = atlas ? atlas.image.width / colunas : 128
-  retrato.width = retrato.height = tamanho
-  const r = retrato.getContext('2d', { willReadFrequently: true })!
   let inicio = 0
   giro.casas.forEach(({ peso, nome, id }, i) => {
     const arco = (volta * peso) / total
@@ -43,30 +40,16 @@ export function pintarRoda(giro: FaseDeGiro, sorteio: string, atlas: T.Texture |
     const cabe = lado >= 58
     if (cabe && atlas) {
       const indice = escolherRetrato(sorteio, id) - 1
-      r.clearRect(0, 0, tamanho, tamanho)
-      r.drawImage(
-        atlas.image as ImageBitmap,
-        (indice % colunas) * tamanho,
-        Math.floor(indice / colunas) * tamanho,
-        tamanho,
-        tamanho,
-        0,
-        0,
-        tamanho,
-        tamanho
-      )
-      // Só o atlas original codifica altura no lugar da transparência.
-      if (!champions) {
-        const dados = r.getImageData(0, 0, tamanho, tamanho)
-        for (let j = 3; j < dados.data.length; j += 4) if (dados.data[j]) dados.data[j] = 255
-        r.putImageData(dados, 0, 0)
-      }
+      const x = (indice % colunas) * tamanho
+      const y = Math.floor(indice / colunas) * tamanho
+      const retrato = (inicio: number) =>
+        c.drawImage(atlas.image, x, y, tamanho, tamanho, inicio, -lado / 2, lado, lado)
       if (giro.casas.length === 1) {
         for (let j = 0; j < 6; j++) {
-          c.drawImage(retrato, 171, -lado / 2, lado, lado)
+          retrato(171)
           c.rotate(volta / 6)
         }
-      } else c.drawImage(retrato, raio - lado - 16, -lado / 2, lado, lado)
+      } else retrato(raio - lado - 16)
     }
     const fim = raio - 17 - (cabe ? lado + 8 : 0)
     const fonte = Math.min(32, arco * 114)
