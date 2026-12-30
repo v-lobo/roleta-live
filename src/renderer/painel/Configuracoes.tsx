@@ -2,6 +2,7 @@ import type { EstadoDoPainel } from '../../compartilhado/painel'
 import { Bloqueados } from './Bloqueados'
 import { MensagensDoChat } from './MensagensDoChat'
 import type { Pedir } from './Painel'
+import { VersaoDoPrograma } from './VersaoDoPrograma'
 import { VolumeDaRoleta } from './VolumeDaRoleta'
 
 export function Configuracoes({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
@@ -34,6 +35,12 @@ export function Configuracoes({ estado, pedir }: { estado: EstadoDoPainel; pedir
             </div>
           </section>
         )}
+        <VersaoDoPrograma
+          versao={estado.versao}
+          atualizacao={estado.atualizacao}
+          comBloco={estado.bloco !== null}
+          pedir={pedir}
+        />
       </div>
     </main>
   )

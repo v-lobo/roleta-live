@@ -8,6 +8,7 @@ import { Historico } from './Historico'
 import { Lista } from './Lista'
 import { Rankings } from './Rankings'
 import { TelaDoBloco } from './TelaDoBloco'
+import { AvisoDeAtualizacao } from './VersaoDoPrograma'
 
 /** Mostra o erro, se houver, e diz se o pedido deu certo. */
 export type Pedir = (acao: Promise<Resposta>) => Promise<boolean>
@@ -36,6 +37,7 @@ export function Painel() {
   }
 
   if (!estado) return null
+  const { atualizacao } = estado
 
   return (
     <div className="painel">
@@ -52,6 +54,9 @@ export function Painel() {
             Fechar
           </button>
         </div>
+      )}
+      {atualizacao.tipo === 'pronta' && !estado.bloco && !estado.sorteio && (
+        <AvisoDeAtualizacao versao={atualizacao.versao} pedir={pedir} />
       )}
       <TelaDoBloco
         estado={estado}

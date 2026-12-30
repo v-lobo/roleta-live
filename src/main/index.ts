@@ -12,12 +12,16 @@ import {
 } from '../compartilhado/painel'
 import { CofreEmArquivo } from './cofre'
 import { abrirBanco } from './dados/banco'
+import { DistribuidorDeInstaladores } from './distribuidor'
 import { explicar } from './explicar'
 import { Programa } from './programa'
 import { TWITCH, type EnderecosDaTwitch } from './twitch/enderecos'
 
 const PASTA_DAS_TELAS = join(__dirname, '../renderer')
 const VITE = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
+
+// O mesmo appId do electron-builder.yml, para o atalho fixado na barra de tarefas ser o da janela.
+if (app.isPackaged) app.setAppUserModelId('com.github.v-lobo.pokeroleta')
 
 let janela: BrowserWindow | null = null
 
@@ -37,6 +41,8 @@ async function iniciar(): Promise<void> {
   const banco = abrirDados()
   if (!banco) return app.quit()
   const programa = new Programa({
+    versao: app.getVersion(),
+    distribuidor: app.isPackaged ? new DistribuidorDeInstaladores() : null,
     banco,
     twitch: escolherTwitch(),
     cofres: {
@@ -137,7 +143,9 @@ function registrarAcoes(programa: Programa): void {
     corrigirVitoria: (id, vencedor) => programa.corrigirVitoria(id, vencedor),
     anularVitoria: (id) => programa.anularVitoria(id),
     entregar: (idDoViewer) => programa.entregar(idDoViewer),
-    desfazerEntrega: (idDaEntrega) => programa.desfazerEntrega(idDaEntrega)
+    desfazerEntrega: (idDaEntrega) => programa.desfazerEntrega(idDaEntrega),
+    procurarAtualizacao: () => programa.atualizador.procurar(),
+    instalarAtualizacao: () => programa.atualizador.instalarAgora()
   }
 
   ipcMain.handle(CANAL_DE_ACAO, async (_evento, nome, dados): Promise<Resposta> => {

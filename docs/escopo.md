@@ -98,7 +98,7 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
   - Aba com o mural de especiais: vencedor, prêmio, data e origem.
   - Nunca mostra pendentes.
 - **Histórico:** blocos por data com os seus vencedores, e busca por nick com tudo o que a pessoa já ganhou.
-- **Configurações:** quem fala no chat e com quais textos, conta do canal e do bot, volume, bloqueados e como pôr a roleta no OBS. Os atalhos de prêmio e as regras são ajustados na própria tela do bloco, que lembra os últimos usados.
+- **Configurações:** quem fala no chat e com quais textos, conta do canal e do bot, volume, bloqueados, versão do programa e como pôr a roleta no OBS. Os atalhos de prêmio e as regras são ajustados na própria tela do bloco, que lembra os últimos usados.
 
 O histórico segue a conta da Twitch, então quem troca de nick mantém as vitórias.
 
@@ -143,7 +143,8 @@ Mensagens editáveis, que podem ser desligadas: sorteio aberto, sorteado (com a 
 
 - Electron, com TypeScript em todas as partes e telas em React. Dados em SQLite, no PC do streamer.
 - Instalador para Windows, sem exigir administrador.
-- Atualização automática a partir de um repositório público só com os instaladores. O streamer é avisado, e nada é instalado durante um bloco.
+- Atualização automática a partir de um repositório público só com os instaladores. O programa procura ao abrir e a cada 4 horas.
+- Quando a versão nova está pronta, o painel avisa. Ela é instalada ao fechar o programa ou pelo botão "Atualizar agora". Com um bloco aberto, nada é baixado nem instalado.
 
 Motivos registrados em [ADR 0001](adr/0001-app-local-no-pc-do-streamer.md) e [ADR 0002](adr/0002-electron-em-vez-de-tauri.md).
 

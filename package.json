@@ -12,7 +12,10 @@
     "start": "electron-vite preview",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "node testes/rodar.mjs",
-    "test:app": "electron-vite build && node testes/app.mts"
+    "test:app": "electron-vite build && node testes/app.mts",
+    "test:instalador": "electron-vite build && node testes/instalador.mts",
+    "instalador": "electron-vite build && electron-builder --win --publish never",
+    "publicar": "node ferramentas/publicar.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/nunito-sans": "^6.0.2",
@@ -24,6 +27,8 @@
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.4.0",
     "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
     "electron-vite": "^6.0.0",
     "playwright-core": "^1.66.1",
     "react": "^19.3.1",

@@ -27,6 +27,7 @@ import type { Bloco, Origem, VencedorInformado } from '../compartilhado/vitorias
 import { preencher } from '../nucleo/mensagens'
 import { RegraViolada } from '../nucleo/regra-violada'
 import { conferirConfiguracao } from '../nucleo/sorteio'
+import { Atualizador, type Distribuidor } from './atualizador'
 import { Ajustes } from './dados/ajustes'
 import { RegistroDeVitorias } from './dados/vitorias'
 import { explicar } from './explicar'
@@ -54,6 +55,8 @@ export class Programa {
   readonly palco: Palco
   readonly vitorias: RegistroDeVitorias
   readonly sugestoes: SugestoesDeNick
+  readonly atualizador: Atualizador
+  readonly #versao: string
   readonly #ajustes: Ajustes
   readonly #api: ApiDaTwitch
   readonly #locutor: Locutor
@@ -77,6 +80,9 @@ export class Programa {
   #ultimaConfiguracao: ConfiguracaoDoSorteio | null
 
   constructor(opcoes: {
+    versao: string
+    /** Nulo quando o programa roda pelo código. */
+    distribuidor: Distribuidor | null
     twitch: EnderecosDaTwitch
     cofres: Record<QualConta, Cofre>
     banco: DatabaseSync
@@ -84,11 +90,14 @@ export class Programa {
     paginaDeDesenvolvimento?: string | undefined
     aoMudar: (estado: EstadoDoPainel) => void
   }) {
+    this.#versao = opcoes.versao
     this.#twitch = opcoes.twitch
     this.#aoMudar = opcoes.aoMudar
     this.#ajustes = new Ajustes(opcoes.banco)
     this.vitorias = new RegistroDeVitorias(opcoes.banco)
     this.#bloco = this.vitorias.lerBlocoAberto()
+    this.atualizador = new Atualizador(opcoes.distribuidor, () => this.#avisar())
+    this.atualizador.mudarBloco(this.#bloco !== null)
     this.#bloqueados = this.#ajustes.listarBloqueados()
     this.#atalhos = this.#ajustes.lerAtalhos()
     this.#mensagens = this.#ajustes.lerMensagens()
@@ -150,6 +159,8 @@ export class Programa {
 
   get estado(): EstadoDoPainel {
     return {
+      versao: this.#versao,
+      atualizacao: this.atualizador.estado,
       conta: this.contas.streamer.estado,
       bot: this.contas.bot.estado,
       chat: this.#chat,
@@ -170,6 +181,7 @@ export class Programa {
   async iniciar(): Promise<void> {
     const interrompido = this.#ajustes.lerSorteioEmAndamento()
     if (interrompido && this.#bloco) this.palco.retomar(interrompido)
+    this.atualizador.iniciar()
     await Promise.all([
       this.#abrirServidor(),
       this.contas.streamer.restaurar(),
@@ -183,6 +195,7 @@ export class Programa {
   /** Um sorteio aberto fica guardado e continua na próxima vez que o programa abrir. */
   encerrar(): void {
     this.#copiarSorteioAgora()
+    this.atualizador.parar()
     this.palco.parar()
     this.#leitor?.parar()
     this.contas.streamer.encerrar()
@@ -445,6 +458,7 @@ export class Programa {
   #dadosMudaram(): void {
     this.#versaoDosDados += 1
     this.#bloco = this.vitorias.lerBlocoAberto()
+    this.atualizador.mudarBloco(this.#bloco !== null)
     this.#avisar()
   }
 

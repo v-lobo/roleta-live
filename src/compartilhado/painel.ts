@@ -42,6 +42,17 @@ export type EstadoDoServidor =
   | { tipo: 'no-ar'; endereco: string; fontesAbertas: number }
   | { tipo: 'falhou'; motivo: string }
 
+export type EstadoDaAtualizacao =
+  /** Rodando pelo código, sem instalador. */
+  | { tipo: 'desligada' }
+  | { tipo: 'procurando' }
+  | { tipo: 'em-dia' }
+  /** Espera o bloco terminar para ser baixada. */
+  | { tipo: 'encontrada'; versao: string }
+  | { tipo: 'baixando'; versao: string; porcento: number }
+  | { tipo: 'pronta'; versao: string }
+  | { tipo: 'falhou'; motivo: string }
+
 export interface Barrado extends Conta {
   motivo:
     | Exclude<Barreira, 'participando' | 'venceu' | 'removido'>
@@ -58,6 +69,9 @@ export interface Portaria {
 }
 
 export interface EstadoDoPainel {
+  /** A do programa que está aberto. */
+  versao: string
+  atualizacao: EstadoDaAtualizacao
   conta: EstadoDaConta
   bot: EstadoDaConta
   chat: EstadoDoChat
@@ -122,6 +136,10 @@ export interface Acoes {
   anularVitoria(id: number): Promise<Resposta>
   entregar(idDoViewer: string): Promise<Resposta>
   desfazerEntrega(idDaEntrega: number): Promise<Resposta>
+
+  procurarAtualizacao(): Promise<Resposta>
+  /** Fecha o programa, instala a versão nova e abre de novo. */
+  instalarAtualizacao(): Promise<Resposta>
 }
 
 export const NOMES_DAS_ACOES = [
@@ -151,7 +169,9 @@ export const NOMES_DAS_ACOES = [
   'corrigirVitoria',
   'anularVitoria',
   'entregar',
-  'desfazerEntrega'
+  'desfazerEntrega',
+  'procurarAtualizacao',
+  'instalarAtualizacao'
 ] as const satisfies (keyof Acoes)[]
 
 /** O que o painel pode perguntar ao programa sem mudar nada. */

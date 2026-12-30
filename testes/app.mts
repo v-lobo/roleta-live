@@ -203,6 +203,7 @@ try {
   await clicar('Bloquear')
   await painel.getByRole('button', { name: 'Desbloquear Nightbot' }).waitFor()
   assert.equal(await painel.getByRole('alert').count(), 0, 'o erro some quando dá certo')
+  await painel.getByText('As atualizações só funcionam no programa instalado.').waitFor()
   await fotografar(painel, '03-configuracoes')
 
   // Regras e atalhos
@@ -562,7 +563,10 @@ try {
   await painel.locator('.vitrine:fullscreen').waitFor()
   const verControles = () =>
     painel.evaluate<string>("getComputedStyle(document.querySelector('.vitrine .barra')).opacity")
-  await painel.waitForTimeout(5_500)
+  // O mouse de verdade de quem roda o teste também conta, então espera ele ficar parado.
+  for (let vez = 0; vez < 60 && (await verControles()) !== '0'; vez++) {
+    await painel.waitForTimeout(500)
+  }
   assert.equal(await verControles(), '0')
   await fotografar(painel, '22-tela-cheia')
   await painel.keyboard.press('ArrowRight')
