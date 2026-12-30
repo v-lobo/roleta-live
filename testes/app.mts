@@ -299,9 +299,28 @@ try {
   falar(primeiro, 'EUUU')
   await painel.getByText('Capturado!').waitFor()
   await painel.getByText('EUUU').waitFor()
-  await roleta.getByText(`Capturado! ${primeiro} ganhou 1,5 KK!`).waitFor()
+  const resultado = roleta.locator('.capturado .painel')
+  for (const texto of ['Capturado!', primeiro, 'Ganhou', '1,5 KK']) {
+    await resultado.getByText(texto, { exact: true }).waitFor()
+  }
   await fotografar(painel, '10-capturado')
   await fotografar(roleta, '11-roleta-capturado')
+
+  // Uma fonte reaberta sem aceleração ainda precisa mostrar o resultado inteiro.
+  const simples = await navegador.newPage({ viewport: { width: 800, height: 450 } })
+  vigiar(simples, 'roleta sem WebGL')
+  await simples.addInitScript(`
+    const original = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (tipo, ...args) {
+      return tipo === 'webgl2' ? null : original.call(this, tipo, ...args)
+    }
+  `)
+  await simples.goto(ENDERECO_DA_ROLETA)
+  const resumo = simples.locator('.sem-webgl .painel')
+  for (const texto of ['Capturado!', primeiro, 'Ganhou', '1,5 KK']) {
+    await resumo.getByText(texto, { exact: true }).waitFor()
+  }
+  await simples.close()
   await roleta.getByText('10 participantes').waitFor({ timeout: 10_000 })
   assert.deepEqual(lerFalas(), [
     'PokeBot: !pokebola vale 1,5 KK!',

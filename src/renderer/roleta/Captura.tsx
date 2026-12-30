@@ -1,129 +1,73 @@
-import { useEffect, useMemo, type CSSProperties } from 'react'
+import { useEffect } from 'react'
 import type { CenaDaRoleta } from '../../compartilhado/roleta'
 import { descreverChance, descreverTempo, type Fase } from '../../compartilhado/sorteio'
-import { Confetes } from '../pixels/Confetes'
-import fechada from '../pixels/imagens/pokebola.png'
-import { Pokemon } from '../pixels/Pokemon'
-import { escolherTamanho } from '../pixels/texto'
 import { tocar, type Som } from '../sons'
 import { calcularResto, useAgora } from '../useAgora'
-import { Fala } from './Fala'
-import estrela from './imagens/estrela.png'
-import plataforma from './imagens/plataforma.png'
-import aberta from './imagens/pokebola-aberta.png'
+import { Icone, Texto } from './Texto'
 
 type FaseDeCaptura = Extract<Fase, { tipo: 'resgate' | 'capturado' | 'escapou' }>
 
-const LARGURA_DA_FALA = 284
-const LINHAS_DA_FALA = 3
-/** Um som atrasado menos do que isto ainda combina com a imagem. */
-const TOLERANCIA_MS = 400
-
 export function Captura({ cena, fase }: { cena: CenaDaRoleta; fase: FaseDeCaptura }) {
   const { sorteado, chance } = fase
-  const comeco = fase.tipo === 'resgate' ? fase.inicio : fase.em
-  // As animações descontam o tempo que já passou, então recarregar a fonte não as repete.
-  const desde = useMemo(() => comeco - Date.now(), [comeco])
-  const fala = escolherFala(fase, cena.premio)
-  useSons(fase, comeco)
-
+  const resgate = fase.tipo === 'resgate'
+  const ganhou = fase.tipo === 'capturado'
+  const agora = useAgora(resgate)
+  const resto = resgate ? calcularResto(fase, agora) : 0
+  const parte = resgate ? resto / (fase.fim - fase.inicio) : 0
+  useSons(fase, resgate ? fase.inicio : fase.em)
   return (
-    <div
-      className={`cena captura ${fase.tipo}`}
-      style={{ '--desde': `${desde}ms` } as CSSProperties}
-    >
-      <div className="caixa ficha">
-        <strong className={escolherTamanho(sorteado.nome, 148, 20)}>{sorteado.nome}</strong>
-        {fase.tipo === 'resgate' ? (
-          <>
-            <span>Chance de {descreverChance(chance)}</span>
-            <Prazo inicio={fase.inicio} fim={fase.fim} />
-          </>
-        ) : (
-          <span>Tinha {descreverChance(chance)} de chance</span>
+    <>
+      <div className="efeitos">
+        <div className="flash" />
+        {ganhou &&
+          Array.from({ length: 12 }, (_, i) => (
+            <div className="raio" key={i} style={{ transform: `rotate(${i * 30}deg)` }}>
+              <i style={{ animationDelay: `calc(var(--desde) + ${(i % 3) * 0.08}s)` }} />
+            </div>
+          ))}
+      </div>
+      <div className="painel">
+        <div className="selo">
+          <Icone nome={resgate ? 'tempo' : ganhou ? 'estrela' : 'fuga'} />
+          {resgate ? 'Sorteado' : ganhou ? 'Capturado!' : 'Escapou!'}
+        </div>
+        <Texto tamanho={76} altura={100}>
+          {sorteado.nome}
+        </Texto>
+        <p>Chance de {descreverChance(chance)}</p>
+        <div className="linha" />
+        <p>{resgate ? 'Fale no chat para ganhar' : ganhou ? 'Ganhou' : 'Não resgatou a tempo'}</p>
+        <div className="premio">
+          <Texto tamanho={65} altura={114}>
+            {cena.premio}
+          </Texto>
+        </div>
+        {resgate && (
+          <footer className={parte <= 0.2 ? 'urgente' : ''}>
+            <Icone nome="tempo" />
+            <div className="barra">
+              <div style={{ transform: `scaleX(${parte})` }} />
+            </div>
+            {descreverTempo(resto)}
+          </footer>
         )}
       </div>
-
-      <div className="campo">
-        <img className="chao" src={plataforma} alt="" />
-        {/* A chave recomeça as animações quando a fase muda. */}
-        <div key={fase.tipo}>
-          <Pokemon
-            className="bicho"
-            tamanho="grande"
-            sorteio={cena.id}
-            participante={sorteado.id}
-          />
-          <span className="bola">
-            <img className="fechada" src={fechada} alt="" />
-            <img className="aberta" src={aberta} alt="" />
-          </span>
-          {fase.tipo === 'capturado' && (
-            <>
-              {['-34px', '0px', '34px'].map((x) => (
-                <img
-                  key={x}
-                  className="estrela"
-                  src={estrela}
-                  alt=""
-                  style={{ '--x': x } as CSSProperties}
-                />
-              ))}
-              <Confetes quantos={18} largura={117} />
-            </>
-          )}
-        </div>
-      </div>
-
-      <Fala
-        key={fase.tipo}
-        className={escolherTamanho(fala, LARGURA_DA_FALA * LINHAS_DA_FALA, 20)}
-        desde={comeco}
-        texto={fala}
-      />
-    </div>
+    </>
   )
-}
-
-function Prazo({ inicio, fim }: { inicio: number; fim: number }) {
-  const resto = calcularResto({ inicio, fim }, useAgora(true))
-  const parte = resto / (fim - inicio)
-  const cor = parte > 0.5 ? 'cheia' : parte > 0.2 ? 'media' : 'baixa'
-  return (
-    <div className="prazo">
-      <span>Prazo</span>
-      <span className="barra">
-        <span className={cor} style={{ transform: `scaleX(${parte})` }} />
-      </span>
-      <span>{descreverTempo(resto)}</span>
-    </div>
-  )
-}
-
-function escolherFala(fase: FaseDeCaptura, premio: string): string {
-  const { nome } = fase.sorteado
-  // "1,5 KK" não pode ficar metade em cada linha.
-  const junto = premio.length > 12 ? premio : premio.replaceAll(' ', '\u00a0')
-  if (fase.tipo === 'resgate') return `${nome}, fale no chat para ganhar ${junto}!`
-  return fase.tipo === 'capturado'
-    ? `Capturado! ${nome} ganhou ${junto}!`
-    : `Ah, não! ${nome} não respondeu a tempo e escapou!`
 }
 
 function useSons({ tipo, ...fase }: FaseDeCaptura, comeco: number): void {
   const duracao = 'fim' in fase ? fase.fim - comeco : 0
-
   useEffect(() => {
     const agora = Date.now()
     const relogios = listarSons(tipo, duracao)
       .map(([em, som]) => ({ falta: comeco + em - agora, som }))
-      .filter(({ falta }) => falta > -TOLERANCIA_MS)
+      .filter(({ falta }) => falta > -100)
       .map(({ falta, som }) => setTimeout(() => tocar(som), falta))
     return () => relogios.forEach(clearTimeout)
   }, [tipo, comeco, duracao])
 }
 
-/** Cada som em milissegundos desde o começo da fase, junto das animações de roleta.css. */
 function listarSons(tipo: FaseDeCaptura['tipo'], duracao: number): [number, Som][] {
   if (tipo === 'capturado') return [[0, 'captura']]
   if (tipo === 'escapou') return [[250, 'fuga']]

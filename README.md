@@ -32,6 +32,7 @@ npm run typecheck
 | `src/renderer/painel` | Painel do streamer |
 | `src/renderer/roleta` | Página que o OBS mostra |
 | `src/renderer/ranking` | Pódio e mural de especiais |
-| `src/renderer/pixels` | O que a roleta e os rankings têm em comum no estilo Game Boy Advance |
+| `src/renderer/pixels` | Componentes em pixel art dos rankings e do mural |
+| `src/renderer/roleta/miniaturas.png` | Cor e relevo dos Pokémon da roleta, gerados por `node ferramentas/miniaturas.mjs` |
 | `src/renderer/public/pokemon` | Imagens dos Pokémon, baixadas por `ferramentas/baixar-pokemon.mjs` |
 | `src/compartilhado` | Tipos e textos usados por mais de uma parte |

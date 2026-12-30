@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Casa } from '../../compartilhado/sorteio'
-import {
-  acharAngulo,
-  acharCasa,
-  acharPosicao,
-  calcularAvanco,
-  type FaseDeGiro
-} from './movimento'
+import { projetar } from './trilho'
+import { acharAngulo, acharCasa, acharPosicao, calcularAvanco, type FaseDeGiro } from './movimento'
 
 const criarCasas = (...pesos: number[]): Casa[] =>
   pesos.map((peso, i) => ({ id: `${i}`, nome: `${i}`, peso }))
@@ -68,4 +63,24 @@ it('corre a faixa do começo até o ponto sorteado', () => {
   expect(acharCasa(giro, 0)).toBe(3)
   expect(acharCasa(giro, 0.999999)).toBe(52)
   expect(acharCasa(giro, 1)).toBe(52)
+})
+
+it('mantém o marcador dentro do cartão mesmo com a inclinação e o encaixe extremos', () => {
+  for (const encaixe of [0.1, 0.5, 0.9]) {
+    for (const vizinho of [-1, 0, 1]) {
+      const { x, escala, angulo } = projetar(vizinho + 0.5 - encaixe)
+      const meiaLargura = 143 * escala * Math.cos(angulo)
+      expect(Math.abs(x) < meiaLargura).toBe(vizinho === 0)
+    }
+  }
+})
+
+it('retoma a roda com pesos extremos e mais de quatrocentas casas', () => {
+  const casas = criarCasas(...Array.from({ length: 501 }, (_, i) => (i % 3 ? 1 : 10)))
+  for (const parada of [0, 1, 250, 500]) {
+    for (const encaixe of [0.1, 0.9]) {
+      const giro = criarGiro({ casas, parada, encaixe })
+      expect(acharCasa(giro, calcularAvanco(giro, 8099))).toBe(parada)
+    }
+  }
 })

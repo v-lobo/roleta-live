@@ -106,14 +106,14 @@ O histórico segue a conta da Twitch, então quem troca de nick mantém as vitó
 
 Uma fonte de navegador com fundo transparente, servida pelo próprio programa no mesmo PC.
 
-1. **Aberto:** palavra-chave, prêmio, cronômetro e número de participantes.
+1. **Aberto:** palavra-chave, prêmio, cronômetro, número de participantes e a última entrada.
 2. **Giro:** faixa horizontal ou roda clássica, à escolha em cada sorteio. O app lembra a última, e dá para trocar entre um giro e outro. A partir de 60 participantes, o painel sugere a faixa.
-3. **Captura:** a Pokébola balança enquanto o prazo corre.
+3. **Captura:** o Pokémon do sorteado entra na Pokébola, que balança enquanto o prazo corre. O nome, a chance, o prêmio e o prazo ficam visíveis.
 4. **Resultado:** nick, prêmio e chance, ou "escapou!".
 5. **De volta à chamada:** depois de alguns segundos o resultado dá lugar à palavra-chave, que continua valendo. A roleta só some quando o sorteio é encerrado.
 
 - Cada participante recebe um Pokémon aleatório, sem efeito na chance. Na roda, a fatia do sub é maior conforme o multiplicador.
-- Roleta e rankings em pixel art, no estilo Game Boy Advance. O painel é mais limpo.
+- A roleta usa uma arena 3D com miniaturas em relevo. Sem WebGL 2, mantém os textos do sorteio e o resultado. Os rankings e o mural continuam em pixel art, no estilo Game Boy Advance. O painel é mais limpo.
 - Sons de entrada, giro, captura e fuga, com volume ajustável. São criados pelo próprio programa, então não há direitos de terceiros.
 - Funciona a partir do Chromium 103, o navegador interno de versões do OBS anteriores à 31.
 - Sorteio de teste com participantes falsos, que não grava nada nem fala no chat e funciona até sem conta conectada. Os sorteados falsos se revezam: um responde, o seguinte escapa.

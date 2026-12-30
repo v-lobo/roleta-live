@@ -1,88 +1,87 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { CenaDaRoleta } from '../../compartilhado/roleta'
-import { acharImagem, Pokemon } from '../pixels/Pokemon'
-import { escolherTamanho } from '../pixels/texto'
 import { tocar } from '../sons'
-import { Faixa } from './Faixa'
-import plataforma from './imagens/plataforma.png'
-import { acharCasa, calcularAvanco, type FaseDeGiro } from './movimento'
-import { Roda } from './Roda'
+import { acharCasa, acharPosicao, calcularAvanco, type FaseDeGiro } from './movimento'
+import { projetar } from './trilho'
+import { Icone, Texto } from './Texto'
 
-/** Trocar o Pokémon a cada quadro seria um pisca-pisca. */
-const PAUSA_ENTRE_CASAS_MS = 90
-const LARGURA_AO_LADO = 116
-const LARGURA_NA_FAIXA = 200
+export type Pintor = (agora: number) => number
 
-/** Redesenha a roleta em um ponto do giro. */
-export type Pintor = (avanco: number) => void
-
-export function Giro({ cena, giro: recebido }: { cena: CenaDaRoleta; giro: FaseDeGiro }) {
-  // Cada entrada no chat traz a cena de novo. O giro é o mesmo, e a roda não deve ser refeita.
+export function Giro({
+  cena,
+  giro: recebido,
+  pintar
+}: {
+  cena: CenaDaRoleta
+  giro: FaseDeGiro
+  pintar: RefObject<Pintor | null>
+}) {
   const [giro] = useState(recebido)
-  const pintor = useRef<Pintor>(() => undefined)
-  const [{ casa, parou }, setPonteiro] = useState(() => lerPonteiro(giro))
-  const naVez = giro.casas[casa]
-
-  useEffect(() => {
-    let quadro = 0
-    let mostrado = lerPonteiro(giro)
-    let trocouEm = 0
-    const desenhar = () => {
-      pintor.current(calcularAvanco(giro, Date.now()))
-      const atual = lerPonteiro(giro)
-      const acabouDeParar = atual.parou && !mostrado.parou
-      const passou = atual.casa !== mostrado.casa && Date.now() - trocouEm >= PAUSA_ENTRE_CASAS_MS
-      if (acabouDeParar || passou) {
-        mostrado = atual
-        trocouEm = Date.now()
-        setPonteiro(atual)
-        tocar(acabouDeParar ? 'parou' : 'passo')
+  const trilho = useRef<HTMLOListElement>(null)
+  const [atual, setAtual] = useState(() => ler(giro, Date.now()))
+  useLayoutEffect(() => {
+    let mostrado = atual
+    let trocou = 0
+    pintar.current = (agora) => {
+      const ponto = ler(giro, agora)
+      const parou = ponto.parou && !mostrado.parou
+      if (parou || (ponto.casa !== mostrado.casa && agora - trocou >= 90)) {
+        mostrado = ponto
+        trocou = agora
+        setAtual(ponto)
+        tocar(parou ? 'parou' : 'passo')
       }
-      if (!atual.parou) quadro = requestAnimationFrame(desenhar)
+      if (trilho.current) {
+        const posicao = acharPosicao(giro, ponto.avanco)
+        const itens = trilho.current.children
+        for (let i = 0; i < itens.length; i++) {
+          const cartao = itens[i] as HTMLElement
+          const distancia = i + 0.5 - posicao
+          const visivel = Math.abs(distancia) <= 3.5
+          if (cartao.hidden === visivel) cartao.hidden = !visivel
+          if (!visivel) continue
+          const { x, y, angulo, escala } = projetar(distancia)
+          cartao.style.transform = `translate(${x}px,${-y}px) scale(${escala}) rotateY(${angulo}rad)`
+          cartao.classList.toggle('ativo', i === ponto.casa)
+        }
+      }
+      return mostrado.casa
     }
-    desenhar()
-    return () => cancelAnimationFrame(quadro)
-  }, [giro])
-
-  // Baixadas antes, as imagens não falham ao passar pelo ponteiro.
-  useEffect(() => {
-    for (const { id } of giro.casas) new Image().src = acharImagem('grande', cena.id, id)
-  }, [giro, cena.id])
-
-  if (!naVez) return null
-  const naRoda = giro.roleta === 'roda'
-  const largura = naRoda ? LARGURA_AO_LADO : LARGURA_NA_FAIXA
-  const titulo = (
-    <p className="caixa titulo">
-      <span>Valendo</span> <em className={escolherTamanho(cena.premio, largura, 20)}>{cena.premio}</em>
-    </p>
-  )
-  const placa = (
-    <p className={`caixa placa ${escolherTamanho(naVez.nome, largura, 20)}`}>{naVez.nome}</p>
-  )
-
-  return naRoda ? (
-    <div className={`cena giro na-roda ${parou ? 'parou' : ''}`}>
-      <Roda giro={giro} sorteio={cena.id} pintor={pintor} />
-      <div className="ao-lado">
-        {titulo}
-        <div className="palanque">
-          <img src={plataforma} alt="" />
-          <Pokemon className="bicho" tamanho="grande" sorteio={cena.id} participante={naVez.id} />
+    return () => {
+      pintar.current = null
+    }
+  }, [giro, pintar])
+  return (
+    <div className={atual.parou ? 'giro parou' : 'giro'}>
+      {giro.roleta === 'roda' ? (
+        <div className="disco">
+          <div className="seta" />
         </div>
-        {placa}
+      ) : (
+        <ol className="trilho" ref={trilho}>
+          {giro.casas.map(({ nome }, i) => (
+            <li key={i} hidden>
+              <span>{nome}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="valendo">
+        <Icone nome="presente" />
+        <Texto tamanho={54} altura={110}>
+          {cena.premio}
+        </Texto>
       </div>
-    </div>
-  ) : (
-    <div className={`cena giro na-faixa ${parou ? 'parou' : ''}`}>
-      {titulo}
-      <Faixa giro={giro} sorteio={cena.id} pintor={pintor} />
-      {placa}
+      <div className="placa">
+        <Texto tamanho={58} altura={80}>
+          {giro.casas[atual.casa]?.nome}
+        </Texto>
+      </div>
     </div>
   )
 }
 
-function lerPonteiro(giro: FaseDeGiro): { casa: number; parou: boolean } {
-  const avanco = calcularAvanco(giro, Date.now())
-  return { casa: acharCasa(giro, avanco), parou: avanco === 1 }
+function ler(giro: FaseDeGiro, agora: number) {
+  const avanco = calcularAvanco(giro, agora)
+  return { avanco, casa: acharCasa(giro, avanco), parou: avanco === 1 }
 }

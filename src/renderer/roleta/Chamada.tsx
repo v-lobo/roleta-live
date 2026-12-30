@@ -1,69 +1,66 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { CenaDaRoleta } from '../../compartilhado/roleta'
 import { descreverTempo } from '../../compartilhado/sorteio'
-import { Pokemon } from '../pixels/Pokemon'
-import { escolherTamanho } from '../pixels/texto'
 import { tocar } from '../sons'
 import { useAgora } from '../useAgora'
-
-const LARGURA_DO_TEXTO = 270
+import { Icone, Texto } from './Texto'
 
 export function Chamada({ cena }: { cena: CenaDaRoleta }) {
-  const { fase, horaDeGirar, participantes, palavraChave, premio } = cena
-  const contando = fase.tipo === 'aberto' && horaDeGirar !== null
-  const agora = useAgora(contando)
-  const falta = contando ? horaDeGirar - agora : null
-  const novato = useNovato(cena)
-
+  const { chegaram, participantes, horaDeGirar } = cena
+  const agora = useAgora(horaDeGirar !== null)
+  const ultimo = chegaram.at(-1)
+  const anterior = useRef(cena)
+  useEffect(() => {
+    const antes = anterior.current
+    if (
+      ultimo &&
+      participantes > antes.participantes &&
+      !antes.chegaram.some((p) => p.id === ultimo.id)
+    ) {
+      tocar('entrada')
+    }
+    anterior.current = cena
+  }, [cena, participantes, ultimo])
   return (
-    <div className="cena chamada">
-      <div className="fila">
-        {cena.chegaram.map(({ id }) => (
-          <Pokemon key={id} tamanho="icone" sorteio={cena.id} participante={id} />
-        ))}
-        {novato && (
-          <p key={novato.id} className="caixa balao">
-            {novato.nome} entrou!
-          </p>
-        )}
-      </div>
-      <div className="caixa">
-        <p className={escolherTamanho(`Sorteio de ${premio}`, LARGURA_DO_TEXTO, 20)}>
-          Sorteio de <em>{premio}</em>
-        </p>
-        <p>Para participar, digite no chat</p>
-        <strong className={escolherTamanho(palavraChave, LARGURA_DO_TEXTO, 30)}>
-          {palavraChave}
-        </strong>
-        <div className="rodape">
+    <>
+      {ultimo && (
+        <div className="entrada" key={ultimo.id}>
+          <Icone nome="pessoa" />
+          <Texto tamanho={40} altura={54}>
+            {ultimo.nome} entrou!
+          </Texto>
+        </div>
+      )}
+      <div className="painel">
+        <div className="selo">
+          <Icone nome="presente" />
+          Prêmio
+        </div>
+        <Texto tamanho={86} altura={130}>
+          {cena.premio}
+        </Texto>
+        <div className="linha" />
+        <p>Digite no chat para participar</p>
+        <div className="destaque">
+          <Texto tamanho={85} altura={106}>
+            {cena.palavraChave}
+          </Texto>
+        </div>
+        <footer>
           <span>
+            <Icone nome="pessoa" />
             {participantes} {participantes === 1 ? 'participante' : 'participantes'}
           </span>
-          {falta !== null && (
-            <span>{falta > 0 ? `Giro em ${descreverTempo(falta)}` : 'A roleta já vai girar!'}</span>
+          {horaDeGirar !== null && (
+            <span>
+              <Icone nome="tempo" />
+              {horaDeGirar > agora
+                ? `Giro em ${descreverTempo(horaDeGirar - agora)}`
+                : 'Giro a seguir'}
+            </span>
           )}
-        </div>
+        </footer>
       </div>
-    </div>
+    </>
   )
-}
-
-/** Quem acabou de entrar. Em uma leva de entradas, só a última pessoa aparece. */
-function useNovato({ chegaram, participantes }: CenaDaRoleta) {
-  const [novato, setNovato] = useState<{ id: string; nome: string } | null>(null)
-  const vistos = useRef(new Set(chegaram.map(({ id }) => id)))
-  const quantos = useRef(participantes)
-
-  useEffect(() => {
-    const novos = chegaram.filter(({ id }) => !vistos.current.has(id))
-    // Quando alguém é removido, um antigo volta para a fila sem ter acabado de entrar.
-    const entrou = participantes > quantos.current ? novos.at(-1) : undefined
-    novos.forEach(({ id }) => vistos.current.add(id))
-    quantos.current = participantes
-    if (!entrou) return
-    setNovato(entrou)
-    tocar('entrada')
-  }, [chegaram, participantes])
-
-  return novato
 }
