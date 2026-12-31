@@ -1,7 +1,15 @@
 import type { EstadoDoServidor } from '../../compartilhado/painel'
 import type { Pedir } from './Painel'
 
-export function FonteDoObs({ servidor, pedir }: { servidor: EstadoDoServidor; pedir: Pedir }) {
+export function FonteDoObs({
+  servidor,
+  visivel,
+  pedir
+}: {
+  servidor: EstadoDoServidor
+  visivel: boolean
+  pedir: Pedir
+}) {
   if (servidor.tipo === 'iniciando') return null
   if (servidor.tipo === 'falhou') {
     return (
@@ -13,8 +21,8 @@ export function FonteDoObs({ servidor, pedir }: { servidor: EstadoDoServidor; pe
   const aberta = servidor.fontesAbertas > 0
   return (
     <footer>
-      <span className={`sinal ${aberta ? 'bom' : 'neutro'}`} role="status">
-        {aberta ? 'Roleta aberta no OBS' : 'Roleta fora do OBS'}
+      <span className={`sinal ${!visivel ? 'espera' : aberta ? 'bom' : 'neutro'}`} role="status">
+        {!visivel ? 'Roleta escondida no OBS' : aberta ? 'Roleta aberta no OBS' : 'Roleta fora do OBS'}
       </span>
       <code>{servidor.endereco}</code>
       <button
@@ -22,6 +30,12 @@ export function FonteDoObs({ servidor, pedir }: { servidor: EstadoDoServidor; pe
         onClick={() => void pedir(window.pokeroleta.copiar(servidor.endereco))}
       >
         Copiar endereço
+      </button>
+      <button
+        className="visibilidade"
+        onClick={() => void pedir(window.pokeroleta.mostrarTela(!visivel))}
+      >
+        {visivel ? 'Esconder no OBS' : 'Mostrar no OBS'}
       </button>
     </footer>
   )

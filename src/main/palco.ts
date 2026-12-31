@@ -6,6 +6,7 @@ import type {
   ConfiguracaoDoSorteio,
   Participante,
   Premio,
+  Ritmo,
   Sorteio,
   TipoDeRoleta
 } from '../compartilhado/sorteio'
@@ -18,6 +19,7 @@ import {
   entrar,
   esgotarResgate,
   girar,
+  mudarChanceDosSubs,
   mudarRoleta,
   ouvirSorteado,
   pararRoleta,
@@ -48,6 +50,7 @@ export class Palco {
   readonly #buscarFollow: BuscarFollow
   readonly #acharImpedimento: (id: string) => 'bloqueado' | 'bot' | null
   readonly #jaVenceuNoBloco: (id: string) => boolean
+  readonly #aoEntrar: (participante: Participante, idDoSorteio: string) => void
   readonly #aoVencer: (vencedor: Participante, premio: Premio) => void
   readonly #aoAcontecer: (acontecimento: Acontecimento, sorteio: Sorteio) => void
   readonly #aleatorio: Aleatorio
@@ -58,6 +61,8 @@ export class Palco {
     /** Contas que não entram em sorteio nenhum. */
     acharImpedimento: (id: string) => 'bloqueado' | 'bot' | null
     jaVenceuNoBloco: (id: string) => boolean
+    /** Só para sorteios de verdade, inclusive para quem volta depois de escapar. */
+    aoEntrar: (participante: Participante, idDoSorteio: string) => void
     /** Só para sorteios de verdade, no momento em que o resgate é confirmado. */
     aoVencer: (vencedor: Participante, premio: Premio) => void
     /** Também só para sorteios de verdade: é o que vira mensagem no chat. */
@@ -68,6 +73,7 @@ export class Palco {
     this.#buscarFollow = opcoes.buscarFollow
     this.#acharImpedimento = opcoes.acharImpedimento
     this.#jaVenceuNoBloco = opcoes.jaVenceuNoBloco
+    this.#aoEntrar = opcoes.aoEntrar
     this.#aoVencer = opcoes.aoVencer
     this.#aoAcontecer = opcoes.aoAcontecer
     this.#aleatorio = opcoes.aleatorio ?? ((n) => randomInt(n))
@@ -121,8 +127,8 @@ export class Palco {
     if (pedeEntrada(sorteio, texto)) this.#receberNaPorta(autor)
   }
 
-  girar(): void {
-    const girando = girar(this.#exigirSorteio(), Date.now(), this.#aleatorio)
+  girar(ritmo?: Ritmo): void {
+    const girando = girar(this.#exigirSorteio(), Date.now(), this.#aleatorio, ritmo)
     this.#trocar(girando)
     if (girando.fase.tipo === 'girando') {
       this.#marcarHora(girando.fase.fim, () => this.#abrirResgate())
@@ -131,6 +137,10 @@ export class Palco {
 
   mudarRoleta(roleta: TipoDeRoleta): void {
     this.#trocar(mudarRoleta(this.#exigirSorteio(), roleta))
+  }
+
+  mudarChanceDosSubs(multiplicador: number): void {
+    this.#trocar(mudarChanceDosSubs(this.#exigirSorteio(), multiplicador))
   }
 
   confirmarResgate(): void {
@@ -248,7 +258,10 @@ export class Palco {
     const impedimento = this.#acharImpedimento(autor.id)
     if (impedimento) return this.#barrar(autor, impedimento)
     this.#barrados.delete(autor.id)
-    if (this.#sorteio) this.#trocar(entrar(this.#sorteio, autor))
+    if (this.#sorteio) {
+      this.#trocar(entrar(this.#sorteio, autor))
+      this.#aoEntrar(autor, this.#sorteio.id)
+    }
     this.#aoMudar()
   }
 

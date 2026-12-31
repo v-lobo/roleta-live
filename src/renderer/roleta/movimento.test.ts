@@ -4,14 +4,16 @@ import { projetar } from './trilho'
 import { acharAngulo, acharCasa, acharPosicao, calcularAvanco, type FaseDeGiro } from './movimento'
 
 const criarCasas = (...pesos: number[]): Casa[] =>
-  pesos.map((peso, i) => ({ id: `${i}`, nome: `${i}`, peso }))
+  pesos.map((peso, i) => ({ id: `${i}`, nome: `${i}`, sub: false, peso }))
 const casas = criarCasas(1, 3, 2, 1)
 const criarGiro = (mudancas: Partial<FaseDeGiro> = {}): FaseDeGiro => ({
   tipo: 'girando',
   sorteado: { id: '1', nome: '1', sub: false },
   chance: 3 / 7,
   inicio: 1_000,
-  fim: 9_000,
+  freiaEm: 2_000,
+  paraEm: 8_000,
+  fim: 10_000,
   roleta: 'roda',
   casas,
   parada: 1,
@@ -19,13 +21,37 @@ const criarGiro = (mudancas: Partial<FaseDeGiro> = {}): FaseDeGiro => ({
   ...mudancas
 })
 
-it('sai do zero, desacelera e para antes do fim da fase', () => {
-  const giro = criarGiro()
-  expect(calcularAvanco(giro, 0)).toBe(0)
-  expect(calcularAvanco(giro, 1_000)).toBe(0)
-  expect(calcularAvanco(giro, 4_000)).toBeGreaterThan(0.8)
-  expect(calcularAvanco(giro, 8_000)).toBeLessThan(1)
-  expect(calcularAvanco(giro, 8_100)).toBe(1)
+describe('avanço', () => {
+  const medirVelocidade = (giro: FaseDeGiro, agora: number) =>
+    calcularAvanco(giro, agora + 1) - calcularAvanco(giro, agora)
+
+  it('sai do zero e chega ao fim na hora de parar', () => {
+    const giro = criarGiro()
+    expect(calcularAvanco(giro, 0)).toBe(0)
+    expect(calcularAvanco(giro, 1_000)).toBe(0)
+    expect(calcularAvanco(giro, 7_900)).toBeLessThan(1)
+    expect(calcularAvanco(giro, 8_000)).toBe(1)
+    expect(calcularAvanco(giro, 9_000)).toBe(1)
+  })
+
+  it('mantém a velocidade até começar a frear, sem tranco', () => {
+    const giro = criarGiro({ freiaEm: 11_000, paraEm: 21_000 })
+    const cheia = medirVelocidade(giro, 1_000)
+    expect(medirVelocidade(giro, 10_000)).toBeCloseTo(cheia, 8)
+    expect(medirVelocidade(giro, 11_000) / cheia).toBeCloseTo(1, 2)
+    expect(medirVelocidade(giro, 16_000) / cheia).toBeLessThan(0.2)
+  })
+
+  it.each(['roda', 'faixa'] as const)('anda mais quanto mais tempo gira na %s', (roleta) => {
+    const andar = (freiaEm: number) => {
+      const giro = criarGiro({ roleta, freiaEm, paraEm: freiaEm + 6_000 })
+      const onde = roleta === 'roda' ? acharAngulo : acharPosicao
+      return onde(giro, 1) - onde(giro, 0)
+    }
+    // A roda arredonda para voltas inteiras.
+    const vezes = andar(31_000) / andar(2_000)
+    expect(Math.abs(vezes - 31.5 / 2.5)).toBeLessThan(1)
+  })
 })
 
 describe('roda', () => {
@@ -58,10 +84,19 @@ describe('roda', () => {
 it('corre a faixa do começo até o ponto sorteado', () => {
   const muitas = criarCasas(...Array.from({ length: 60 }, () => 1))
   const giro = criarGiro({ roleta: 'faixa', casas: muitas, parada: 52, encaixe: 0.2 })
-  expect(acharPosicao(giro, 0)).toBe(3.5)
+  expect(acharPosicao(giro, 0)).toBeCloseTo(2.2)
   expect(acharPosicao(giro, 1)).toBeCloseTo(52.2)
-  expect(acharCasa(giro, 0)).toBe(3)
+  expect(acharCasa(giro, 0)).toBe(2)
   expect(acharCasa(giro, 0.999999)).toBe(52)
+  expect(acharCasa(giro, 1)).toBe(52)
+})
+
+it('dá a volta na faixa quando o giro é longo', () => {
+  const casas = criarCasas(...Array.from({ length: 60 }, () => 1))
+  const giro = criarGiro({ roleta: 'faixa', casas, parada: 52, freiaEm: 61_000, paraEm: 91_000 })
+  const vistas = Array.from({ length: 500 }, (_, i) => acharCasa(giro, i / 500))
+  expect(acharPosicao(giro, 0)).toBeLessThan(-1_000)
+  expect(vistas.every((casa) => casa >= 0 && casa < 60)).toBe(true)
   expect(acharCasa(giro, 1)).toBe(52)
 })
 
@@ -80,7 +115,7 @@ it('retoma a roda com pesos extremos e mais de quatrocentas casas', () => {
   for (const parada of [0, 1, 250, 500]) {
     for (const encaixe of [0.1, 0.9]) {
       const giro = criarGiro({ casas, parada, encaixe })
-      expect(acharCasa(giro, calcularAvanco(giro, 8099))).toBe(parada)
+      expect(acharCasa(giro, calcularAvanco(giro, 7_999))).toBe(parada)
     }
   }
 })

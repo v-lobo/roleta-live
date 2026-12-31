@@ -3,7 +3,7 @@ import type { CenaDaRoleta } from '../../compartilhado/roleta'
 import { tocar } from '../sons'
 import { acharCasa, acharPosicao, calcularAvanco, type FaseDeGiro } from './movimento'
 import { projetar } from './trilho'
-import { Icone, Texto } from './Texto'
+import { Coroa, Icone, Texto } from './Texto'
 
 export type Pintor = (agora: number) => number
 
@@ -36,7 +36,9 @@ export function Giro({
         const itens = trilho.current.children
         for (let i = 0; i < itens.length; i++) {
           const cartao = itens[i] as HTMLElement
-          const distancia = i + 0.5 - posicao
+          // A faixa dá a volta: cada cartão aparece no lugar mais perto do marcador.
+          const reta = i + 0.5 - posicao
+          const distancia = reta - itens.length * Math.round(reta / itens.length)
           const visivel = Math.abs(distancia) <= 3.5
           if (cartao.hidden === visivel) cartao.hidden = !visivel
           if (!visivel) continue
@@ -51,6 +53,7 @@ export function Giro({
       pintar.current = null
     }
   }, [giro, pintar])
+  const noPonteiro = giro.casas[atual.casa]
   return (
     <div className={atual.parou ? 'giro parou' : 'giro'}>
       {giro.roleta === 'roda' ? (
@@ -59,9 +62,12 @@ export function Giro({
         </div>
       ) : (
         <ol className="trilho" ref={trilho}>
-          {giro.casas.map(({ nome }, i) => (
+          {giro.casas.map(({ nome, sub }, i) => (
             <li key={i} hidden>
-              <span>{nome}</span>
+              <div>
+                <span>{nome}</span>
+                {sub && <Coroa />}
+              </div>
             </li>
           ))}
         </ol>
@@ -73,8 +79,8 @@ export function Giro({
         </Texto>
       </div>
       <div className="placa">
-        <Texto tamanho={58} altura={80}>
-          {giro.casas[atual.casa]?.nome}
+        <Texto tamanho={100} altura={128} coroa={noPonteiro?.sub ?? false}>
+          {noPonteiro?.nome}
         </Texto>
       </div>
     </div>

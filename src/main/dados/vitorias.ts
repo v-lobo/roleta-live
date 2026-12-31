@@ -20,7 +20,7 @@ import { emTransacao } from './banco'
 type Linha = Record<string, SQLOutputValue>
 
 const SELECIONAR_BLOCOS = `
-  SELECT b.id, b.data, b.iniciado_em, b.encerrado_em,
+  SELECT b.id, b.data, b.iniciado_em, b.encerrado_em, b.sorteios,
          (SELECT COUNT(*) FROM vitorias v WHERE v.bloco_id = b.id) AS vitorias
   FROM blocos b`
 
@@ -69,6 +69,11 @@ export class RegistroDeVitorias {
     } else {
       this.#banco.prepare('UPDATE blocos SET encerrado_em = ? WHERE id = ?').run(agora, bloco.id)
     }
+  }
+
+  /** Conta um sorteio no bloco aberto. */
+  contarSorteio(): void {
+    this.#banco.exec('UPDATE blocos SET sorteios = sorteios + 1 WHERE encerrado_em IS NULL')
   }
 
   /** Registra todas as vitórias ou nenhuma. */
@@ -193,28 +198,31 @@ export class RegistroDeVitorias {
     }
   }
 
-  /** O intervalo vale para a data do bloco. Nulo soma desde sempre. */
-  lerRanking(criterio: Criterio, intervalo: Intervalo | null): Ranking {
+  /**
+   * O intervalo vale para a data do bloco. Nulo soma desde sempre. As vitórias de antes de `desde`,
+   * quando o streamer zerou os rankings, ficam de fora.
+   */
+  lerRanking(criterio: Criterio, intervalo: Intervalo | null, desde = 0): Ranking {
     const moeda = criterio === 'vitorias' ? null : criterio
     const { de, ate } = intervalo ?? { de: '0000', ate: '9999' }
     const total = moeda ? 'SUM(v.milesimos) / 1000.0' : 'COUNT(*)'
-    const daMoeda = '(:moeda IS NULL OR v.moeda = :moeda)'
+    const contam = '(:moeda IS NULL OR v.moeda = :moeda) AND v.em >= :desde'
     const totais = this.#banco
       .prepare(
         // Entre empatados, aparece antes quem chegou primeiro àquele total.
         `SELECT w.id, w.nome, ${total} AS total
          FROM vitorias v JOIN blocos b ON b.id = v.bloco_id JOIN viewers w ON w.id = v.viewer_id
-         WHERE ${daMoeda} AND b.data BETWEEN :de AND :ate
+         WHERE ${contam} AND b.data BETWEEN :de AND :ate
          GROUP BY w.id ORDER BY total DESC, MAX(v.em), w.nome`
       )
-      .all({ moeda, de, ate })
+      .all({ moeda, de, ate, desde })
     const vizinhos = this.#banco
       .prepare(
         `SELECT MAX(b.data) FILTER (WHERE b.data < :de) AS anterior,
                 MIN(b.data) FILTER (WHERE b.data > :ate) AS seguinte
-         FROM vitorias v JOIN blocos b ON b.id = v.bloco_id WHERE ${daMoeda}`
+         FROM vitorias v JOIN blocos b ON b.id = v.bloco_id WHERE ${contam}`
       )
-      .get({ moeda, de, ate })
+      .get({ moeda, de, ate, desde })
     return {
       ...classificar(
         totais.map((linha) => ({
@@ -228,10 +236,13 @@ export class RegistroDeVitorias {
   }
 
   /** As vitórias com prêmio especial, da mais nova para a mais antiga. */
-  lerMural(): Vitoria[] {
+  lerMural(desde = 0): Vitoria[] {
     return this.#banco
-      .prepare(`${SELECIONAR_VITORIAS} WHERE v.especial IS NOT NULL ORDER BY v.em DESC, v.id DESC`)
-      .all()
+      .prepare(
+        `${SELECIONAR_VITORIAS}
+         WHERE v.especial IS NOT NULL AND v.em >= ? ORDER BY v.em DESC, v.id DESC`
+      )
+      .all(desde)
       .map(lerVitoria)
   }
 
@@ -307,6 +318,7 @@ function lerBloco(linha: Linha): Bloco {
     data: String(linha['data']),
     iniciadoEm: Number(linha['iniciado_em']),
     encerradoEm: encerradoEm === null ? null : Number(encerradoEm),
+    sorteios: Number(linha['sorteios']),
     vitorias: Number(linha['vitorias'])
   }
 }

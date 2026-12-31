@@ -41,7 +41,25 @@ const VERSOES = [
      CHECK ((moeda IS NULL) <> (especial IS NULL))
    ) STRICT;
    CREATE INDEX vitorias_por_bloco ON vitorias (bloco_id);
-   CREATE INDEX vitorias_por_viewer ON vitorias (viewer_id);`
+   CREATE INDEX vitorias_por_viewer ON vitorias (viewer_id);`,
+
+  `ALTER TABLE viewers ADD COLUMN sub INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE viewers ADD COLUMN sorteios INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE viewers ADD COLUMN ultimo_sorteio TEXT;
+   ALTER TABLE viewers ADD COLUMN fugas INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE viewers ADD COLUMN dias INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE viewers ADD COLUMN ultimo_dia TEXT;
+   ALTER TABLE viewers ADD COLUMN desde INTEGER;
+   ALTER TABLE viewers ADD COLUMN visto_em INTEGER;
+   -- O nome do sprite escolhido à mão. Nulo para quem continua com o inicial.
+   ALTER TABLE viewers ADD COLUMN monstro TEXT;
+   -- De antes desta versão só se sabe que a pessoa estava na live nos dias em que venceu.
+   UPDATE viewers SET (dias, ultimo_dia) =
+     (SELECT COUNT(DISTINCT b.data), MAX(b.data)
+      FROM vitorias v JOIN blocos b ON b.id = v.bloco_id WHERE v.viewer_id = viewers.id);`,
+
+  `ALTER TABLE viewers ADD COLUMN tokens INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE blocos ADD COLUMN sorteios INTEGER NOT NULL DEFAULT 0;`
 ]
 
 /** Abre os dados do programa e os atualiza para esta versão, se preciso. */

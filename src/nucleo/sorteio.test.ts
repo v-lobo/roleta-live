@@ -13,12 +13,13 @@ import {
   acharBarreira,
   acharBarreiraDeFollow,
   confirmarResgate,
-  DURACAO_DO_GIRO_MS,
   entrar,
   esgotarResgate,
   girar,
+  mudarChanceDosSubs,
   mudarRoleta,
   ouvirSorteado,
+  PAUSA_NO_FIM_MS,
   pararRoleta,
   pedeEntrada,
   remover,
@@ -145,12 +146,18 @@ describe('chance', () => {
 
 describe('giro', () => {
   it('para no nome do sorteado e o tira da lista', () => {
-    const girando = girar(comPessoas(abrir(), 'Ana', 'Beto', 'Caio'), 1_000, sempre(1))
+    const ritmo = { segundosGirando: 5, segundosFreando: 10 }
+    const girando = girar(comPessoas(abrir(), 'Ana', 'Beto', 'Caio'), 1_000, sempre(1), ritmo)
     if (girando.fase.tipo !== 'girando') throw new Error('deveria estar girando')
     expect(girando.fase.sorteado.nome).toBe('Beto')
     expect(girando.fase.casas.map((c) => c.nome)).toEqual(['Ana', 'Beto', 'Caio'])
     expect(girando.fase.parada).toBe(1)
-    expect(girando.fase.fim).toBe(1_000 + DURACAO_DO_GIRO_MS)
+    expect(girando.fase).toMatchObject({
+      inicio: 1_000,
+      freiaEm: 6_000,
+      paraEm: 16_000,
+      fim: 16_000 + PAUSA_NO_FIM_MS
+    })
     expect(nomes(girando.participantes)).toEqual(['Ana', 'Caio'])
     expect(acharBarreira(girando, pessoa('Beto'))).toBe('participando')
   })
@@ -168,6 +175,15 @@ describe('giro', () => {
   it('dá ao sub uma fatia maior na roda', () => {
     const { fase } = girar([pessoa('Ana', true), pessoa('Beto')].reduce(entrar, abrir()), 0, sempre(0))
     expect(fase.tipo === 'girando' && fase.casas.map((c) => c.peso)).toEqual([2, 1])
+  })
+
+  it('muda a chance dos subs no meio do sorteio sem mexer no giro em andamento', () => {
+    const sorteio = [pessoa('Ana', true), pessoa('Beto')].reduce(entrar, abrir())
+    const girando = girar(sorteio, 0, sempre(2))
+    expect(mudarChanceDosSubs(girando, 9).fase).toBe(girando.fase)
+    const { fase } = girar(mudarChanceDosSubs(sorteio, 9), 0, sempre(0))
+    expect(fase).toMatchObject({ sorteado: { nome: 'Ana' }, chance: 0.9 })
+    expect(() => mudarChanceDosSubs(sorteio, 11)).toThrow('de 1 a 10')
   })
 
   it('só deixa trocar o tipo de roleta quando ela está parada', () => {

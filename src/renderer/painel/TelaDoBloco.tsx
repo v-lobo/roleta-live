@@ -95,6 +95,7 @@ function BarraDoBloco({
     <section className="barra" aria-label="Bloco aberto">
       <strong>Bloco de {data}</strong>
       <span>desde {descreverHora(bloco.iniciadoEm)}</span>
+      <span>{bloco.sorteios === 1 ? '1 sorteio' : `${bloco.sorteios} sorteios`}</span>
       <span>{bloco.vitorias === 1 ? '1 vitória' : `${bloco.vitorias} vitórias`}</span>
       {virouODia && <span className="aviso">As vitórias de agora contam para {data}</span>}
       <BotaoComPergunta
@@ -124,6 +125,10 @@ function Conteudo({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
   const mudarRoleta = async (roleta: TipoDeRoleta) => {
     if (await pedir(window.pokeroleta.mudarRoleta(roleta))) editar({ roleta })
   }
+  const mudarChanceDosSubs = async (multiplicadorDeSub: number) => {
+    if (!(await pedir(window.pokeroleta.mudarChanceDosSubs(multiplicadorDeSub)))) return
+    setRascunho((atual) => ({ ...atual, regras: { ...atual.regras, multiplicadorDeSub } }))
+  }
   const testar = () =>
     void pedir(
       window.pokeroleta.testarSorteio(lerSorteio(rascunho) ?? DEMONSTRACAO, FALSOS_NA_DEMONSTRACAO)
@@ -137,6 +142,7 @@ function Conteudo({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
             sorteio={sorteio}
             chat={chat}
             mudarRoleta={(roleta) => void mudarRoleta(roleta)}
+            mudarChanceDosSubs={(multiplicador) => void mudarChanceDosSubs(multiplicador)}
             pedir={pedir}
           />
         </section>

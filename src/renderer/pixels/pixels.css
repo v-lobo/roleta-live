@@ -25,6 +25,11 @@
   image-rendering: pixelated;
 }
 
+.visor .monstro {
+  image-rendering: auto;
+  object-fit: contain;
+}
+
 /* A fonte só tem um peso: engrossar ou inclinar por cálculo borraria os pixels. */
 .visor strong,
 .visor em {

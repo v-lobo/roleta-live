@@ -29,8 +29,7 @@ body {
   top: 50%;
   width: 1600px;
   height: 900px;
-  transform: translate(-50%, -50%) scale(var(--escala));
-  overflow: hidden;
+  transform: translate(calc(-50% - var(--desvio) * var(--escala)), -50%) scale(var(--escala));
   font:
     800 38px/1.1 Nunito,
     sans-serif;
@@ -51,15 +50,18 @@ body {
   --escuro: #312363;
   --forte: #c23b6a;
 }
-.palco,
 section,
 .giro {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
 }
+/* Cobre a fonte inteira, para uma roleta grande poder passar do desenho. */
 .palco {
+  position: absolute;
+  left: calc(800px + var(--desvio) - var(--largura) / 2);
+  top: calc(450px - var(--altura) / 2);
+  width: var(--largura);
+  height: var(--altura);
   z-index: 2;
   pointer-events: none;
 }
@@ -76,6 +78,19 @@ svg {
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
+.coroa {
+  width: 0.82em;
+  height: 0.82em;
+  margin-left: 0.16em;
+  vertical-align: -0.03em;
+  overflow: visible;
+  fill: #ffcf33;
+  stroke: #7a4200;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+/* Cresce presa pela direita, como a parte em 3D. */
 .orbita,
 .efeitos {
   position: absolute;
@@ -84,6 +99,7 @@ svg {
   left: 98px;
   top: 84px;
   border-radius: 50%;
+  transform: translateX(calc(-351px * (var(--arena) - 1))) scale(var(--arena));
 }
 .orbita {
   background:
@@ -342,14 +358,15 @@ footer svg {
   min-height: 114px;
 }
 .placa {
-  top: 78%;
+  top: 76%;
   background: white;
-  min-height: 125px;
+  min-height: 170px;
   border: 7px solid #8ef8ea;
 }
 .parou .placa {
   background: linear-gradient(#fff9ad, #ffd15c);
   border-color: white;
+  animation: festejar 0.5s infinite alternate ease-in-out;
 }
 .seta,
 .trilho:after,
@@ -381,15 +398,18 @@ footer svg {
   left: 367.5px;
 }
 .faixa .valendo {
-  bottom: 79%;
+  bottom: calc(50% + 243px * var(--faixa));
 }
 .faixa .placa {
-  top: 79%;
+  /* Na gigante, cobre um pouco da seta para não passar da borda da tela. */
+  top: min(50% + 252px * var(--faixa), 728px);
+  min-height: 150px;
 }
 .trilho {
   position: absolute;
   inset: 0;
   list-style: none;
+  transform: scale(var(--faixa));
 }
 .trilho li {
   width: 286px;
@@ -426,16 +446,126 @@ footer svg {
   border: 4px solid #ffffff70;
   border-radius: 50%;
 }
-.trilho span {
+.trilho li div {
   position: absolute;
   inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: white;
   padding: 17px 10px;
   font-size: 34px;
-  overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
   border-radius: 0 0 30px 30px;
+}
+.trilho span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lista {
+  position: absolute;
+  left: 1590px;
+  top: 40px;
+  bottom: 40px;
+  width: 400px;
+  display: flex;
+  flex-direction: column;
+  z-index: 3;
+  background: linear-gradient(155deg, #fff 10%, #f8ffff 58%, #dcf5f4);
+  border: 6px solid white;
+  border-radius: 46px;
+  box-shadow:
+    0 0 0 6px #5896aa,
+    0 12px 0 var(--tinta),
+    0 24px 48px #00213c55;
+  overflow: hidden;
+}
+.lista h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  padding: 18px 20px;
+  color: #fff;
+  background: linear-gradient(120deg, #203e65, #0c2c4b);
+  font-size: 33px;
+  font-weight: 1000;
+}
+.lista h2 svg,
+.lista h2 b {
+  color: var(--luz);
+}
+.janela {
+  flex: 1;
+  min-height: 0;
+  margin: 12px 0;
+  overflow: hidden;
+}
+.janela ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.janela li {
+  display: flex;
+  align-items: center;
+  height: 50px;
+  padding: 0 28px;
+  font-size: 32px;
+  font-weight: 850;
+  text-align: left;
+  white-space: nowrap;
+}
+.janela span {
+  min-width: 0;
+  padding: 4px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.comemoracao {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  animation: sumir 0.5s calc(var(--desde) + 4.4s) forwards;
+}
+.comemoracao i {
+  position: absolute;
+  top: -60px;
+  width: 20px;
+  height: 32px;
+  border-radius: 4px;
+  animation: cair var(--queda) calc(var(--desde) + var(--atraso)) 2 both linear;
+}
+.comemoracao i:nth-child(3n) {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+.fita {
+  position: absolute;
+  inset: 285px -20px auto;
+  padding: 30px 60px;
+  color: #fff;
+  background: linear-gradient(100deg, #cf3f73, #ff8a2b 48%, #cf3f73);
+  border: solid #fff3a0;
+  border-width: 12px 0;
+  box-shadow:
+    0 14px 0 #60266d,
+    0 30px 60px #00213c88;
+  transform: rotate(-3deg);
+  animation: abrir-fita 0.45s calc(var(--desde) + 0.1s) backwards
+    cubic-bezier(0.16, 0.9, 0.3, 1.25);
+}
+.fita .texto {
+  white-space: nowrap;
+  text-shadow:
+    0 5px 0 #60266d,
+    0 10px 24px #3a0f4488;
+  /* Duas piscadas por segundo: mais do que três podem fazer mal a quem tem epilepsia. */
+  animation: piscar-nome 0.5s calc(var(--desde) + 0.55s) 8 both;
 }
 .trilho:before,
 .trilho:after {
@@ -449,6 +579,49 @@ footer svg {
 .trilho:after {
   top: 633px;
   transform: rotate(90deg);
+}
+@keyframes festejar {
+  from {
+    transform: scale(0.98);
+  }
+  to {
+    transform: scale(1.08);
+    background-color: #fff;
+    box-shadow:
+      0 10px 0 #143a5b,
+      0 0 60px 18px #ffe36b;
+  }
+}
+@keyframes sumir {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes cair {
+  from {
+    transform: translate(0, 0) rotate(0) rotateX(0);
+  }
+  to {
+    transform: translate(var(--vento), 1020px) rotate(540deg) rotateX(900deg);
+  }
+}
+@keyframes abrir-fita {
+  from {
+    transform: rotate(-3deg) scale(1, 0);
+    opacity: 0;
+  }
+}
+@keyframes piscar-nome {
+  0%,
+  100% {
+    transform: scale(1);
+    color: #fff;
+  }
+  50% {
+    transform: scale(1.07);
+    color: #ffe95c;
+  }
 }
 @keyframes rodar {
   to {

@@ -8,14 +8,16 @@ const CHAT: Record<EstadoDoChat['tipo'], { texto: string; sinal: string }> = {
   recusado: { texto: 'Sem acesso ao chat', sinal: 'ruim' }
 }
 
-export type Aba = 'bloco' | 'lista' | 'rankings' | 'historico' | 'configuracoes'
+export type Aba = 'bloco' | 'lista' | 'rankings' | 'historico' | 'viewers' | 'configuracoes' | 'sprites'
 
 const ABAS: { valor: Aba; nome: string }[] = [
   { valor: 'bloco', nome: 'Bloco' },
   { valor: 'lista', nome: 'Lista' },
   { valor: 'rankings', nome: 'Rankings' },
   { valor: 'historico', nome: 'Histórico' },
-  { valor: 'configuracoes', nome: 'Configurações' }
+  { valor: 'viewers', nome: 'Viewers' },
+  { valor: 'configuracoes', nome: 'Configurações' },
+  { valor: 'sprites', nome: 'Sprites' }
 ]
 
 export function Cabecalho({

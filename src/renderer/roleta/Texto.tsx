@@ -1,13 +1,21 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { COROA } from './coroa'
 
+/** Diminui a letra até o texto caber. */
 export function Texto({
   children,
   tamanho,
-  altura
+  altura,
+  coroa = false,
+  fim = ''
 }: {
   children: ReactNode
   tamanho: number
   altura: number
+  /** Mostra a coroa de sub depois do nick. */
+  coroa?: boolean
+  /** O que vem depois do nick e da coroa. */
+  fim?: string
 }) {
   const elemento = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -27,11 +35,21 @@ export function Texto({
     }
     ajustar()
     if (document.fonts.status === 'loading') void document.fonts.ready.then(ajustar)
-  }, [children, tamanho, altura])
+  }, [children, tamanho, altura, coroa, fim])
   return (
     <div ref={elemento} className="texto">
       {children}
+      {coroa && <Coroa />}
+      {fim}
     </div>
+  )
+}
+
+export function Coroa() {
+  return (
+    <svg className="coroa" viewBox="0 0 24 24" aria-label="sub">
+      <path d={COROA} />
+    </svg>
   )
 }
 

@@ -13,14 +13,18 @@ const cena: CenaDaRoleta = {
   horaDeGirar: null,
   participantes: 2,
   chegaram: [],
+  lista: null,
   fase: { tipo: 'aberto' },
-  volume: 60
+  tamanho: 'pequena',
+  volume: 60,
+  trocas: {}
 }
 
 let raiz: string
 let porta: number
 let fontes: number
 let servidor: ServidorDaRoleta
+let emUso: string
 
 beforeEach(async () => {
   raiz = await mkdtemp(join(tmpdir(), 'pokeroleta-'))
@@ -28,11 +32,15 @@ beforeEach(async () => {
   await writeFile(join(raiz, 'telas/roleta.html'), '<p>roleta</p>')
   await writeFile(join(raiz, 'telas/assets/a.js'), '1')
   await writeFile(join(raiz, 'telas/assets/atlas.webp'), 'webp')
-  await mkdir(join(raiz, 'telas/pokemon/icone'), { recursive: true })
-  await writeFile(join(raiz, 'telas/pokemon/icone/25.png'), '')
+  for (const nome of ['antigos', 'novos']) {
+    await mkdir(join(raiz, nome))
+    await writeFile(join(raiz, nome, 'ciclos.json'), JSON.stringify(nome))
+  }
+  emUso = join(raiz, 'antigos')
   await writeFile(join(raiz, 'segredo.js'), 'segredo')
   servidor = new ServidorDaRoleta({
     pasta: join(raiz, 'telas'),
+    acharMonstros: () => emUso,
     aoMudarFontes: (abertas) => (fontes = abertas)
   })
   porta = await servidor.iniciar(0)
@@ -61,12 +69,21 @@ it('entrega a página e os arquivos dela', async () => {
   expect(atlas.headers.get('content-type')).toBe('image/webp')
   expect(await atlas.text()).toBe('webp')
   expect(await pedir('/assets/nada.js')).toBe(404)
-  expect(await pedir('/pokemon/icone/25.png')).toBe(200)
+})
+
+it('entrega os sprites que estão em uso, sem precisar abrir de novo', async () => {
+  const ler = async () =>
+    (await fetch(`http://127.0.0.1:${porta}/monstros/ciclos.json`)).json() as Promise<unknown>
+  expect(await ler()).toBe('antigos')
+  emUso = join(raiz, 'novos')
+  expect(await ler()).toBe('novos')
 })
 
 it('não entrega nada de fora da pasta nem atende outro domínio', async () => {
   expect(await pedir('/assets/../../segredo.js')).toBe(404)
   expect(await pedir('/assets/..%2f..%2fsegredo.js')).toBe(404)
+  expect(await pedir('/monstros/../segredo.js')).toBe(404)
+  expect(await pedir('/monstros/..%2fsegredo.js')).toBe(404)
   expect(await pedir('/roleta', 'site-malicioso.com')).toBe(403)
 })
 

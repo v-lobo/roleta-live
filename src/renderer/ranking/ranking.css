@@ -119,6 +119,7 @@
   width: 64px;
   height: 64px;
   margin-bottom: -3px;
+  object-position: bottom;
   animation:
     sair-da-luz 0.35s linear backwards,
     respirar 0.8s steps(1) infinite;
@@ -183,6 +184,12 @@
 .colocados li > :last-child {
   flex: 1;
   min-width: 0;
+}
+
+.colocados .monstro {
+  width: 28px;
+  height: 28px;
+  margin: 0 2px;
 }
 
 .colocados strong,

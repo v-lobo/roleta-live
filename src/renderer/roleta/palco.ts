@@ -1,16 +1,23 @@
 ﻿import * as T from 'three'
+import { acharMonstro } from '../../compartilhado/monstros'
 import type { CenaDaRoleta } from '../../compartilhado/roleta'
-import { criarDestaque, escolherRetrato, lerAtlas } from './colecao'
+import { criarDestaque, lerColecao, liberar, type Colecao } from './colecao'
 import { criarMiniatura } from './miniatura'
-import { acharAngulo, acharPosicao, calcularAvanco } from './movimento'
+import { acharAngulo, acharPosicao, calcularAvanco, darVolta } from './movimento'
 import { criarBase, criarBola, volta } from './objetos'
 import { criarParticulas } from './particulas'
-import { criarRoda, pintarRoda } from './roda'
+import { enquadrar, ESCALAS } from './quadro'
+import { criarRoda, pintarRoda, RAIO_DA_RODA } from './roda'
 import { projetar } from './trilho'
 
 const limitar = (n: number) => Math.min(1, Math.max(0, n))
 const suave = (n: number) => limitar(n) ** 2 * (3 - 2 * limitar(n))
 const salto = (n: number) => 4 * limitar(n) * (1 - limitar(n))
+
+// Ao crescer, a roda e a arena ficam presas pela direita, para não entrar embaixo do cartão.
+const DIREITA_DA_RODA = -361 + RAIO_DA_RODA
+const CENTRO_DA_ARENA = { x: -390, y: 54 }
+const RAIO_DA_ARENA = 351
 
 export function montarPalco(
   tela: HTMLCanvasElement,
@@ -35,27 +42,25 @@ export function montarPalco(
   const { bola, dobradica, botao } = criarBola()
   const { roda, frente, face, luzes } = criarRoda()
   const { particulas, animar } = criarParticulas()
-  cena.add(base, bola, roda, particulas)
+  const arena = new T.Group()
+  arena.add(base, bola, particulas)
+  cena.add(arena, roda)
 
-  let atlas: T.Texture | null = null
+  let colecao: Colecao | null = null
   const destaque = criarDestaque(motor)
   const grade = new T.PlaneGeometry(1, 1, 24, 24)
   const bonecos: ReturnType<typeof criarMiniatura>[] = []
   let fechado = false
   let repintar = true
-  void lerAtlas()
-    .then((textura) => {
-      if (fechado) {
-        textura.image.close()
-        textura.dispose()
-        return
-      }
-      atlas = textura
-      motor.initTexture(atlas)
+  void lerColecao()
+    .then((lida) => {
+      if (fechado) return liberar(lida.atlas)
+      colecao = lida
+      motor.initTexture(lida.atlas)
       for (let i = 0; i < 7; i++) {
-        const boneco = criarMiniatura(grade, atlas)
+        const boneco = criarMiniatura(grade, lida)
         bonecos.push(boneco)
-        cena.add(boneco.malha)
+        arena.add(boneco.malha)
       }
       repintar = true
     })
@@ -66,13 +71,18 @@ export function montarPalco(
     repintar = true
   })
 
+  let comLista = false
+  let meio = 0
   const ajustar = () => {
-    const escala = Math.min(
-      1.2,
-      (innerWidth / 1600) * devicePixelRatio,
-      (innerHeight / 900) * devicePixelRatio
-    )
-    motor.setSize(Math.round(1600 * escala), Math.round(900 * escala), false)
+    const { escala, largura, altura, desvio } = enquadrar(comLista)
+    const nitidez = Math.min(1.2, escala * devicePixelRatio)
+    motor.setSize(Math.round(largura * nitidez), Math.round(altura * nitidez), false)
+    meio = desvio
+    camera.left = desvio - largura / 2
+    camera.right = desvio + largura / 2
+    camera.top = altura / 2
+    camera.bottom = -altura / 2
+    camera.updateProjectionMatrix()
   }
   ajustar()
   window.addEventListener('resize', ajustar)
@@ -80,13 +90,18 @@ export function montarPalco(
 
   function desenhar(dados: CenaDaRoleta, agora: number, selecionado = 0) {
     const { fase } = dados
+    const escalas = ESCALAS[dados.tamanho]
+    if (comLista !== (dados.lista !== null)) {
+      comLista = !comLista
+      ajustar()
+    }
     const t = agora / 1000
     const giro = fase.tipo === 'girando' ? fase : null
     const avanco = giro ? calcularAvanco(giro, agora) : 0
     const naRoda = giro?.roleta === 'roda'
     const faixa = giro?.roleta === 'faixa'
     const foco = fase.tipo === 'aberto' ? dados.chegaram.at(-1)?.id : fase.sorteado.id
-    destaque.preparar(foco ? escolherRetrato(dados.id, foco) : 0)
+    destaque.preparar(foco && colecao ? acharMonstro(foco, colecao.nomes, dados.trocas) : 0)
     roda.visible = naRoda
     base.visible = !faixa
     bola.visible = !faixa
@@ -103,8 +118,8 @@ export function montarPalco(
       luz = 0
     ) {
       const b = bonecos[indice]
-      if (!b || lado < 1) return
-      const numero = escolherRetrato(dados.id, id)
+      if (!b || !colecao || lado < 1) return
+      const numero = acharMonstro(id, colecao.nomes, dados.trocas)
       const folha = !giro || avanco === 1 ? destaque.obter(numero) : undefined
       b.mostrar(numero, luz, agora, folha)
       b.malha.visible = true
@@ -117,15 +132,16 @@ export function montarPalco(
       const posicao = acharPosicao(giro, avanco)
       for (let i = 0; i < 7; i++) {
         const indice = Math.floor(posicao) + i - 3
-        const casa = giro.casas[indice]
+        const casa = giro.casas[darVolta(indice, giro.casas.length)]
         if (!casa) continue
         const { x, y, angulo, escala } = projetar(indice + 0.5 - posicao)
-        exibir(i, casa.id, x, y + 28 * escala, 216 * escala, angulo)
+        const k = escalas.faixa
+        exibir(i, casa.id, x * k, (y + 28 * escala) * k, 216 * escala * k, angulo)
       }
     } else if (giro && naRoda) {
       if (ultimoGiro !== giro.inicio || repintar) {
         face.map?.dispose()
-        face.map = pintarRoda(giro, dados.id, atlas)
+        face.map = pintarRoda(giro, colecao, dados.trocas, escalas.roda)
         face.needsUpdate = true
         ultimoGiro = giro.inicio
         repintar = false
@@ -135,14 +151,20 @@ export function montarPalco(
       luzes.rotation.z = frente.rotation.z * 0.25
       base.position.set(392, -141, 0)
       base.scale.setScalar(0.85)
-      bola.position.set(-361 + 45 * Math.sin(roda.rotation.y), 0, 45)
-      bola.scale.setScalar(0.75)
+      roda.scale.setScalar(escalas.roda)
+      roda.position.x = DIREITA_DA_RODA - RAIO_DA_RODA * escalas.roda
+      bola.position.set(
+        roda.position.x + 45 * escalas.roda * Math.sin(roda.rotation.y),
+        0,
+        45 * escalas.roda
+      )
+      bola.scale.setScalar(0.75 * escalas.roda)
       bola.rotation.set(0.12, -0.16, 0.14 * Math.sin(t * 3))
       dobradica.rotation.x = 0
       botao.color.set(avanco === 1 ? '#65ffe0' : '#ffffff')
 
       const casa = giro.casas[selecionado]
-      const pulo = salto((agora - giro.fim + 900) / 560)
+      const pulo = salto(((agora - giro.paraEm) % 700) / 560)
       if (casa) exibir(0, casa.id, 392, 20 + 30 * pulo, 335 + 12 * pulo, 0.12 * Math.sin(t * 2))
     } else if (fase.tipo !== 'girando') {
       const chamada = fase.tipo === 'aberto'
@@ -154,7 +176,7 @@ export function montarPalco(
         aproximacao = resgate ? 0.12 * salto((tempo - 0.84) / 0.86) : 0.11 * salto(tempo / 1.35)
       }
       const id = foco
-      const centro = -390
+      const centro = CENTRO_DA_ARENA.x
       base.position.set(centro, -185, 0)
       base.scale.setScalar(1)
       let x = 0,
@@ -231,9 +253,15 @@ export function montarPalco(
       )
       if (id) exibir(0, id, centro + bx, by, lado, 0.17 * Math.sin(t * 2.3), brilho)
     }
+    // Na roda, o pedestal ao lado dela faz parte do que não cresce.
+    const k = giro ? 1 : escalas.arena
+    const centroDaArena = CENTRO_DA_ARENA.x - RAIO_DA_ARENA * (k - 1)
+    arena.scale.setScalar(k)
+    arena.position.set(centroDaArena - CENTRO_DA_ARENA.x * k, CENTRO_DA_ARENA.y * (1 - k), 0)
     if (camera.zoom !== 1 + aproximacao) {
       camera.zoom = 1 + aproximacao
-      camera.position.x = -390 * (1 - 1 / camera.zoom)
+      // Sem isto, a aproximação seria no meio da fonte, e não na arena.
+      camera.position.x = (centroDaArena - meio) * (1 - 1 / camera.zoom)
       camera.updateProjectionMatrix()
     }
     sombra.scale.setScalar(naRoda ? 0.88 : 1)
@@ -249,8 +277,7 @@ export function montarPalco(
       face.map?.dispose()
       particulas.dispose()
       destaque.fechar()
-      atlas?.image.close()
-      atlas?.dispose()
+      liberar(colecao?.atlas)
       cena.traverse((peca) => {
         if (peca instanceof T.Mesh) {
           peca.geometry.dispose()

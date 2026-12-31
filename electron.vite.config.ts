@@ -29,7 +29,10 @@ export default defineConfig({
     plugins: [react(), liberarScriptDoVite],
     server: {
       // Em desenvolvimento a roleta vem do Vite, mas os dados continuam vindo do programa.
-      proxy: { '/eventos': `http://127.0.0.1:${PORTA_DA_ROLETA}` }
+      proxy: {
+        '/eventos': `http://127.0.0.1:${PORTA_DA_ROLETA}`,
+        '/monstros': `http://127.0.0.1:${PORTA_DA_ROLETA}`
+      }
     },
     build: {
       // Versões do OBS anteriores à 31 ainda usam este navegador por dentro.

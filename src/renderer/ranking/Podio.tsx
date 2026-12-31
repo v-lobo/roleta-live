@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react'
+import type { EstadoDosMonstros } from '../../compartilhado/monstros'
 import { descreverPeriodo, type Intervalo, type Periodo } from '../../compartilhado/periodo'
 import { descreverPontos, type Criterio, type Ranking } from '../../compartilhado/ranking'
 import { Confetes } from '../pixels/Confetes'
-import { Pokemon } from '../pixels/Pokemon'
+import { Monstro } from '../pixels/Monstro'
 import { escolherTamanho } from '../pixels/texto'
 import coroa from './imagens/coroa.png'
 
@@ -15,8 +16,6 @@ const LUGARES_NO_PODIO = 3
 const LARGURA_DO_NICK = 80
 /** Cabe mais do que no nick, porque os algarismos são mais estreitos do que as letras. */
 const LARGURA_DOS_PONTOS = 100
-/** Fixo, para cada pessoa ter sempre o mesmo Pokémon em todos os rankings. */
-const SORTEIO = 'ranking'
 const ESPERA_POR_LINHA_MS = 150
 const ESPERA_POR_DEGRAU_MS = 1_000
 
@@ -28,7 +27,13 @@ export interface CenaDoPodio {
 }
 
 /** Revela do último ao primeiro colocado. */
-export function Podio({ cena }: { cena: CenaDoPodio }) {
+export function Podio({
+  cena,
+  monstros
+}: {
+  cena: CenaDoPodio
+  monstros: EstadoDosMonstros
+}) {
   const { criterio, periodo, intervalo, ranking } = cena
   const { colocados, empatadosDeFora } = ranking
   const noPodio = colocados.slice(0, LUGARES_NO_PODIO)
@@ -63,7 +68,7 @@ export function Podio({ cena }: { cena: CenaDoPodio }) {
                     </strong>
                     <em className={escolherTamanho(pontos, LARGURA_DOS_PONTOS, 20)}>{pontos}</em>
                   </div>
-                  <Pokemon tamanho="grande" sorteio={SORTEIO} participante={viewer.id} />
+                  <Monstro viewer={viewer.id} monstros={monstros} />
                   <div className="degrau t30">{posicao}</div>
                 </li>
               )
@@ -80,7 +85,7 @@ export function Podio({ cena }: { cena: CenaDoPodio }) {
               return (
                 <li key={viewer.id} style={{ '--espera': `${espera}ms` } as CSSProperties}>
                   <span>{posicao}</span>
-                  <Pokemon tamanho="icone" sorteio={SORTEIO} participante={viewer.id} />
+                  <Monstro viewer={viewer.id} monstros={monstros} />
                   <span>
                     <strong>{viewer.nome}</strong>
                     <em>{descreverPontos(criterio, total)}</em>

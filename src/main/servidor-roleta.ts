@@ -9,6 +9,7 @@ const TIPOS: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
+  '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml'
@@ -19,6 +20,7 @@ const INTERVALO_DE_SINAL_MS = 15_000
 /** Entrega a roleta ao OBS. Só atende este computador. */
 export class ServidorDaRoleta {
   readonly #pasta: string
+  readonly #acharMonstros: () => string
   readonly #paginaDeDesenvolvimento: string | undefined
   readonly #aoMudarFontes: (abertas: number) => void
   readonly #fontes = new Set<ServerResponse>()
@@ -27,12 +29,15 @@ export class ServidorDaRoleta {
   #sinal: NodeJS.Timeout | undefined
 
   constructor(opcoes: {
-    /** Pasta com roleta.html e as subpastas assets e pokemon. */
+    /** Pasta com roleta.html e a subpasta assets. */
     pasta: string
+    /** Pasta dos sprites em uso, que muda quando o streamer importa outros. */
+    acharMonstros: () => string
     paginaDeDesenvolvimento?: string | undefined
     aoMudarFontes: (abertas: number) => void
   }) {
     this.#pasta = opcoes.pasta
+    this.#acharMonstros = opcoes.acharMonstros
     this.#paginaDeDesenvolvimento = opcoes.paginaDeDesenvolvimento
     this.#aoMudarFontes = opcoes.aoMudarFontes
     this.#servidor = createServer((pedido, resposta) => void this.#atender(pedido, resposta))
@@ -80,12 +85,13 @@ export class ServidorDaRoleta {
         resposta.writeHead(302, { location: this.#paginaDeDesenvolvimento }).end()
         return
       }
-      return this.#enviarArquivo(resposta, 'roleta.html')
+      return enviarArquivo(resposta, this.#pasta, 'roleta.html')
     }
-    if (caminho.startsWith('/assets/')) return this.#enviarArquivo(resposta, caminho.slice(1))
-    // Essas imagens nunca mudam, e um giro usa centenas delas.
-    if (caminho.startsWith('/pokemon/')) {
-      return this.#enviarArquivo(resposta, caminho.slice(1), 'max-age=86400')
+    if (caminho.startsWith('/assets/')) {
+      return enviarArquivo(resposta, this.#pasta, caminho.slice(1))
+    }
+    if (caminho.startsWith('/monstros/')) {
+      return enviarArquivo(resposta, this.#acharMonstros(), caminho.slice('/monstros/'.length))
     }
     responder(resposta, 404)
   }
@@ -104,21 +110,21 @@ export class ServidorDaRoleta {
       this.#aoMudarFontes(this.#fontes.size)
     })
   }
+}
 
-  async #enviarArquivo(
-    resposta: ServerResponse,
-    nome: string,
-    memoria = 'no-cache'
-  ): Promise<void> {
-    const arquivo = normalize(join(this.#pasta, nome))
-    const tipo = TIPOS[extname(arquivo)]
-    if (!tipo || !arquivo.startsWith(normalize(this.#pasta) + sep)) return responder(resposta, 404)
-    try {
-      const conteudo = await readFile(arquivo)
-      resposta.writeHead(200, { 'content-type': tipo, 'cache-control': memoria }).end(conteudo)
-    } catch {
-      responder(resposta, 404)
-    }
+async function enviarArquivo(
+  resposta: ServerResponse,
+  pasta: string,
+  nome: string
+): Promise<void> {
+  const arquivo = normalize(join(pasta, nome))
+  const tipo = TIPOS[extname(arquivo)]
+  if (!tipo || !arquivo.startsWith(normalize(pasta) + sep)) return responder(resposta, 404)
+  try {
+    const conteudo = await readFile(arquivo)
+    resposta.writeHead(200, { 'content-type': tipo, 'cache-control': 'no-cache' }).end(conteudo)
+  } catch {
+    responder(resposta, 404)
   }
 }
 

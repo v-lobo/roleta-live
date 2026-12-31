@@ -7,6 +7,8 @@ export interface Bloco {
   data: string
   iniciadoEm: number
   encerradoEm: number | null
+  /** Quantos sorteios já giraram a roleta neste bloco. */
+  sorteios: number
   vitorias: number
 }
 
@@ -93,6 +95,11 @@ export function descreverData(data: string): string {
 
 export function descreverHora(instante: number): string {
   return new Date(instante).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+}
+
+/** Como "30/12/2026, 21:05". */
+export function descreverMomento(instante: number): string {
+  return new Date(instante).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 }
 
 export function descreverHorario({ iniciadoEm, encerradoEm }: Bloco): string {

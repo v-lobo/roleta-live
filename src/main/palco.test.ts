@@ -8,7 +8,6 @@ import {
   type Premio,
   type Regras
 } from '../compartilhado/sorteio'
-import { DURACAO_DO_GIRO_MS } from '../nucleo/sorteio'
 import { Palco } from './palco'
 import { PedidoRecusado } from './twitch/api'
 
@@ -24,10 +23,14 @@ const configurar = (regras: Partial<Regras> = {}): ConfiguracaoDoSorteio => ({
   roleta: 'roda'
 })
 
+/** No ritmo inicial, até o resgate abrir. */
+const DURACAO_DO_GIRO_MS = 9_000
+
 const buscarFollow = vi.fn<(id: string) => Promise<number | null>>()
 let bloqueados: string[]
 let venceramNoBloco: string[]
 let vitorias: [string, Premio][]
+let entradas: [string, string | undefined][]
 let anuncios: Acontecimento[]
 let palco: Palco
 
@@ -41,12 +44,14 @@ beforeEach(() => {
   bloqueados = []
   venceramNoBloco = []
   vitorias = []
+  entradas = []
   anuncios = []
   palco = new Palco({
     aoMudar: () => undefined,
     buscarFollow,
     acharImpedimento: (id) => (id === 'bot' ? 'bot' : bloqueados.includes(id) ? 'bloqueado' : null),
     jaVenceuNoBloco: (id) => venceramNoBloco.includes(id),
+    aoEntrar: ({ nome }, idDoSorteio) => entradas.push([nome, idDoSorteio]),
     aoVencer: ({ nome }, premio) => vitorias.push([nome, premio]),
     aoAcontecer: (acontecimento) => anuncios.push(acontecimento),
     aleatorio: () => 0
@@ -85,6 +90,8 @@ describe('do giro ao resgate', () => {
     expect(nomes()).toEqual(['Beto'])
     pedir(ANA)
     expect(nomes()).toEqual(['Beto', 'Ana'])
+    const id = palco.sorteio?.id
+    expect(entradas).toEqual([['Ana', id], ['Beto', id], ['Ana', id]])
   })
 
   it('aceita a confirmação do streamer no lugar da mensagem', () => {

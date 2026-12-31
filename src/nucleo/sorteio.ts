@@ -2,6 +2,7 @@ import {
   calcularPeso,
   LIMITES,
   podeVencerDeNovo,
+  RITMO_INICIAL,
   somarPesos,
   type Autor,
   type Barreira,
@@ -9,16 +10,18 @@ import {
   type ConfiguracaoDoSorteio,
   type Participante,
   type Regras,
+  type Ritmo,
   type Sorteio,
   type TipoDeRoleta
 } from '../compartilhado/sorteio'
 import { conferirPremio } from './premio'
 import { RegraViolada } from './regra-violada'
+import { normalizar } from './texto'
 
 /** Recebe n e devolve um inteiro de 0 a n - 1. */
 export type Aleatorio = (n: number) => number
 
-export const DURACAO_DO_GIRO_MS = 8_000
+export const PAUSA_NO_FIM_MS = 2_000
 const TAMANHO_DA_FAIXA = 60
 const PARADA = 52
 const FALAS_GUARDADAS = 5
@@ -97,7 +100,12 @@ export function remover(sorteio: Sorteio, id: string): Sorteio {
 }
 
 /** O sorteado sai da lista já no giro. Ele só volta se escapar e digitar a palavra-chave de novo. */
-export function girar(sorteio: Sorteio, agora: number, aleatorio: Aleatorio): Sorteio {
+export function girar(
+  sorteio: Sorteio,
+  agora: number,
+  aleatorio: Aleatorio,
+  ritmo: Ritmo = RITMO_INICIAL
+): Sorteio {
   const { fase, participantes, regras, roleta } = sorteio
   if (fase.tipo === 'girando') throw new RegraViolada('A roleta já está girando.')
   if (fase.tipo === 'resgate') throw new RegraViolada('Espere o resgate terminar para girar de novo.')
@@ -109,10 +117,14 @@ export function girar(sorteio: Sorteio, agora: number, aleatorio: Aleatorio): So
   const criarCasa = (p: Participante): Casa => ({
     id: p.id,
     nome: p.nome,
+    sub: p.sub,
     peso: calcularPeso(p, regras)
   })
   const naFaixa = () =>
     Array.from({ length: TAMANHO_DA_FAIXA }, (_, i) => (i === PARADA ? sorteado : escolher()))
+
+  const freiaEm = agora + ritmo.segundosGirando * 1000
+  const paraEm = freiaEm + ritmo.segundosFreando * 1000
 
   return {
     ...sorteio,
@@ -122,7 +134,9 @@ export function girar(sorteio: Sorteio, agora: number, aleatorio: Aleatorio): So
       sorteado,
       chance: calcularPeso(sorteado, regras) / total,
       inicio: agora,
-      fim: agora + DURACAO_DO_GIRO_MS,
+      freiaEm,
+      paraEm,
+      fim: paraEm + PAUSA_NO_FIM_MS,
       roleta,
       casas: (roleta === 'roda' ? participantes : naFaixa()).map(criarCasa),
       parada: roleta === 'roda' ? participantes.indexOf(sorteado) : PARADA,
@@ -136,6 +150,11 @@ export function girar(sorteio: Sorteio, agora: number, aleatorio: Aleatorio): So
 export function mudarRoleta(sorteio: Sorteio, roleta: TipoDeRoleta): Sorteio {
   if (sorteio.fase.tipo === 'girando') throw new RegraViolada('Espere a roleta parar para trocar.')
   return { ...sorteio, roleta: conferirRoleta(roleta) }
+}
+
+/** Durante um giro, vale a partir do seguinte: as chances daquele já foram definidas. */
+export function mudarChanceDosSubs(sorteio: Sorteio, multiplicadorDeSub: number): Sorteio {
+  return { ...sorteio, regras: conferirRegras({ ...sorteio.regras, multiplicadorDeSub }) }
 }
 
 export function pararRoleta(sorteio: Sorteio, agora: number): Sorteio {
@@ -249,13 +268,4 @@ function conferirRegras(regras: Regras): Regras {
     segundosParaGirar: conferir('segundosParaGirar', 'O cronômetro em segundos'),
     segundosParaResgatar: conferir('segundosParaResgatar', 'O prazo de resgate em segundos')
   }
-}
-
-function normalizar(texto: string): string {
-  // Extensões de chat somam caracteres invisíveis para repetir a mesma mensagem.
-  return texto
-    .normalize('NFC')
-    .replace(/[\p{Cf}\p{Cn}]/gu, '')
-    .trim()
-    .toLocaleLowerCase('pt-BR')
 }

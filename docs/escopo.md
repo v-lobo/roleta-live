@@ -60,7 +60,7 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 
 ### Chance
 
-- Multiplicador de sub de 1x a 10x, com padrão de 2x, igual para todos os tiers.
+- Multiplicador de sub de 1x a 10x, com padrão de 2x, igual para todos os tiers. Dá para mudar com o sorteio aberto, e durante um giro a mudança vale a partir do seguinte.
 - A chance de cada um é o seu peso dividido pela soma dos pesos dos participantes naquele giro.
 - O resultado é definido por sorteio aleatório seguro no momento do clique. A animação só revela.
 
@@ -88,17 +88,23 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 
 ## Telas do painel
 
-- **Bloco:** controle do sorteio, participantes, resgate e disputas externas.
+- **Bloco:** controle do sorteio, participantes, resgate e disputas externas. A barra mostra quantos sorteios e vitórias o bloco já teve. Um sorteio conta a partir do primeiro giro, não importa quantos vencedores tenha.
+- **Rodapé, em todas as telas:** endereço da roleta e o botão que a esconde ou mostra no OBS. O sorteio continua normalmente enquanto ela está escondida. Ao abrir, o programa sempre a mostra.
 - **Lista:** nick, total pendente e o botão "enviado". Quem tem pendência antiga aparece mesmo sem ter vencido hoje. Cada linha abre o que a pessoa ganhou hoje, com o total e cada vitória, para corrigir ou anular. Blocos antigos podem ser consultados, e o programa abre a lista sozinho quando o bloco é encerrado.
 - **Rankings:** tela cheia para mostrar na live, com pódio animado para os 3 primeiros e lista até o 10º. No painel aparece o mesmo quadro, em tamanho menor.
   - Critérios: KK, DD e número de vitórias. Empates dividem a posição.
   - Períodos: diário, semanal (segunda a domingo), mensal e all time, com navegação pelos anteriores que tiveram vitórias.
-  - Cada vencedor tem sempre o mesmo Pokémon nos rankings.
+  - Cada vencedor aparece com o seu monstro, o mesmo da roleta.
   - Em tela cheia, os controles só aparecem quando o mouse se move. As setas do teclado trocam de período ou de página, e Esc sai.
   - Aba com o mural de especiais: vencedor, prêmio, data e origem.
   - Nunca mostra pendentes.
+  - Podem ser zerados nas configurações, com confirmação. As vitórias não são apagadas: os rankings e o mural passam a contar só as novas, e dá para voltar atrás.
 - **Histórico:** blocos por data com os seus vencedores, e busca por nick com tudo o que a pessoa já ganhou.
-- **Configurações:** quem fala no chat e com quais textos, conta do canal e do bot, volume, bloqueados, versão do programa e como pôr a roleta no OBS. Os atalhos de prêmio e as regras são ajustados na própria tela do bloco, que lembra os últimos usados.
+- **Configurações:** quem fala no chat e com quais textos, conta do canal e do bot, tempo, tamanho e lista da roleta, volume, bloqueados, zerar os rankings, versão do programa e como pôr a roleta no OBS. Os atalhos de prêmio e as regras são ajustados na própria tela do bloco, que lembra os últimos usados.
+- **Viewers:** todo mundo que já entrou em um sorteio, venceu, trocou de sprite ou tem tokens, com busca por nick. A ficha de cada um mostra o sprite, se é sub, a primeira e a última vez que apareceu, os dias na live, os sorteios em que entrou, os que venceu, quantas vezes escapou, as disputas que venceu, o que ganhou e o que falta enviar. É nela que o streamer troca o sprite da pessoa, volta ao inicial ou corrige os tokens.
+  - Um dia na live é um dia em que a pessoa escreveu no chat enquanto o programa o lia. O dia vira às 6h, para uma live que passa da meia-noite contar uma vez só.
+  - Quem já tinha vencido antes dessa contagem começa com os dias em que venceu.
+- **Sprites:** importação dos sprites de uma pasta do streamer, a troca pelo chat e a lista dos que estão em uso.
 
 O histórico segue a conta da Twitch, então quem troca de nick mantém as vitórias.
 
@@ -109,14 +115,44 @@ Uma fonte de navegador com fundo transparente, servida pelo próprio programa no
 1. **Aberto:** palavra-chave, prêmio, cronômetro, número de participantes e a última entrada.
 2. **Giro:** faixa horizontal ou roda clássica, à escolha em cada sorteio. O app lembra a última, e dá para trocar entre um giro e outro. A partir de 60 participantes, o painel sugere a faixa.
 3. **Captura:** o Pokémon do sorteado entra na Pokébola, que balança enquanto o prazo corre. O nome, a chance, o prêmio e o prazo ficam visíveis.
-4. **Resultado:** nick, prêmio e chance, ou "escapou!".
+4. **Resultado:** o nome do vencedor pisca em uma fita por cima da tela, com confete, e dá lugar ao nick, prêmio e chance. Ou "escapou!".
 5. **De volta à chamada:** depois de alguns segundos o resultado dá lugar à palavra-chave, que continua valendo. A roleta só some quando o sorteio é encerrado.
 
-- Cada participante recebe um Pokémon aleatório, sem efeito na chance. Na roda, a fatia do sub é maior conforme o multiplicador.
-- A roleta usa uma arena 3D com sprites animados de Champions. Sem WebGL 2, mantém os textos do sorteio e o resultado. Os rankings e o mural continuam em pixel art, no estilo Game Boy Advance. O painel é mais limpo.
+- O streamer escolhe por quantos segundos a roleta gira na velocidade máxima (1 a 60) e quantos leva desacelerando (2 a 30).
+- Três tamanhos: pequena, grande e gigante. Só a roleta cresce, não o que fica ao lado. As maiores passam da borda da tela, sempre com o ponteiro à vista.
+- A lista de participantes pode aparecer ao lado, em ordem alfabética, e rola sozinha quando não cabe. O sorteado só sai dela depois que a roleta para.
+- Os subs têm uma coroa depois do nick.
+- Cada viewer recebe ao acaso o monstro 1, 4 ou 7 e fica com ele em todos os sorteios e nos rankings, até o streamer trocar. O monstro não muda a chance. Na roda, a fatia do sub é maior conforme o multiplicador.
+- A roleta usa uma arena 3D com sprites animados: os 151 que vêm com o programa ou os importados. Sem WebGL 2, mantém os textos do sorteio e o resultado. Os rankings e o mural são em pixel art, no estilo Game Boy Advance, menos os sprites. O painel é mais limpo.
 - Sons de entrada, giro, captura e fuga, com volume ajustável. São criados pelo próprio programa, então não há direitos de terceiros.
 - Funciona a partir do Chromium 103, o navegador interno de versões do OBS anteriores à 31.
 - Sorteio de teste com participantes falsos, que não grava nada nem fala no chat e funciona até sem conta conectada. Os sorteados falsos se revezam: um responde, o seguinte escapa.
+
+## Sprites do streamer
+
+- O streamer informa uma pasta com sprites em `.webp`, animados ou não, e clica em "Importar". O número no nome do arquivo identifica o monstro. As versões menores, para os rankings e o painel, são geradas a partir dele.
+- Cada importação troca todos os sprites em uso. O programa guarda uma cópia, então a pasta pode ser mudada ou apagada depois.
+- Os sprites antigos só saem quando todos os novos ficam prontos. Se um arquivo não abrir, nada muda, e o painel diz qual foi.
+- Não dá para importar com um sorteio aberto, nem abrir um sorteio durante a importação, que leva de 1 a 2 minutos para 151 sprites.
+- O limite é de 529 sprites.
+- Se a coleção não tiver os monstros 1, 4 e 7, os três primeiros são os iniciais. Se não tiver o que foi escolhido para um viewer, ele volta ao inicial.
+
+## Troca de sprite pelo chat
+
+Começa desligada. Enquanto está assim, o programa ignora os comandos.
+
+| Comando | Quem pode | O que faz |
+|---|---|---|
+| `!sprite 25` | Todos | Troca para o sprite 25 e gasta 1 token |
+| `!sprite` | Todos | Diz quantos tokens a pessoa tem |
+| `!token nick 3` | Streamer e moderadores | Dá 3 tokens para uma pessoa |
+| `!tokenstodos 3` | Streamer e moderadores | Dá 3 tokens para todos |
+
+- Todos começam com zero. O streamer e os moderadores também gastam tokens para trocar.
+- "Todos" são os viewers que o programa já conhece e quem está no chat na hora, mesmo sem ter escrito nada. Quem chegar depois começa com zero.
+- Um pedido que não muda nada, como um sprite que não existe ou que a pessoa já usa, não gasta token.
+- As respostas saem pela conta escolhida nas mensagens do chat. Sem ninguém escolhido, os comandos funcionam em silêncio. Pedidos recusados da mesma pessoa são respondidos no máximo a cada 30 segundos.
+- Cada comando dá de 1 a 1.000 tokens, e uma pessoa pode ter até 9.999.
 
 ## Bot no chat
 
@@ -162,7 +198,7 @@ Tudo abaixo faz parte da primeira versão.
 ## Fora da primeira versão
 
 - Página pública, painel online ou uso por mais de um canal.
-- Sistema de pontos ou entrada paga.
+- Entrada paga ou qualquer uso de tokens que mude a chance.
 - Entrada por usuários ativos ou por número aleatório.
 - Chance diferente por tier de sub.
 - Cadastro do nick do jogo.

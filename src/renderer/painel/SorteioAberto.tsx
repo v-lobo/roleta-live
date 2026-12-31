@@ -3,6 +3,7 @@ import {
   descreverChance,
   descreverPremio,
   descreverTempo,
+  LIMITES,
   listarVencedores,
   MUITA_GENTE_NA_RODA,
   podeVencerDeNovo,
@@ -12,6 +13,7 @@ import {
 } from '../../compartilhado/sorteio'
 import { calcularResto, useAgora } from '../useAgora'
 import { BotaoComPergunta } from './BotaoComPergunta'
+import { Deslizador } from './Deslizador'
 import { EscolhaDaRoleta } from './EscolhaDaRoleta'
 import type { Pedir } from './Painel'
 
@@ -26,14 +28,16 @@ export function SorteioAberto({
   sorteio,
   chat,
   mudarRoleta,
+  mudarChanceDosSubs,
   pedir
 }: {
   sorteio: Sorteio
   chat: EstadoDoChat
   mudarRoleta: (roleta: TipoDeRoleta) => void
+  mudarChanceDosSubs: (multiplicador: number) => void
   pedir: Pedir
 }) {
-  const { fase, participantes, roleta, vencedores, teste } = sorteio
+  const { fase, participantes, regras, roleta, vencedores, teste } = sorteio
 
   return (
     <div className="andamento">
@@ -72,7 +76,7 @@ export function SorteioAberto({
           A lista está vazia. Espere alguém digitar {sorteio.palavraChave} ou encerre este sorteio
           para abrir outro.
           {vencedores.length > 0 &&
-            !podeVencerDeNovo(sorteio.regras) &&
+            !podeVencerDeNovo(regras) &&
             ' Pelas regras deste, quem já venceu não volta.'}
         </p>
       )}
@@ -92,6 +96,14 @@ export function SorteioAberto({
           melhor.
         </p>
       )}
+      <Deslizador
+        rotulo="Chance dos subs"
+        valor={regras.multiplicadorDeSub}
+        limites={LIMITES.multiplicadorDeSub}
+        impedido={regras.soSubs}
+        descrever={(vezes) => `${vezes}x`}
+        gravar={mudarChanceDosSubs}
+      />
       <BotaoComPergunta
         // Mudar de fase desfaz uma pergunta que ficou para trás.
         key={fase.tipo}

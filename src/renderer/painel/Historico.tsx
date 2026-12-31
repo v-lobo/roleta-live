@@ -134,7 +134,7 @@ function TudoDaPessoa({ idDoViewer, versao }: { idDoViewer: string; versao: numb
 }
 
 /** Mostra o nick quando são de um bloco, e a data quando são todas da mesma pessoa. */
-function Vitorias({
+export function Vitorias({
   vitorias,
   abrirPessoa
 }: {

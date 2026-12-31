@@ -19,6 +19,10 @@ import { TWITCH, type EnderecosDaTwitch } from './twitch/enderecos'
 
 const PASTA_DAS_TELAS = join(__dirname, '../renderer')
 const VITE = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
+/** Em desenvolvimento as telas não são montadas, e os sprites só existem na pasta de origem. */
+const PASTA_DOS_PUBLICOS = VITE
+  ? join(app.getAppPath(), 'src/renderer/public')
+  : PASTA_DAS_TELAS
 
 // O mesmo appId do electron-builder.yml, para o atalho fixado na barra de tarefas ser o da janela.
 if (app.isPackaged) app.setAppUserModelId('com.github.v-lobo.pokeroleta')
@@ -50,6 +54,8 @@ async function iniciar(): Promise<void> {
       bot: new CofreEmArquivo(join(app.getPath('userData'), 'login-do-bot'))
     },
     pastaDaRoleta: PASTA_DAS_TELAS,
+    pastaDosMonstros: join(app.getPath('userData'), 'monstros'),
+    monstrosOriginais: join(PASTA_DOS_PUBLICOS, 'monstros'),
     paginaDeDesenvolvimento: VITE && `${VITE}/roleta.html`,
     aoMudar: (estado) => {
       if (janela && !janela.isDestroyed()) janela.webContents.send(CANAL_DO_ESTADO, estado)
@@ -65,6 +71,16 @@ async function iniciar(): Promise<void> {
 
   janela = abrirPainel()
   await programa.iniciar()
+}
+
+async function procurarPasta(atual: string): Promise<string | null> {
+  if (!janela) return null
+  const { filePaths } = await dialog.showOpenDialog(janela, {
+    title: 'Pasta dos sprites',
+    properties: ['openDirectory'],
+    ...(atual && { defaultPath: atual })
+  })
+  return filePaths[0] ?? null
 }
 
 /** O electron-builder só grava este arquivo quando há um endereço de onde baixar versões novas. */
@@ -129,9 +145,10 @@ function registrarAcoes(programa: Programa): void {
     iniciarBloco: () => programa.iniciarBloco(),
     encerrarBloco: () => programa.encerrarBloco(),
     abrirSorteio: (configuracao) => programa.abrirSorteio(configuracao),
-    testarSorteio: (configuracao, quantos) => programa.palco.abrirTeste(configuracao, quantos),
+    testarSorteio: (configuracao, quantos) => programa.testarSorteio(configuracao, quantos),
     mudarRoleta: (roleta) => programa.mudarRoleta(roleta),
-    girar: () => programa.palco.girar(),
+    mudarChanceDosSubs: (multiplicador) => programa.mudarChanceDosSubs(multiplicador),
+    girar: () => programa.girar(),
     confirmarResgate: () => programa.palco.confirmarResgate(),
     encerrarSorteio: () => programa.palco.encerrar(),
     removerParticipante: (id) => programa.palco.remover(id),
@@ -143,6 +160,14 @@ function registrarAcoes(programa: Programa): void {
     mudarMensagem: (acontecimento, mudanca) => programa.mudarMensagem(acontecimento, mudanca),
     testarMensagem: () => programa.testarMensagem(),
     gravarVolume: (volume) => programa.gravarVolume(volume),
+    mudarTela: (mudanca) => programa.mudarTela(mudanca),
+    mostrarTela: (visivel) => programa.mostrarTela(visivel),
+    zerarRankings: () => programa.zerarRankings(),
+    restaurarRankings: () => programa.restaurarRankings(),
+    importarMonstros: (pasta) => programa.importarMonstros(pasta),
+    trocarMonstro: (idDoViewer, nome) => programa.trocarMonstro(idDoViewer, nome),
+    liberarTrocaPeloChat: (liberada) => programa.liberarTrocaPeloChat(liberada),
+    mudarTokens: (idDoViewer, tokens) => programa.mudarTokens(idDoViewer, tokens),
     registrarVitorias: (bloco, origem, vencedores) =>
       programa.registrarVitorias(bloco, origem, vencedores),
     corrigirVitoria: (id, vencedor) => programa.corrigirVitoria(id, vencedor),
@@ -172,9 +197,11 @@ function registrarConsultas(programa: Programa): void {
     listarVencedores: () => programa.vitorias.listarVencedores(),
     lerVitoriasDoBloco: (idDoBloco) => programa.vitorias.lerVitoriasDoBloco(idDoBloco),
     lerPerfil: (idDoViewer) => programa.vitorias.lerPerfil(idDoViewer),
-    lerRanking: (criterio, intervalo) => programa.vitorias.lerRanking(criterio, intervalo),
-    lerMural: () => programa.vitorias.lerMural(),
-    sugerirContas: (texto) => programa.sugestoes.buscar(texto)
+    lerRanking: (criterio, intervalo) => programa.lerRanking(criterio, intervalo),
+    lerMural: () => programa.lerMural(),
+    listarViewers: () => programa.viewers.listar(),
+    sugerirContas: (texto) => programa.sugestoes.buscar(texto),
+    procurarPasta
   }
   ipcMain.handle(CANAL_DE_CONSULTA, (_evento, nome, dados) => atender(consultas, nome, dados))
 }

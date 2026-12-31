@@ -50,6 +50,17 @@ describe('bloco', () => {
     expect(registro.listarBlocos()).toMatchObject([{ data: '2026-12-28', vitorias: 1 }])
   })
 
+  it('conta os sorteios do bloco aberto', () => {
+    registro.contarSorteio()
+    registro.contarSorteio()
+    vencer(ANA, kk(5), SEGUNDA)
+    expect(blocoAtual()).toMatchObject({ sorteios: 2, vitorias: 1 })
+    registro.encerrarBloco(SEGUNDA + HORA)
+    registro.iniciarBloco(TERCA)
+    registro.contarSorteio()
+    expect(registro.listarBlocos().map(({ sorteios }) => sorteios)).toEqual([1, 2])
+  })
+
   it('só existe um aberto por vez', () => {
     expect(() => registro.iniciarBloco(TERCA)).toThrow('Já existe um bloco aberto')
     registro.encerrarBloco(TERCA)
@@ -157,6 +168,16 @@ describe('ranking e histórico', () => {
   it('não muda com a entrega dos prêmios', () => {
     registro.entregar(ANA.id, TERCA)
     expect(placar(registro.lerRanking('KK', null))).toEqual(['1º Ana 1.1', '1º Beto 1.1'])
+  })
+
+  it('deixa de fora o que veio antes de os rankings serem zerados', () => {
+    const zeradoEm = SEGUNDA + 3 * HORA
+    expect(placar(registro.lerRanking('KK', null, zeradoEm))).toEqual(['1º Beto 1.1'])
+    expect(registro.lerRanking('KK', HOJE, zeradoEm).anterior).toBeNull()
+    expect(registro.lerRanking('vitorias', null, TERCA + HORA).colocados).toEqual([])
+    expect(registro.lerMural(zeradoEm)).toEqual([])
+    expect(registro.lerPerfil(ANA.id)?.vitorias).toHaveLength(3)
+    expect(linhas().find(({ nome }) => nome === 'Ana')?.pendente).toContain('1,1 KK')
   })
 
   it('reúne os prêmios especiais no mural, do mais novo para o mais antigo', () => {
