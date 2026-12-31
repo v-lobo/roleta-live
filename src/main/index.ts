@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, shell } from 'electron'
@@ -10,6 +11,8 @@ import {
   type Consultas,
   type Resposta
 } from '../compartilhado/painel'
+import { descreverPagamentos, type ListaDoBloco } from '../compartilhado/vitorias'
+import { RegraViolada } from '../nucleo/regra-violada'
 import { CofreEmArquivo } from './cofre'
 import { abrirBanco } from './dados/banco'
 import { DistribuidorDeInstaladores } from './distribuidor'
@@ -81,6 +84,21 @@ async function procurarPasta(atual: string): Promise<string | null> {
     ...(atual && { defaultPath: atual })
   })
   return filePaths[0] ?? null
+}
+
+async function exportarLista({ bloco, linhas }: ListaDoBloco): Promise<void> {
+  if (!janela) return
+  const { filePath } = await dialog.showSaveDialog(janela, {
+    title: 'Exportar lista',
+    defaultPath: `Lista ${bloco.data}.txt`,
+    filters: [{ name: 'Texto', extensions: ['txt'] }]
+  })
+  if (!filePath) return
+  try {
+    await writeFile(filePath, `${descreverPagamentos(linhas)}\n`.replaceAll('\n', '\r\n'))
+  } catch {
+    throw new RegraViolada('Não foi possível gravar o arquivo. Tente em outra pasta.')
+  }
 }
 
 /** O electron-builder só grava este arquivo quando há um endereço de onde baixar versões novas. */
@@ -174,6 +192,7 @@ function registrarAcoes(programa: Programa): void {
     anularVitoria: (id) => programa.anularVitoria(id),
     entregar: (idDoViewer) => programa.entregar(idDoViewer),
     desfazerEntrega: (idDaEntrega) => programa.desfazerEntrega(idDaEntrega),
+    exportarLista: (idDoBloco) => exportarLista(programa.vitorias.lerLista(idDoBloco)),
     procurarAtualizacao: () => programa.atualizador.procurar(),
     instalarAtualizacao: () => programa.atualizador.instalarAgora()
   }

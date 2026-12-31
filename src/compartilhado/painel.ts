@@ -165,6 +165,8 @@ export interface Acoes {
   anularVitoria(id: number): Promise<Resposta>
   entregar(idDoViewer: string): Promise<Resposta>
   desfazerEntrega(idDaEntrega: number): Promise<Resposta>
+  /** Abre a janela do Windows para gravar em um arquivo o que falta enviar. */
+  exportarLista(idDoBloco: number): Promise<Resposta>
 
   procurarAtualizacao(): Promise<Resposta>
   /** Fecha o programa, instala a versão nova e abre de novo. */
@@ -208,6 +210,7 @@ export const NOMES_DAS_ACOES = [
   'anularVitoria',
   'entregar',
   'desfazerEntrega',
+  'exportarLista',
   'procurarAtualizacao',
   'instalarAtualizacao'
 ] as const satisfies (keyof Acoes)[]

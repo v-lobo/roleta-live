@@ -90,7 +90,7 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 
 - **Bloco:** controle do sorteio, participantes, resgate e disputas externas. A barra mostra quantos sorteios e vitórias o bloco já teve. Um sorteio conta a partir do primeiro giro, não importa quantos vencedores tenha. Os ajustes da roleta (tipo, tamanho, tempos, som e lista na tela) ficam nela antes e durante o sorteio.
 - **Rodapé, em todas as telas:** endereço da roleta, que pode ficar escondido, e o botão que esconde ou mostra a roleta no OBS. O sorteio continua normalmente enquanto ela está escondida. Ao abrir, o programa sempre a mostra.
-- **Lista:** nick, total pendente e o botão "enviado". Quem tem pendência antiga aparece mesmo sem ter vencido hoje. Cada linha abre o que a pessoa ganhou hoje, com o total e cada vitória, para corrigir ou anular. Blocos antigos podem ser consultados, e o programa abre a lista sozinho quando o bloco é encerrado.
+- **Lista:** nick, total pendente e o botão "enviado", em linhas baixas para caber muita gente. Os nomes com o que falta enviar podem ser copiados ou exportados em `.txt`, um por linha. Quem tem pendência antiga aparece mesmo sem ter vencido hoje. Cada linha abre o que a pessoa ganhou hoje, com o total e cada vitória, para corrigir ou anular. Blocos antigos podem ser consultados, e o programa abre a lista sozinho quando o bloco é encerrado.
 - **Rankings:** tela cheia para mostrar na live, com pódio animado para os 3 primeiros e lista até o 10º. No painel aparece o mesmo quadro, em tamanho menor.
   - Critérios: KK, DD e número de vitórias. Empates dividem a posição.
   - Períodos: diário, semanal (segunda a domingo), mensal e all time, com navegação pelos anteriores que tiveram vitórias.

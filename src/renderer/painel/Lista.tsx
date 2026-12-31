@@ -1,10 +1,11 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { descreverPremio, type Premio } from '../../compartilhado/sorteio'
 import {
   descreverData,
   descreverHora,
   descreverHorario,
   descreverOrigem,
+  descreverPagamentos,
   descreverTotal,
   estaVazio,
   lerDia,
@@ -12,6 +13,7 @@ import {
   type Bloco,
   type Entrega,
   type LinhaDaLista,
+  type ListaDoBloco,
   type Vitoria
 } from '../../compartilhado/vitorias'
 import { BotaoComPergunta } from './BotaoComPergunta'
@@ -73,9 +75,12 @@ export function Lista({
               : `Falta enviar para ${aEnviar === 1 ? '1 pessoa' : `${aEnviar} pessoas`}`}
           </span>
         )}
-        <button aria-expanded={adicionando} onClick={() => setAdicionando(!adicionando)}>
-          {adicionando ? 'Fechar' : 'Adicionar vitória'}
-        </button>
+        <div className="botoes">
+          <LevarLista lista={lista} pedir={pedir} />
+          <button aria-expanded={adicionando} onClick={() => setAdicionando(!adicionando)}>
+            {adicionando ? 'Fechar' : 'Adicionar vitória'}
+          </button>
+        </div>
       </div>
 
       {adicionando && (
@@ -119,6 +124,35 @@ export function Lista({
         </table>
       )}
     </main>
+  )
+}
+
+/** Os nomes e o que falta enviar, para pagar fora do programa. */
+function LevarLista({ lista: { bloco, linhas }, pedir }: { lista: ListaDoBloco; pedir: Pedir }) {
+  const texto = descreverPagamentos(linhas)
+  const [copiou, setCopiou] = useState(false)
+  useEffect(() => {
+    if (!copiou) return
+    const relogio = setTimeout(() => setCopiou(false), 2_000)
+    return () => clearTimeout(relogio)
+  }, [copiou])
+
+  return (
+    <>
+      <button
+        className="copiar-lista"
+        disabled={!texto}
+        onClick={async () => setCopiou(await pedir(window.pokeroleta.copiar(texto)))}
+      >
+        {copiou ? 'Copiada!' : 'Copiar lista'}
+      </button>
+      <button
+        disabled={!texto}
+        onClick={() => void pedir(window.pokeroleta.exportarLista(bloco.id))}
+      >
+        Exportar .txt
+      </button>
+    </>
   )
 }
 
@@ -176,7 +210,12 @@ function LinhaDoVencedor({
         </th>
         <td>
           {temPendencia ? <strong>{descreverTotal(pendente)}</strong> : '–'}
-          {deOutros.some((v) => !v.entrega) && <span className="de-fora">inclui outros blocos</span>}
+          {deOutros.some((v) => !v.entrega) && (
+            <>
+              {' '}
+              <span className="de-fora">inclui outros blocos</span>
+            </>
+          )}
         </td>
         <td>
           {temPendencia ? (

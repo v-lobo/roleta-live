@@ -80,6 +80,14 @@ export function descreverTotal(total: Total): string {
   return [...moedas, ...total.especiais].join(' + ')
 }
 
+/** Quem ainda tem algo a receber, um por linha, como "Ana: 5 KK + 10 DD". */
+export function descreverPagamentos(linhas: LinhaDaLista[]): string {
+  return linhas
+    .filter(({ pendente }) => !estaVazio(pendente))
+    .map(({ viewer, pendente }) => `${viewer.nome}: ${descreverTotal(pendente)}`)
+    .join('\n')
+}
+
 export function resumirVitorias(quantas: number, ganho: Total): string {
   return `${quantas === 1 ? '1 vitória' : `${quantas} vitórias`}, com ${descreverTotal(ganho)}`
 }

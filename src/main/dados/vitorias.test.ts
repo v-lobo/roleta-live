@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Conta } from '../../compartilhado/painel'
 import type { Ranking } from '../../compartilhado/ranking'
 import type { Premio } from '../../compartilhado/sorteio'
-import { descreverTotal, type Origem } from '../../compartilhado/vitorias'
+import { descreverPagamentos, descreverTotal, type Origem } from '../../compartilhado/vitorias'
 import { abrirBanco } from './banco'
 import { RegistroDeVitorias } from './vitorias'
 
@@ -225,6 +225,14 @@ describe('entrega', () => {
       { nome: 'Beto', vitorias: 0, noBloco: '', pendente: '1 KK' }
     ])
     expect(() => registro.entregar('ana', TERCA + HORA)).toThrow('Não há nada pendente')
+  })
+
+  it('descreve só o que falta pagar, com as pendências de outros blocos', () => {
+    vencer(BETO, especial('Mew'), TERCA)
+    const descrever = () => descreverPagamentos(registro.lerLista(blocoAtual().id).linhas)
+    expect(descrever().split('\n').sort()).toEqual(['Ana: 5 KK + 10 DD', 'Beto: 1 KK + Mew'])
+    registro.entregar('ana', TERCA + HORA)
+    expect(descrever()).toBe('Beto: 1 KK + Mew')
   })
 
   it('mantém na lista quem recebeu uma pendência antiga, para poder desfazer', () => {
