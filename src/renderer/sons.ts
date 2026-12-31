@@ -58,28 +58,90 @@ const SONS: Record<Som, Nota[]> = {
 
 const FORCA_MAXIMA = 0.35
 
-let contexto: AudioContext | undefined
-let volume = 0
+interface NotaMarcada {
+  fonte: AudioScheduledSourceNode
+  /** No relógio do áudio, em segundos. */
+  inicio: number
+}
 
-/** De 0 a 100. */
-export function mudarVolume(novo: number): void {
-  volume = novo
+interface Aparelho {
+  audio: AudioContext
+  saida: GainNode
+}
+
+let aparelho: Aparelho | undefined
+
+/** De 0 a 100. Vale também para os sons já marcados. */
+export function mudarVolume(volume: number): void {
   // Ligar o áudio leva um instante. Feito aqui, ele não engole o primeiro som.
-  contexto ??= new AudioContext()
+  aparelho ??= ligar()
+  // O ouvido percebe o volume em curva: com o quadrado, a metade soa como metade.
+  aparelho.saida.gain.value = (volume / 100) ** 2 * FORCA_MAXIMA
+}
+
+function ligar(): Aparelho {
+  const audio = new AudioContext()
+  const saida = audio.createGain()
+  saida.connect(audio.destination)
+  // Um navegador comum segura o áudio até alguém usar a página, e não o solta sozinho depois.
+  const liberar = () => {
+    if (audio.state !== 'running') void audio.resume()
+  }
+  addEventListener('click', liberar)
+  addEventListener('keydown', liberar)
+  return { audio, saida }
+}
+
+/** Se o navegador está segurando o som até alguém clicar na página. */
+export function somEstaBloqueado(): boolean {
+  return aparelho?.audio.state === 'suspended' && aparelho.saida.gain.value > 0
 }
 
 export function tocar(som: Som): void {
-  // Um navegador comum só libera o áudio depois de um clique. No OBS ele já vem liberado.
-  if (!contexto || contexto.state !== 'running' || volume === 0) return
-  const saida = contexto.createGain()
-  // O ouvido percebe o volume em curva: com o quadrado, a metade soa como metade.
-  saida.gain.value = (volume / 100) ** 2 * FORCA_MAXIMA
-  saida.connect(contexto.destination)
-  for (const nota of SONS[som]) tocarNota(contexto, saida, nota)
+  if (aparelho?.audio.state === 'running') tocarNotas(aparelho, som, 0)
 }
 
-function tocarNota(audio: AudioContext, saida: AudioNode, nota: Nota): void {
-  const inicio = audio.currentTime + nota.em
+/**
+ * Marca todos os sons de uma vez no relógio do áudio, em milissegundos desde a época. Com a janela
+ * coberta por outra, o navegador atrasa os desenhos e os outros relógios. Devolve como cancelar.
+ */
+export function marcarSons(sons: { em: number; som: Som }[]): () => void {
+  if (!aparelho) return () => undefined
+  const { audio, saida } = aparelho
+  let marcadas: NotaMarcada[] = []
+  // A nota que já começou vai até o fim: cortada no meio, ela estala.
+  const cancelar = () => {
+    for (const { fonte, inicio } of marcadas) if (inicio > audio.currentTime) fonte.stop()
+    marcadas = []
+  }
+  // Se o áudio só for liberado no meio, o que ainda não passou é marcado nessa hora.
+  const marcar = () => {
+    cancelar()
+    if (audio.state !== 'running') return
+    const agora = Date.now()
+    marcadas = sons
+      .filter(({ em }) => em - agora > -100)
+      .flatMap(({ em, som }) => tocarNotas({ audio, saida }, som, Math.max(0, em - agora) / 1000))
+  }
+  marcar()
+  audio.addEventListener('statechange', marcar)
+  return () => {
+    audio.removeEventListener('statechange', marcar)
+    cancelar()
+  }
+}
+
+function tocarNotas({ audio, saida }: Aparelho, som: Som, daquiA: number): NotaMarcada[] {
+  return SONS[som].map((nota) => tocarNota(audio, saida, nota, audio.currentTime + daquiA))
+}
+
+function tocarNota(
+  audio: AudioContext,
+  saida: AudioNode,
+  nota: Nota,
+  comeco: number
+): NotaMarcada {
+  const inicio = comeco + nota.em
   const fim = inicio + nota.dura
   const envelope = audio.createGain()
   envelope.gain.setValueAtTime(nota.forca, inicio)
@@ -96,6 +158,7 @@ function tocarNota(audio: AudioContext, saida: AudioNode, nota: Nota): void {
   fonte.connect(envelope)
   fonte.start(inicio)
   fonte.stop(fim)
+  return { fonte, inicio }
 }
 
 function criarChiado(audio: AudioContext, segundos: number): AudioBufferSourceNode {

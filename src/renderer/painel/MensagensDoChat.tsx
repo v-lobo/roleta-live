@@ -1,19 +1,18 @@
 import { useState } from 'react'
 import {
   ACONTECIMENTOS,
+  acharQuemFala,
   explicarSilencio,
   MENSAGENS_INICIAIS,
   type Campo,
-  type Mensagem,
-  type QuemFala
+  type Mensagem
 } from '../../compartilhado/mensagens'
-import type { EstadoDoPainel } from '../../compartilhado/painel'
+import type { EstadoDoPainel, QualConta } from '../../compartilhado/painel'
 import { Conexao } from './Conexao'
 import { Opcoes } from './Opcoes'
 import type { Pedir } from './Painel'
 
-const QUEM_FALA: { valor: QuemFala; nome: string }[] = [
-  { valor: 'ninguem', nome: 'Ninguém' },
+const QUEM_FALA: { valor: QualConta; nome: string }[] = [
   { valor: 'streamer', nome: 'Minha conta' },
   { valor: 'bot', nome: 'Conta do bot' }
 ]
@@ -40,6 +39,10 @@ export function MensagensDoChat({ estado, pedir }: { estado: EstadoDoPainel; ped
         mudar={(quemFala) => void pedir(window.pokeroleta.mudarQuemFala(quemFala))}
       />
       <QuemEstaFalando estado={estado} pedir={pedir} />
+      <p className="apoio">
+        A mesma conta anuncia os sorteios e responde à troca de sprites. Desmarque abaixo o que não
+        quiser anunciar.
+      </p>
 
       {ACONTECIMENTOS.map(({ id, nome, campos }) => {
         const atual = mensagens.textos[id]
@@ -68,25 +71,28 @@ function QuemEstaFalando({ estado, pedir }: { estado: EstadoDoPainel; pedir: Ped
     setEnviada(await pedir(window.pokeroleta.testarMensagem()))
   }
 
-  if (quemFala === 'ninguem') {
+  const quem = quemFala === 'bot' ? bot : conta
+  const substituta = quemFala !== acharQuemFala(quemFala, bot) && !explicarSilencio(conta) && (
+    <p className="apoio">Enquanto o bot não pode falar, as mensagens saem pela sua conta.</p>
+  )
+  if (quem.tipo !== 'conectada') {
     return (
-      <p className="apoio">
-        {estado.trocaPeloChat
-          ? 'O PokeRoleta não anuncia os sorteios. Só as respostas da troca de sprites saem, pela sua conta.'
-          : 'O PokeRoleta não escreve nada no chat.'}
-      </p>
+      <>
+        <Conexao qual={quemFala} conta={quem} pedir={pedir} />
+        {substituta}
+      </>
     )
   }
 
-  const quem = quemFala === 'bot' ? bot : conta
-  if (quem.tipo !== 'conectada') return <Conexao qual={quemFala} conta={quem} pedir={pedir} />
-
-  const silencio = explicarSilencio(quemFala, conta, bot)
+  const silencio = explicarSilencio(quem)
   return (
     <div className="quem-fala">
-      <p>
-        As mensagens saem como <strong>{quem.usuario.nome}</strong>.
-      </p>
+      {!silencio && (
+        <p>
+          As mensagens saem como <strong>{quem.usuario.nome}</strong>.
+        </p>
+      )}
+      {substituta}
       {silencio ? (
         <>
           <p className="aviso">{silencio}</p>

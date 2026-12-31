@@ -45,6 +45,10 @@ export class ComandosDoChat {
       if (quantos === null) return this.#recusar(autor, explicarUso('!tokenstodos quantidade'))
       return this.#darATodos(quantos)
     }
+    if (comando.tipo === 'tokens-de-todos') {
+      if (quantos === null) return this.#recusar(autor, explicarUso('!setartokens quantidade', 0))
+      return this.#mudarTokensDeTodos(quantos)
+    }
     if (quantos === null || !comando.nick) {
       return this.#recusar(autor, explicarUso('!token nick quantidade'))
     }
@@ -95,13 +99,23 @@ export class ComandosDoChat {
   }
 
   async #darATodos(quantos: number): Promise<void> {
-    // Sem a lista do chat, quem ainda não escreveu nada fica de fora, mas os outros recebem.
-    const noChat = await this.#listarChat().catch(() => [])
-    this.#viewers.darTokensATodos(noChat, quantos, Date.now())
+    this.#viewers.darTokensATodos(await this.#listarQuemEsta(), quantos, Date.now())
     this.#aoMudar()
     this.#responder(
       `Todo mundo ganhou ${contar(quantos)}! Para trocar de sprite, digite !sprite e o número dele.`
     )
+  }
+
+  async #mudarTokensDeTodos(tokens: number): Promise<void> {
+    this.#viewers.mudarTokensDeTodos(await this.#listarQuemEsta(), tokens, Date.now())
+    this.#aoMudar()
+    const ajuda = tokens > 0 ? ' Para trocar de sprite, digite !sprite e o número dele.' : ''
+    this.#responder(`Agora todo mundo tem ${contar(tokens)}!${ajuda}`)
+  }
+
+  /** Sem a lista do chat, quem ainda não escreveu nada fica de fora, mas os outros não. */
+  #listarQuemEsta(): Promise<Conta[]> {
+    return this.#listarChat().catch(() => [])
   }
 
   #recusar({ id, nome }: Autor, motivo: string): void {
@@ -116,8 +130,8 @@ function contar(tokens: number): string {
   return tokens === 1 ? '1 token' : `${tokens} tokens`
 }
 
-function explicarUso(comando: string): string {
-  return `use ${comando}. A quantidade vai de 1 a ${MAXIMO_POR_COMANDO}.`
+function explicarUso(comando: string, minimo = 1): string {
+  return `use ${comando}. A quantidade vai de ${minimo} a ${MAXIMO_POR_COMANDO}.`
 }
 
 /** Aceita "7" para o arquivo "007.webp". */

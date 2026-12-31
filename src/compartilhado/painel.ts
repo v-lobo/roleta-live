@@ -1,4 +1,4 @@
-import type { Acontecimento, Mensagem, Mensagens, QuemFala } from './mensagens'
+import type { Acontecimento, Mensagem, Mensagens } from './mensagens'
 import type { EstadoDosMonstros } from './monstros'
 import type { Intervalo } from './periodo'
 import type { Criterio, Ranking } from './ranking'
@@ -134,7 +134,7 @@ export interface Acoes {
   bloquearNick(nick: string): Promise<Resposta>
   desbloquearConta(id: string): Promise<Resposta>
   gravarAtalhos(atalhos: Premio[]): Promise<Resposta>
-  mudarQuemFala(quemFala: QuemFala): Promise<Resposta>
+  mudarQuemFala(quemFala: QualConta): Promise<Resposta>
   /** Só o que mudou. Duas edições seguidas não podem desfazer uma à outra. */
   mudarMensagem(acontecimento: Acontecimento, mudanca: Partial<Mensagem>): Promise<Resposta>
   /** Escreve uma mensagem de teste no chat, pela conta escolhida. */

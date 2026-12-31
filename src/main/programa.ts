@@ -1,12 +1,11 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { ENDERECO_DA_ROLETA, PORTA_DA_ROLETA } from '../compartilhado/enderecos'
 import {
-  escolherQuemResponde,
+  acharQuemFala,
   explicarSilencio,
   type Acontecimento,
   type Mensagem,
-  type Mensagens,
-  type QuemFala
+  type Mensagens
 } from '../compartilhado/mensagens'
 import type {
   Conta,
@@ -395,7 +394,7 @@ export class Programa {
     this.#avisar()
   }
 
-  mudarQuemFala(quemFala: QuemFala): void {
+  mudarQuemFala(quemFala: QualConta): void {
     this.#gravarMensagens({ ...this.#mensagens, quemFala })
   }
 
@@ -413,8 +412,7 @@ export class Programa {
   }
 
   async testarMensagem(): Promise<void> {
-    if (this.#mensagens.quemFala === 'ninguem') throw new RegraViolada('Escolha quem fala no chat.')
-    await this.#falar('Teste do PokeRoleta: as mensagens do sorteio vão aparecer aqui.')
+    await this.#falar('Teste do PokeRoleta: as mensagens vão aparecer aqui.')
   }
 
   gravarVolume(volume: number): void {
@@ -517,21 +515,19 @@ export class Programa {
   }
 
   get #contaQueFala(): ContaTwitch {
-    return this.contas[escolherQuemResponde(this.#mensagens.quemFala)]
+    return this.contas[acharQuemFala(this.#mensagens.quemFala, this.contas.bot.estado)]
   }
 
   /** Uma falha aqui vira um aviso no painel e nunca atrapalha o sorteio. */
   #anunciar(acontecimento: Acontecimento, sorteio: Sorteio): void {
     const { ligada, texto } = this.#mensagens.textos[acontecimento]
-    if (this.#mensagens.quemFala === 'ninguem' || !ligada) return
-    void this.#falar(preencher(texto, sorteio)).catch(() => undefined)
+    if (ligada) void this.#falar(preencher(texto, sorteio)).catch(() => undefined)
   }
 
   async #falar(texto: string): Promise<void> {
     try {
-      const quem = escolherQuemResponde(this.#mensagens.quemFala)
-      const silencio = explicarSilencio(quem, this.contas.streamer.estado, this.contas.bot.estado)
       const { estado } = this.#contaQueFala
+      const silencio = explicarSilencio(estado)
       if (silencio || estado.tipo !== 'conectada') throw new RegraViolada(silencio ?? '')
       if (!this.#idDoCanal) throw new RegraViolada('Conecte a conta do canal.')
       await this.#locutor.dizer(estado.usuario.id, texto)

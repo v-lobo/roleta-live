@@ -1106,6 +1106,24 @@ main.viewers {
   margin: 0;
 }
 
+.endereco {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.olho {
+  display: grid;
+}
+
+.olho svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .visibilidade {
   margin-left: auto;
   padding: 5px 14px;

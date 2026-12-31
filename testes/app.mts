@@ -174,13 +174,10 @@ try {
   await painel.getByText('0 vitórias').waitFor()
 
   // Quem fala no chat: a conta do canal, que precisa autorizar de novo, ou um bot
-  await abrirAba('Configurações')
-  await escolher('Minha conta')
-  await painel.getByText('Falta autorizar Streamer a escrever no chat.').last().waitFor()
-  await abrirAba('Bloco')
   await painel.getByText('As mensagens não estão saindo no chat.').waitFor()
   await fotografar(painel, '03-sem-mensagens')
   await clicar('Resolver')
+  await painel.getByText('Falta autorizar Streamer a escrever no chat.').last().waitFor()
   twitch.semFalar = false
   twitch.autorizado = false
   await clicar('Autorizar na Twitch')
@@ -192,13 +189,14 @@ try {
   await clicar('Enviar mensagem de teste')
   await painel.getByText('Enviada', { exact: true }).waitFor()
   await escolher('Conta do bot')
+  await painel.getByText('as mensagens saem pela sua conta').waitFor()
   await fotografar(painel, '03-conectar-bot')
   twitch.entrando = BOT
   await clicar('Conectar o bot')
   await painel.getByText('As mensagens saem como PokeBot.').waitFor()
   await clicar('Enviar mensagem de teste')
   for (let vez = 0; vez < 40 && twitch.ditas.length < 2; vez++) await painel.waitForTimeout(50)
-  const doTeste = 'Teste do PokeRoleta: as mensagens do sorteio vão aparecer aqui.'
+  const doTeste = 'Teste do PokeRoleta: as mensagens vão aparecer aqui.'
   assert.deepEqual(lerFalas(), [`Streamer: ${doTeste}`, `PokeBot: ${doTeste}`])
   twitch.ditas = []
 
@@ -639,9 +637,9 @@ try {
   await painel.getByRole('searchbox', { name: 'Buscar viewer' }).fill('nightbot')
   await painel.getByText('Nenhum viewer com "nightbot" no nick.').waitFor()
 
-  // Tokens pelo chat: cada operação é confirmada, mesmo sem anunciar os sorteios
+  // Tokens pelo chat: cada operação é confirmada pela mesma conta que anuncia os sorteios
   await abrirAba('Configurações')
-  await escolher('Ninguém')
+  await escolher('Minha conta')
   await abrirAba('Sprites')
   await painel.getByLabel('Deixar os viewers trocarem de sprite com tokens').click()
   await painel.getByText('confirmado no chat por Streamer').waitFor()
@@ -659,11 +657,20 @@ try {
   await painel.getByLabel('Tokens para trocar de sprite').fill('5')
   await clicar('Gravar')
   await esperarFalas(3)
+  twitch.falar({ id: CANAL.id, nome: CANAL.nome, texto: '!setartokens 1' })
+  await esperarFalas(4)
   assert.deepEqual(lerFalas(), [
     'Streamer: @Novato ganhou 2 tokens e agora tem 2! Para trocar de sprite, digite !sprite e o número dele.',
     'Streamer: @Novato, agora você está com o sprite 25! Resta 1 token.',
-    'Streamer: @Novato, agora você tem 5 tokens.'
+    'Streamer: @Novato, agora você tem 5 tokens.',
+    'Streamer: Agora todo mundo tem 1 token! Para trocar de sprite, digite !sprite e o número dele.'
   ])
+
+  // O endereço da roleta pode ficar escondido
+  await clicar('Esconder endereço')
+  assert.equal(await painel.getByText('/roleta').count(), 0)
+  await clicar('Mostrar endereço')
+  await painel.getByText('/roleta').waitFor()
   await abrirAba('Bloco')
 
   // Sprites do streamer: entram na roleta e nos rankings, mas nunca no meio de um sorteio

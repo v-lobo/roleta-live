@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { acharMonstro, type Trocas } from '../../compartilhado/monstros'
+import { RAIO_DA_RODA } from '../../compartilhado/roleta'
 import type { Colecao } from './colecao'
 import { COROA } from './coroa'
 import { somarCasas, type FaseDeGiro } from './movimento'
@@ -123,8 +124,6 @@ export function pintarRoda(
   textura.colorSpace = T.SRGBColorSpace
   return textura
 }
-
-export const RAIO_DA_RODA = 421
 
 export function criarRoda() {
   const roda = new T.Group()

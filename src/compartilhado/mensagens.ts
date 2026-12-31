@@ -6,15 +6,13 @@ export type Acontecimento = 'aberto' | 'sorteado' | 'capturado' | 'escapou' | 'e
 /** O que pode ser escrito entre chaves em um texto, como {premio}. */
 export type Campo = 'premio' | 'palavra' | 'nick' | 'chance' | 'prazo' | 'vencedores'
 
-export type QuemFala = 'ninguem' | 'streamer' | 'bot'
-
 export interface Mensagem {
   ligada: boolean
   texto: string
 }
 
 export interface Mensagens {
-  quemFala: QuemFala
+  quemFala: QualConta
   textos: Record<Acontecimento, Mensagem>
 }
 
@@ -31,7 +29,7 @@ export const ACONTECIMENTOS: { id: Acontecimento; nome: string; campos: Campo[] 
 ]
 
 export const MENSAGENS_INICIAIS: Mensagens = {
-  quemFala: 'ninguem',
+  quemFala: 'streamer',
   textos: {
     aberto: {
       ligada: true,
@@ -57,25 +55,14 @@ export const MENSAGENS_INICIAIS: Mensagens = {
   }
 }
 
-/**
- * Quem responde aos comandos do chat. Eles precisam de resposta mesmo quando o streamer não quer que os
- * sorteios sejam anunciados, e aí ela sai pela conta dele.
- */
-export function escolherQuemResponde(quemFala: QuemFala): QualConta {
-  return quemFala === 'bot' ? 'bot' : 'streamer'
+/** A conta que escreve tudo no chat. A do streamer assume enquanto a do bot não puder. */
+export function acharQuemFala(escolhida: QualConta, bot: EstadoDaConta): QualConta {
+  return escolhida === 'bot' && !explicarSilencio(bot) ? 'bot' : 'streamer'
 }
 
-/** Por que as mensagens não vão sair, ou null se está tudo certo ou se elas estão desligadas. */
-export function explicarSilencio(
-  quemFala: QuemFala,
-  streamer: EstadoDaConta,
-  bot: EstadoDaConta
-): string | null {
-  if (quemFala === 'ninguem') return null
-  const conta = quemFala === 'bot' ? bot : streamer
+/** Por que a conta não consegue escrever no chat, ou null se está tudo certo. */
+export function explicarSilencio(conta: EstadoDaConta): string | null {
   if (conta.tipo === 'expirada') return `O login de ${conta.usuario.nome} expirou.`
-  if (conta.tipo !== 'conectada') {
-    return quemFala === 'bot' ? 'A conta do bot está desconectada.' : 'A sua conta está desconectada.'
-  }
+  if (conta.tipo !== 'conectada') return 'A conta está desconectada.'
   return conta.podeFalar ? null : `Falta autorizar ${conta.usuario.nome} a escrever no chat.`
 }

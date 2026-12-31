@@ -55,6 +55,25 @@ export function acharCasa(giro: FaseDeGiro, avanco: number): number {
   return casa === -1 ? casas.length - 1 : casa
 }
 
+/** O intervalo mínimo entre dois nomes na placa. Mais rápido que isso, ninguém lê nem ouve. */
+export const PAUSA_ENTRE_NOMES_MS = 90
+
+/** Os instantes em que o ponteiro muda de casa, no mesmo passo em que a tela é desenhada. */
+export function listarPassos(giro: FaseDeGiro): number[] {
+  const passos: number[] = []
+  let casa = acharCasa(giro, 0)
+  let ultimo = Number.NEGATIVE_INFINITY
+  for (let agora = giro.inicio; agora < giro.paraEm; agora += 1000 / 60) {
+    if (agora - ultimo < PAUSA_ENTRE_NOMES_MS) continue
+    const atual = acharCasa(giro, calcularAvanco(giro, agora))
+    if (atual === casa) continue
+    passos.push(agora)
+    casa = atual
+    ultimo = agora
+  }
+  return passos
+}
+
 export function somarCasas(casas: Casa[]): number {
   return casas.reduce((soma, { peso }) => soma + peso, 0)
 }

@@ -77,6 +77,7 @@ it('não cobra por um sprite que não existe ou que a pessoa já usa', async () 
 it('só o streamer e os moderadores dão tokens', async () => {
   await falar(ANA, '!token ana 10')
   await falar(ANA, '!tokenstodos 10')
+  await falar(ANA, '!setartokens 10')
   expect(viewers.lerTokens('ana')).toBe(0)
   expect(respostas).toEqual([])
   await falar(MOD, '!token ana 10')
@@ -91,6 +92,21 @@ it('dá a todos, inclusive a quem está no chat sem escrever', async () => {
   listarChat.mockRejectedValue(new Error('sem rede'))
   await falar(MOD, '!tokenstodos 1')
   expect(viewers.lerTokens('ana')).toBe(4)
+})
+
+it('deixa todos com o mesmo total, sem somar', async () => {
+  viewers.darTokens(ANA, 7)
+  listarChat.mockResolvedValue([{ id: 'calado', nome: 'Calado' }])
+  await falar(MOD, '!setartokens 2')
+  expect(['ana', 'calado', 'mod'].map((id) => viewers.lerTokens(id))).toEqual([2, 2, 2])
+  await falar(MOD, '!setartokens 0')
+  expect(viewers.lerTokens('ana')).toBe(0)
+  await falar(MOD, '!setartokens')
+  expect(respostas).toEqual([
+    'Agora todo mundo tem 2 tokens! Para trocar de sprite, digite !sprite e o número dele.',
+    'Agora todo mundo tem 0 tokens!',
+    '@Mod, use !setartokens quantidade. A quantidade vai de 0 a 1000.'
+  ])
 })
 
 it('confirma cada token dado, pelo chat ou pelo painel', async () => {

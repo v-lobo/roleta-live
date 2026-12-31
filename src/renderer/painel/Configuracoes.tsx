@@ -16,7 +16,10 @@ export function Configuracoes({ estado, pedir }: { estado: EstadoDoPainel; pedir
           <ol className="passos">
             <li>No OBS, adicione uma fonte do tipo Navegador.</li>
             <li>No campo URL, cole o endereço que fica no rodapé desta janela.</li>
-            <li>Use 1280 de largura e 720 de altura. Depois, posicione e redimensione à vontade.</li>
+            <li>
+              Use 1280 de largura e 720 de altura, ou a medida que aparecer nos ajustes da roleta.
+              Depois, posicione e redimensione à vontade.
+            </li>
             <li>Marque “Controlar áudio via OBS” para o som da roleta entrar no mixer.</li>
           </ol>
         </section>

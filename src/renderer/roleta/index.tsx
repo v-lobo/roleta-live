@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { CenaDaRoleta } from '../../compartilhado/roleta'
-import { mudarVolume } from '../sons'
+import { mudarVolume, somEstaBloqueado } from '../sons'
 import { Cena } from './Cena'
 import { enquadrar } from './quadro'
 import './roleta.css'
@@ -9,11 +9,9 @@ import './roleta.css'
 function Roleta() {
   const [cena, setCena] = useState<CenaDaRoleta | null>(null)
 
-  const comLista = Boolean(cena?.lista)
-
   useLayoutEffect(() => {
     const ajustar = () => {
-      const { escala, largura, altura, desvio } = enquadrar(comLista)
+      const { escala, largura, altura, desvio } = enquadrar(cena)
       const { style } = document.documentElement
       style.setProperty('--escala', String(escala))
       style.setProperty('--largura', `${largura}px`)
@@ -23,7 +21,7 @@ function Roleta() {
     ajustar()
     window.addEventListener('resize', ajustar)
     return () => window.removeEventListener('resize', ajustar)
-  }, [comLista])
+  }, [cena])
 
   useEffect(() => {
     const eventos = new EventSource('/eventos')
@@ -51,7 +49,25 @@ function Roleta() {
     return () => eventos.close()
   }, [])
 
-  return cena && <Cena key={cena.id} cena={cena} />
+  return (
+    cena && (
+      <>
+        <Cena key={cena.id} cena={cena} />
+        <AvisoDeSom />
+      </>
+    )
+  )
+}
+
+/** Um navegador comum só solta o som depois de um clique na página. No OBS o aviso nunca aparece. */
+function AvisoDeSom() {
+  const [bloqueado, setBloqueado] = useState(false)
+  useEffect(() => {
+    if ('obsstudio' in window) return
+    const relogio = setInterval(() => setBloqueado(somEstaBloqueado()), 1000)
+    return () => clearInterval(relogio)
+  }, [])
+  return bloqueado && <button className="aviso-de-som">Clique para ligar o som</button>
 }
 
 const raiz = document.getElementById('raiz')

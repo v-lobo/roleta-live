@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import {
   LIMITES_DO_RITMO,
+  medirFonte,
   TAMANHOS_DA_ROLETA,
   type TelaDaRoleta
 } from '../../compartilhado/roleta'
@@ -33,6 +34,8 @@ export function AjustesDaRoleta({
   children?: ReactNode
 }) {
   const { ritmo, tamanho, mostrarParticipantes } = tela
+  const fonte = medirFonte(roleta, tamanho, mostrarParticipantes)
+  const fonteInicial = medirFonte(roleta, 'pequena', false)
   const mudar = (mudanca: Partial<TelaDaRoleta>) =>
     void pedir(window.pokeroleta.mudarTela(mudanca))
 
@@ -76,9 +79,10 @@ export function AjustesDaRoleta({
         </label>
       </div>
       {girando && <p className="apoio">Os tempos valem a partir do próximo giro.</p>}
-      {mostrarParticipantes && (
+      {fonte.largura !== fonteInicial.largura && (
         <p className="apoio">
-          Com a lista, use 1616 de largura e 720 de altura na fonte do OBS. Assim o resto não diminui.
+          Com estes ajustes, use {fonte.largura} de largura e {fonte.altura} de altura na fonte do
+          OBS. Em uma fonte menor nada é cortado, mas tudo diminui para caber.
         </p>
       )}
     </section>

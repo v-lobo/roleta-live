@@ -5,7 +5,7 @@ import { Chamada } from './Chamada'
 import { Giro, type Pintor } from './Giro'
 import { Lista } from './Lista'
 import { montarPalco } from './palco'
-import { ESCALAS } from './quadro'
+import { acharEscalas, enquadrar } from './quadro'
 
 /** Por quanto tempo o resultado fica na tela antes de ela voltar a chamar gente. */
 const RESULTADO_MS = { capturado: 12_000, escapou: 8_000 }
@@ -68,6 +68,7 @@ export function Cena({ cena }: { cena: CenaDaRoleta }) {
   }, [])
 
   const tipo = fase.tipo === 'girando' ? fase.roleta : fase.tipo
+  const { arena, faixa } = acharEscalas(dados)
   const inicio = 'inicio' in fase ? fase.inicio : 'em' in fase ? fase.em : fim
   const estilo = useMemo(
     () => ({ '--desde': `${inicio === null ? 0 : inicio - Date.now()}ms` }) as CSSProperties,
@@ -78,8 +79,9 @@ export function Cena({ cena }: { cena: CenaDaRoleta }) {
       className={`cena ${tipo} ${falhou ? 'sem-webgl' : ''}`}
       style={
         {
-          '--arena': ESCALAS[dados.tamanho].arena,
-          '--faixa': ESCALAS[dados.tamanho].faixa
+          '--arena': arena,
+          '--faixa': faixa,
+          '--sobra': `${enquadrar(dados).sobra}px`
         } as CSSProperties
       }
     >

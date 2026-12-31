@@ -267,8 +267,9 @@ footer svg {
 }
 .entrada {
   width: 688px;
-  left: 66px;
-  top: 771px;
+  /* Embaixo da arena, no meio dela. */
+  left: calc(66px - 351px * (var(--arena) - 1));
+  top: calc(771px + var(--sobra) / 2);
   height: 91px;
   padding: 0 28px;
   animation: chegada 0.4s backwards cubic-bezier(0.12, 0.86, 0.32, 1.29);
@@ -401,7 +402,7 @@ footer svg {
   bottom: calc(50% + 243px * var(--faixa));
 }
 .faixa .placa {
-  /* Na gigante, cobre um pouco da seta para não passar da borda da tela. */
+  /* Nas maiores, cobre um pouco da seta para não passar da borda da tela. */
   top: min(50% + 252px * var(--faixa), 728px);
   min-height: 150px;
 }
@@ -526,10 +527,16 @@ footer svg {
 }
 .comemoracao {
   position: absolute;
-  inset: 0;
+  left: calc(800px + var(--desvio) - var(--largura) / 2);
+  right: calc(800px - var(--desvio) - var(--largura) / 2);
+  top: calc(450px - var(--altura) / 2);
+  height: var(--altura);
   z-index: 6;
   pointer-events: none;
   animation: sumir 0.5s calc(var(--desde) + 4.4s) forwards;
+}
+.comemoracao.com-lista {
+  right: 0;
 }
 .comemoracao i {
   position: absolute;
@@ -546,7 +553,7 @@ footer svg {
 }
 .fita {
   position: absolute;
-  inset: 285px -20px auto;
+  inset: 50% -20px auto;
   padding: 30px 60px;
   color: #fff;
   background: linear-gradient(100deg, #cf3f73, #ff8a2b 48%, #cf3f73);
@@ -555,7 +562,7 @@ footer svg {
   box-shadow:
     0 14px 0 #60266d,
     0 30px 60px #00213c88;
-  transform: rotate(-3deg);
+  transform: translateY(-50%) rotate(-3deg);
   animation: abrir-fita 0.45s calc(var(--desde) + 0.1s) backwards
     cubic-bezier(0.16, 0.9, 0.3, 1.25);
 }
@@ -603,12 +610,12 @@ footer svg {
     transform: translate(0, 0) rotate(0) rotateX(0);
   }
   to {
-    transform: translate(var(--vento), 1020px) rotate(540deg) rotateX(900deg);
+    transform: translate(var(--vento), calc(var(--altura) + 120px)) rotate(540deg) rotateX(900deg);
   }
 }
 @keyframes abrir-fita {
   from {
-    transform: rotate(-3deg) scale(1, 0);
+    transform: translateY(-50%) rotate(-3deg) scale(1, 0);
     opacity: 0;
   }
 }
@@ -685,6 +692,20 @@ footer svg {
     opacity: 0;
   }
 }
+.aviso-de-som {
+  position: fixed;
+  right: 14px;
+  bottom: 10px;
+  padding: 10px 22px;
+  border: 3px solid #fff3a0;
+  border-radius: 30px;
+  background: #60266d;
+  color: #fff;
+  font:
+    800 18px/1.2 Nunito,
+    sans-serif;
+  cursor: pointer;
+}
 .sem-webgl .palco,
 .sem-webgl .orbita,
 .sem-webgl .disco,
@@ -696,7 +717,7 @@ footer svg {
 .sem-webgl .placa,
 .sem-webgl .valendo,
 .sem-webgl .entrada {
-  left: 0;
+  left: calc(var(--sobra) * -1);
   right: 0;
   margin: auto;
 }
