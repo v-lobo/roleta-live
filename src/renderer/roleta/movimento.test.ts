@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { Casa } from '../../compartilhado/sorteio'
-import { projetar } from './trilho'
-import { acharAngulo, acharCasa, acharPosicao, calcularAvanco, type FaseDeGiro } from './movimento'
+import { ESCALAS } from '../../compartilhado/roleta'
+import { acharOpacidade, projetar } from './trilho'
+import {
+  acharAngulo,
+  acharCasa,
+  acharPosicao,
+  calcularAvanco,
+  listarPassos,
+  PAUSA_ENTRE_NOMES_MS,
+  type FaseDeGiro
+} from './movimento'
 
 const criarCasas = (...pesos: number[]): Casa[] =>
   pesos.map((peso, i) => ({ id: `${i}`, nome: `${i}`, sub: false, peso }))
@@ -98,6 +107,32 @@ it('dá a volta na faixa quando o giro é longo', () => {
   expect(acharPosicao(giro, 0)).toBeLessThan(-1_000)
   expect(vistas.every((casa) => casa >= 0 && casa < 60)).toBe(true)
   expect(acharCasa(giro, 1)).toBe(52)
+})
+
+it.each(['roda', 'faixa'] as const)('marca os passos da %s cada vez mais espaçados', (roleta) => {
+  const giro = criarGiro({ roleta, casas: criarCasas(1, 1, 1, 1, 1, 1) })
+  const passos = listarPassos(giro)
+  const pausas = passos.slice(1).map((passo, i) => passo - passos[i]!)
+  expect(passos.length).toBeGreaterThan(20)
+  expect(passos[0]).toBeGreaterThanOrEqual(giro.inicio)
+  expect(passos.at(-1)).toBeLessThan(giro.paraEm)
+  expect(Math.min(...pausas)).toBeGreaterThanOrEqual(PAUSA_ENTRE_NOMES_MS)
+  expect(pausas.at(-1)).toBeGreaterThan(pausas[0]!)
+})
+
+it('não marca passos quando só uma pessoa participa', () => {
+  expect(listarPassos(criarGiro({ casas: criarCasas(1), parada: 0 }))).toEqual([])
+})
+
+it('esmaece os cartões da faixa antes da borda, em qualquer tamanho', () => {
+  for (const { faixa } of Object.values(ESCALAS)) {
+    expect(acharOpacidade(0, faixa)).toBe(1)
+    for (let distancia = 0; distancia < 5; distancia += 0.01) {
+      const { x, escala, angulo } = projetar(distancia)
+      const ate = (x + 143 * escala * Math.cos(angulo)) * faixa
+      if (ate > 800) expect(acharOpacidade(distancia, faixa)).toBe(0)
+    }
+  }
 })
 
 it('mantém o marcador dentro do cartão mesmo com a inclinação e o encaixe extremos', () => {

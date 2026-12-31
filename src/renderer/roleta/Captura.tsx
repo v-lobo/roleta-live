@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import type { CenaDaRoleta } from '../../compartilhado/roleta'
 import { descreverChance, descreverTempo, type Fase } from '../../compartilhado/sorteio'
-import { tocar, type Som } from '../sons'
+import { marcarSons, type Som } from '../sons'
 import { calcularResto, useAgora } from '../useAgora'
 import { Comemoracao } from './Comemoracao'
 import { Icone, Texto } from './Texto'
@@ -53,21 +53,17 @@ export function Captura({ cena, fase }: { cena: CenaDaRoleta; fase: FaseDeCaptur
           </footer>
         )}
       </div>
-      {ganhou && <Comemoracao vencedor={sorteado} />}
+      {ganhou && <Comemoracao vencedor={sorteado} cena={cena} />}
     </>
   )
 }
 
 function useSons({ tipo, ...fase }: FaseDeCaptura, comeco: number): void {
   const duracao = 'fim' in fase ? fase.fim - comeco : 0
-  useEffect(() => {
-    const agora = Date.now()
-    const relogios = listarSons(tipo, duracao)
-      .map(([em, som]) => ({ falta: comeco + em - agora, som }))
-      .filter(({ falta }) => falta > -100)
-      .map(({ falta, som }) => setTimeout(() => tocar(som), falta))
-    return () => relogios.forEach(clearTimeout)
-  }, [tipo, comeco, duracao])
+  useEffect(
+    () => marcarSons(listarSons(tipo, duracao).map(([em, som]) => ({ em: comeco + em, som }))),
+    [tipo, comeco, duracao]
+  )
 }
 
 function listarSons(tipo: FaseDeCaptura['tipo'], duracao: number): [number, Som][] {

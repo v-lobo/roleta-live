@@ -6,7 +6,15 @@ import { GradeDeSprites } from './GradeDeSprites'
 import type { Pedir } from './Painel'
 import { TrocaPeloChat } from './TrocaPeloChat'
 
-export function Sprites({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
+export function Sprites({
+  estado,
+  pedir,
+  resolverMensagens
+}: {
+  estado: EstadoDoPainel
+  pedir: Pedir
+  resolverMensagens: () => void
+}) {
   const { emUso, andamento, pasta: ultimaPasta } = estado.monstros
   const comSorteio = estado.sorteio !== null
   const { nomes, importadosEm } = emUso
@@ -63,7 +71,7 @@ export function Sprites({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedi
         )}
       </section>
 
-      <TrocaPeloChat estado={estado} pedir={pedir} />
+      <TrocaPeloChat estado={estado} pedir={pedir} resolverMensagens={resolverMensagens} />
 
       <section>
         <h2>

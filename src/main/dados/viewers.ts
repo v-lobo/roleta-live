@@ -155,14 +155,26 @@ export class RegistroDeViewers {
   /** Dá a todos os que o programa conhece e a quem está no chat agora, mesmo sem ter escrito nada. */
   darTokensATodos(noChat: Conta[], quantos: number, agora: number): void {
     emTransacao(this.#banco, () => {
-      const guardar = this.#banco.prepare(
-        `INSERT INTO viewers (id, nome, desde, visto_em) VALUES (:id, :nome, :agora, :agora)
-         ON CONFLICT (id) DO NOTHING`
-      )
-      for (const { id, nome } of noChat) guardar.run({ id, nome, agora })
+      this.#guardarQuemEsta(noChat, agora)
       this.#banco
         .prepare('UPDATE viewers SET tokens = MIN(tokens + ?, ?)')
         .run(quantos, MAXIMO_DE_TOKENS)
     })
+  }
+
+  /** Deixa todos com o mesmo total, sem somar ao que tinham. Vale para os mesmos de `darTokensATodos`. */
+  mudarTokensDeTodos(noChat: Conta[], tokens: number, agora: number): void {
+    emTransacao(this.#banco, () => {
+      this.#guardarQuemEsta(noChat, agora)
+      this.#banco.prepare('UPDATE viewers SET tokens = ?').run(tokens)
+    })
+  }
+
+  #guardarQuemEsta(noChat: Conta[], agora: number): void {
+    const guardar = this.#banco.prepare(
+      `INSERT INTO viewers (id, nome, desde, visto_em) VALUES (:id, :nome, :agora, :agora)
+       ON CONFLICT (id) DO NOTHING`
+    )
+    for (const { id, nome } of noChat) guardar.run({ id, nome, agora })
   }
 }

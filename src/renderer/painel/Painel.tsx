@@ -65,9 +65,7 @@ export function Painel() {
         oculta={aba !== 'bloco'}
         pedir={pedir}
         abrirLista={() => mudarDeAba('lista')}
-        resolverMensagens={() =>
-          mudarDeAba(estado.mensagens.quemFala === 'ninguem' ? 'sprites' : 'configuracoes')
-        }
+        resolverMensagens={() => mudarDeAba('configuracoes')}
       />
       {aba === 'lista' && (
         <Lista versao={estado.versaoDosDados} atalhos={estado.atalhos} pedir={pedir} />
@@ -82,7 +80,13 @@ export function Painel() {
       {aba === 'historico' && <Historico versao={estado.versaoDosDados} />}
       {aba === 'viewers' && <Viewers estado={estado} pedir={pedir} />}
       {aba === 'configuracoes' && <Configuracoes estado={estado} pedir={pedir} />}
-      {aba === 'sprites' && <Sprites estado={estado} pedir={pedir} />}
+      {aba === 'sprites' && (
+        <Sprites
+          estado={estado}
+          pedir={pedir}
+          resolverMensagens={() => mudarDeAba('configuracoes')}
+        />
+      )}
       <FonteDoObs servidor={estado.servidor} visivel={estado.telaVisivel} pedir={pedir} />
     </div>
   )

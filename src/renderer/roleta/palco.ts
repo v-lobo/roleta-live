@@ -1,14 +1,14 @@
 ﻿import * as T from 'three'
 import { acharMonstro } from '../../compartilhado/monstros'
-import type { CenaDaRoleta } from '../../compartilhado/roleta'
+import { RAIO_DA_RODA, type CenaDaRoleta } from '../../compartilhado/roleta'
 import { criarDestaque, lerColecao, liberar, type Colecao } from './colecao'
 import { criarMiniatura } from './miniatura'
 import { acharAngulo, acharPosicao, calcularAvanco, darVolta } from './movimento'
 import { criarBase, criarBola, volta } from './objetos'
 import { criarParticulas } from './particulas'
-import { enquadrar, ESCALAS } from './quadro'
-import { criarRoda, pintarRoda, RAIO_DA_RODA } from './roda'
-import { projetar } from './trilho'
+import { acharEscalas, enquadrar, mesmoQuadro } from './quadro'
+import { criarRoda, pintarRoda } from './roda'
+import { acharOpacidade, projetar } from './trilho'
 
 const limitar = (n: number) => Math.min(1, Math.max(0, n))
 const suave = (n: number) => limitar(n) ** 2 * (3 - 2 * limitar(n))
@@ -71,10 +71,10 @@ export function montarPalco(
     repintar = true
   })
 
-  let comLista = false
+  let vista: CenaDaRoleta | null = null
   let meio = 0
   const ajustar = () => {
-    const { escala, largura, altura, desvio } = enquadrar(comLista)
+    const { escala, largura, altura, desvio } = enquadrar(vista)
     const nitidez = Math.min(1.2, escala * devicePixelRatio)
     motor.setSize(Math.round(largura * nitidez), Math.round(altura * nitidez), false)
     meio = desvio
@@ -90,9 +90,9 @@ export function montarPalco(
 
   function desenhar(dados: CenaDaRoleta, agora: number, selecionado = 0) {
     const { fase } = dados
-    const escalas = ESCALAS[dados.tamanho]
-    if (comLista !== (dados.lista !== null)) {
-      comLista = !comLista
+    const escalas = acharEscalas(dados)
+    if (!vista || !mesmoQuadro(vista, dados)) {
+      vista = dados
       ajustar()
     }
     const t = agora / 1000
@@ -115,13 +115,14 @@ export function montarPalco(
       y: number,
       lado: number,
       giroY: number,
-      luz = 0
+      luz = 0,
+      opacidade = 1
     ) {
       const b = bonecos[indice]
       if (!b || !colecao || lado < 1) return
       const numero = acharMonstro(id, colecao.nomes, dados.trocas)
       const folha = !giro || avanco === 1 ? destaque.obter(numero) : undefined
-      b.mostrar(numero, luz, agora, folha)
+      b.mostrar(numero, luz, opacidade, agora, folha)
       b.malha.visible = true
       b.malha.position.set(x, y, 110)
       b.malha.scale.setScalar(lado)
@@ -134,9 +135,11 @@ export function montarPalco(
         const indice = Math.floor(posicao) + i - 3
         const casa = giro.casas[darVolta(indice, giro.casas.length)]
         if (!casa) continue
-        const { x, y, angulo, escala } = projetar(indice + 0.5 - posicao)
+        const distancia = indice + 0.5 - posicao
+        const { x, y, angulo, escala } = projetar(distancia)
         const k = escalas.faixa
-        exibir(i, casa.id, x * k, (y + 28 * escala) * k, 216 * escala * k, angulo)
+        const opacidade = acharOpacidade(distancia, k)
+        exibir(i, casa.id, x * k, (y + 28 * escala) * k, 216 * escala * k, angulo, 0, opacidade)
       }
     } else if (giro && naRoda) {
       if (ultimoGiro !== giro.inicio || repintar) {

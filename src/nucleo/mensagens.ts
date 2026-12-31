@@ -36,7 +36,7 @@ export function preencher(texto: string, sorteio: Sorteio): string {
 
 export function conferirMensagens(mensagens: Mensagens): Mensagens {
   const { quemFala, textos } = mensagens
-  if (!['ninguem', 'streamer', 'bot'].includes(quemFala)) {
+  if (!['streamer', 'bot'].includes(quemFala)) {
     throw new RegraViolada('Escolha quem fala no chat.')
   }
   const conferidos = ACONTECIMENTOS.map(({ id, nome, campos }) => {

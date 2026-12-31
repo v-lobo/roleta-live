@@ -5,7 +5,8 @@ import {
   type Fase,
   type Participante,
   type Ritmo,
-  type Sorteio
+  type Sorteio,
+  type TipoDeRoleta
 } from './sorteio'
 
 export type TamanhoDaRoleta = 'pequena' | 'grande' | 'gigante'
@@ -15,6 +16,42 @@ export const TAMANHOS_DA_ROLETA: { valor: TamanhoDaRoleta; nome: string }[] = [
   { valor: 'grande', nome: 'Grande' },
   { valor: 'gigante', nome: 'Gigante' }
 ]
+
+/** Quanto a roda e a faixa crescem. O que fica ao lado delas não muda. */
+export const ESCALAS: Record<TamanhoDaRoleta, Record<TipoDeRoleta, number>> = {
+  pequena: { roda: 1, faixa: 1 },
+  grande: { roda: 1.3, faixa: 1.12 },
+  gigante: { roda: 1.6, faixa: 1.2 }
+}
+
+export const RAIO_DA_RODA = 421
+const LARGURA_DO_DESENHO = 1600
+const ALTURA_DO_DESENHO = 900
+const LARGURA_DA_LISTA = 420
+
+/**
+ * O espaço que tudo ocupa, em pixels do desenho. Uma roda maior aumenta o desenho, que depois é
+ * reduzido para caber na fonte do OBS: assim nada é cortado.
+ */
+export function medirDesenho(roleta: TipoDeRoleta, tamanho: TamanhoDaRoleta, comLista: boolean) {
+  /** O que a roda ganha à esquerda e, na metade, em cima e embaixo. */
+  const sobra = roleta === 'roda' ? 2 * RAIO_DA_RODA * (ESCALAS[tamanho].roda - 1) : 0
+  /** O espaço da lista de participantes, à direita. */
+  const lista = comLista ? LARGURA_DA_LISTA : 0
+  return {
+    sobra,
+    lista,
+    largura: LARGURA_DO_DESENHO + sobra + lista,
+    altura: ALTURA_DO_DESENHO + sobra
+  }
+}
+
+/** A fonte do OBS em que o cartão aparece do mesmo tamanho que na roleta pequena em 1280 por 720. */
+export function medirFonte(roleta: TipoDeRoleta, tamanho: TamanhoDaRoleta, comLista: boolean) {
+  const { largura, altura } = medirDesenho(roleta, tamanho, comLista)
+  const escala = 1280 / LARGURA_DO_DESENHO
+  return { largura: Math.round(largura * escala), altura: Math.round(altura * escala) }
+}
 
 /** Como o streamer quer a roleta no OBS. */
 export interface TelaDaRoleta {
@@ -47,6 +84,7 @@ export interface CenaDaRoleta {
   /** Em ordem alfabética. Nula quando o streamer não quer a lista na tela. */
   lista: Participante[] | null
   fase: Fase
+  roleta: TipoDeRoleta
   tamanho: TamanhoDaRoleta
   /** De 0 a 100. */
   volume: number
@@ -78,6 +116,7 @@ export function montarCena(
     chegaram,
     lista: tela.mostrarParticipantes ? listar(sorteio) : null,
     fase,
+    roleta: sorteio.roleta,
     tamanho: tela.tamanho,
     volume,
     trocas: Object.fromEntries(

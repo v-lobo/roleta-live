@@ -89,7 +89,7 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 ## Telas do painel
 
 - **Bloco:** controle do sorteio, participantes, resgate e disputas externas. A barra mostra quantos sorteios e vitórias o bloco já teve. Um sorteio conta a partir do primeiro giro, não importa quantos vencedores tenha. Os ajustes da roleta (tipo, tamanho, tempos, som e lista na tela) ficam nela antes e durante o sorteio.
-- **Rodapé, em todas as telas:** endereço da roleta e o botão que a esconde ou mostra no OBS. O sorteio continua normalmente enquanto ela está escondida. Ao abrir, o programa sempre a mostra.
+- **Rodapé, em todas as telas:** endereço da roleta, que pode ficar escondido, e o botão que esconde ou mostra a roleta no OBS. O sorteio continua normalmente enquanto ela está escondida. Ao abrir, o programa sempre a mostra.
 - **Lista:** nick, total pendente e o botão "enviado". Quem tem pendência antiga aparece mesmo sem ter vencido hoje. Cada linha abre o que a pessoa ganhou hoje, com o total e cada vitória, para corrigir ou anular. Blocos antigos podem ser consultados, e o programa abre a lista sozinho quando o bloco é encerrado.
 - **Rankings:** tela cheia para mostrar na live, com pódio animado para os 3 primeiros e lista até o 10º. No painel aparece o mesmo quadro, em tamanho menor.
   - Critérios: KK, DD e número de vitórias. Empates dividem a posição.
@@ -119,12 +119,12 @@ Uma fonte de navegador com fundo transparente, servida pelo próprio programa no
 5. **De volta à chamada:** depois de alguns segundos o resultado dá lugar à palavra-chave, que continua valendo. A roleta só some quando o sorteio é encerrado.
 
 - O streamer escolhe por quantos segundos a roleta gira na velocidade máxima (1 a 60) e quantos leva desacelerando (2 a 30).
-- Três tamanhos: pequena, grande e gigante. Só a roleta cresce, não o que fica ao lado. As maiores passam da borda da tela, sempre com o ponteiro à vista.
+- Três tamanhos: pequena, grande e gigante. Só a roleta cresce, não o que fica ao lado. Nada é cortado: a roda maior aumenta o desenho, e em uma fonte de 1280 por 720 tudo diminui para caber. O painel diz a medida da fonte do OBS que evita isso. Na faixa, os cartões somem aos poucos ao chegar na borda.
 - A lista de participantes pode aparecer ao lado, em ordem alfabética, e rola sozinha quando não cabe. O sorteado só sai dela depois que a roleta para.
 - Os subs têm uma coroa depois do nick.
 - Cada viewer recebe ao acaso o monstro 1, 4 ou 7 e fica com ele em todos os sorteios e nos rankings, até o streamer trocar. O monstro não muda a chance. Na roda, a fatia do sub é maior conforme o multiplicador.
 - A roleta usa uma arena 3D com sprites animados: os 151 que vêm com o programa ou os importados. Sem WebGL 2, mantém os textos do sorteio e o resultado. Os rankings e o mural são em pixel art, no estilo Game Boy Advance, menos os sprites. O painel é mais limpo.
-- Sons de entrada, giro, captura e fuga, com volume ajustável. São criados pelo próprio programa, então não há direitos de terceiros.
+- Sons de entrada, giro, captura e fuga, com volume ajustável. São criados pelo próprio programa, então não há direitos de terceiros. No OBS eles tocam sempre. Um navegador comum só os libera depois de um clique na página, e a roleta avisa quando falta esse clique.
 - Funciona a partir do Chromium 103, o navegador interno de versões do OBS anteriores à 31.
 - Sorteio de teste com participantes falsos, que não grava nada nem fala no chat e funciona até sem conta conectada. Os sorteados falsos se revezam: um responde, o seguinte escapa.
 
@@ -147,18 +147,20 @@ Começa desligada. Enquanto está assim, o programa ignora os comandos.
 | `!sprite` | Todos | Diz quantos tokens a pessoa tem |
 | `!token nick 3` | Streamer e moderadores | Dá 3 tokens para uma pessoa |
 | `!tokenstodos 3` | Streamer e moderadores | Dá 3 tokens para todos |
+| `!setartokens 3` | Streamer e moderadores | Deixa todos com 3 tokens, sem somar ao que tinham |
 
 - Todos começam com zero. O streamer e os moderadores também gastam tokens para trocar.
 - "Todos" são os viewers que o programa já conhece e quem está no chat na hora, mesmo sem ter escrito nada. Quem chegar depois começa com zero.
 - Um pedido que não muda nada, como um sprite que não existe ou que a pessoa já usa, não gasta token.
-- Cada troca e cada token dado são confirmados no chat, inclusive quando o streamer muda os tokens pela ficha do viewer. As respostas saem pela conta escolhida nas mensagens do chat ou, sem ninguém escolhido, pela do streamer. Pedidos recusados da mesma pessoa são respondidos no máximo a cada 30 segundos.
-- Cada comando dá de 1 a 1.000 tokens, e uma pessoa pode ter até 9.999.
+- Cada troca e cada token dado são confirmados no chat, inclusive quando o streamer muda os tokens pela ficha do viewer. As respostas saem pela mesma conta que anuncia os sorteios. Pedidos recusados da mesma pessoa são respondidos no máximo a cada 30 segundos.
+- Cada comando dá de 1 a 1.000 tokens, e uma pessoa pode ter até 9.999. O `!setartokens` vai de 0 a 1.000.
 
 ## Bot no chat
 
 Mensagens editáveis, que podem ser desligadas: sorteio aberto, sorteado (com a chance e o prazo), capturado, escapou e sorteio encerrado. Ele não confirma cada entrada.
 
-- As mensagens começam desligadas, até o streamer escolher quem fala.
+- As mensagens saem pela conta do streamer, até ele escolher um bot. Se o bot for desconectado ou o login dele expirar, a conta do streamer assume.
+- A mesma conta e a mesma autorização valem para os anúncios e para as respostas da troca de sprites. Cada anúncio pode ser desligado à parte.
 - Se uma mensagem não sair, o painel avisa e diz o motivo. O sorteio continua normalmente.
 - O que o programa escreve no chat nunca conta como entrada nem como resgate, mesmo pela conta do streamer.
 - Se o programa fechar durante um resgate, o sorteado é chamado de novo na reabertura.
@@ -167,7 +169,7 @@ Mensagens editáveis, que podem ser desligadas: sorteio aberto, sorteado (com a 
 
 | Conta | Para quê |
 |---|---|
-| Streamer | Ler o chat, conferir seguidores, listar quem está no chat e, se escolher assim, escrever as mensagens |
+| Streamer | Ler o chat, conferir seguidores, listar quem está no chat e, sem um bot, escrever as mensagens |
 | Bot (opcional) | Escrever as mensagens |
 
 - O streamer escolhe por qual conta as mensagens saem: a do bot, que ele mesmo cria e conecta, ou a dele próprio.

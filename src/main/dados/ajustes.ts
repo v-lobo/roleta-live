@@ -70,7 +70,11 @@ export class Ajustes {
   }
 
   lerMensagens(): Mensagens {
-    return this.#ler('mensagens', conferirMensagens) ?? MENSAGENS_INICIAIS
+    const guardadas = this.#ler('mensagens', (lidas: Mensagens) =>
+      // Até a versão 1.1.1 dava para guardar que ninguém falava.
+      conferirMensagens({ ...lidas, quemFala: lidas.quemFala === 'bot' ? 'bot' : 'streamer' })
+    )
+    return guardadas ?? MENSAGENS_INICIAIS
   }
 
   gravarMensagens(mensagens: Mensagens): void {

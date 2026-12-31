@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { explicarSilencio } from '../../compartilhado/mensagens'
+import { acharQuemFala, explicarSilencio } from '../../compartilhado/mensagens'
 import type { EstadoDoPainel } from '../../compartilhado/painel'
 import {
   REGRAS_INICIAIS,
@@ -46,14 +46,17 @@ export function TelaDoBloco({
   oculta: boolean
   pedir: Pedir
   abrirLista: () => void
-  /** Abre a aba em que dá para acertar a conta que fala no chat. */
+  /** Abre o lugar em que dá para acertar a conta que fala no chat. */
   resolverMensagens: () => void
 }) {
   const { bloco, conta, bot, mensagens, falhaDaMensagem, sorteio } = estado
+  const quemFala = acharQuemFala(mensagens.quemFala, bot) === 'bot' ? bot : conta
+  const temOQueDizer =
+    estado.trocaPeloChat || Object.values(mensagens.textos).some(({ ligada }) => ligada)
   // Sem a conta do canal, a tela inteira já pede para conectar.
   const semMensagens =
-    conta.tipo === 'conectada'
-      ? (explicarSilencio(mensagens.quemFala, conta, bot) ?? falhaDaMensagem)
+    conta.tipo === 'conectada' && temOQueDizer
+      ? (explicarSilencio(quemFala) ?? falhaDaMensagem)
       : null
 
   const encerrar = async () => {

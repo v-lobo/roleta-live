@@ -8,7 +8,10 @@ it.each([
   ['!sprite', { tipo: 'sprite', nome: '' }],
   ['!token @Ana 3', { tipo: 'token', nick: '@ana', quantos: 3 }],
   ['!token ana', { tipo: 'token', nick: 'ana', quantos: null }],
-  ['!tokenstodos 2', { tipo: 'tokens-para-todos', quantos: 2 }]
+  ['!tokenstodos 2', { tipo: 'tokens-para-todos', quantos: 2 }],
+  ['!SetarTokens 0', { tipo: 'tokens-de-todos', quantos: 0 }],
+  ['!setartokens 1001', { tipo: 'tokens-de-todos', quantos: null }],
+  ['!setartokens', { tipo: 'tokens-de-todos', quantos: null }]
 ])('entende %j', (texto, comando) => expect(lerComando(texto)).toEqual(comando))
 
 it.each(['0', '-1', '1,5', '1001', 'dois', ''])('não aceita %j como quantidade', (quantos) =>

@@ -80,6 +80,15 @@ it('guarda as mensagens do chat e o volume', () => {
   expect(() => ajustes.gravarVolume(101)).toThrow('de 0 a 100')
 })
 
+it('passa a falar pela conta do streamer sem perder os textos de quem não tinha escolhido', () => {
+  const { textos } = MENSAGENS_INICIAIS
+  const antigas = { textos: { ...textos, aberto: { ligada: false, texto: 'Meu texto' } } }
+  banco
+    .prepare(`INSERT INTO ajustes VALUES ('mensagens', ?)`)
+    .run(JSON.stringify({ quemFala: 'ninguem', ...antigas }))
+  expect(ajustes.lerMensagens()).toEqual({ quemFala: 'streamer', ...antigas })
+})
+
 it('guarda como a roleta aparece, a troca pelo chat e quando os rankings foram zerados', () => {
   expect(ajustes.lerTela()).toEqual(TELA_INICIAL)
   expect(ajustes.lerTrocaPeloChat()).toBe(false)

@@ -15,6 +15,7 @@ const cena: CenaDaRoleta = {
   chegaram: [],
   lista: null,
   fase: { tipo: 'aberto' },
+  roleta: 'roda',
   tamanho: 'pequena',
   volume: 60,
   trocas: {}
