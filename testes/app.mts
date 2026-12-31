@@ -1,6 +1,7 @@
 /** Usa o programa inteiro como o streamer usaria, com uma Twitch de mentira. */
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -511,6 +512,25 @@ try {
   await painel.getByText('Falta enviar para 5 pessoas').waitFor()
   await conferirLinha(primeiro, '10 DD inclui outros blocos', 'De outros blocos')
   await fotografar(painel, '20-lista-pendencias')
+
+  // Os nomes e o que falta pagar vão para a área de transferência ou para um arquivo
+  const arquivo = join(dados, 'lista.txt')
+  await programa.evaluate(({ clipboard, dialog }, filePath) => {
+    // Sem mexer no que a pessoa que roda o teste copiou.
+    clipboard.writeText = async (texto) => {
+      Object.assign(globalThis, { copiado: texto })
+    }
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath })
+  }, arquivo)
+  await clicar('Copiar lista')
+  await painel.getByRole('button', { name: 'Copiada!' }).waitFor()
+  const copiado = await programa.evaluate(() => (globalThis as { copiado?: string }).copiado ?? '')
+  assert.equal(copiado.split('\n').length, 5)
+  assert.ok(copiado.split('\n').includes(`${primeiro}: 10 DD`))
+  await clicar('Exportar .txt')
+  for (let vez = 0; vez < 40 && !existsSync(arquivo); vez++) await painel.waitForTimeout(50)
+  assert.equal(await readFile(arquivo, 'utf8'), `${copiado}\n`.replaceAll('\n', '\r\n'))
+
   await painel.getByRole('combobox', { name: 'Bloco' }).selectOption({ index: 1 })
   await painel.getByRole('cell', { name: '10 DD', exact: true }).waitFor()
 

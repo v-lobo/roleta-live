@@ -559,8 +559,13 @@ main.lista {
   width: auto;
 }
 
-.topo > button {
+.topo > :is(button, .botoes) {
   margin-left: auto;
+}
+
+/* Não muda de tamanho quando vira "Copiada!". */
+.copiar-lista {
+  min-width: 124px;
 }
 
 .adicionar {
@@ -635,6 +640,16 @@ button.abrir-linha:hover:enabled {
   transform: rotate(45deg);
 }
 
+/* Linhas baixas, para caber muita gente na tela. */
+.envios > tbody > tr:not(.detalhes) > * {
+  padding-block: 2px;
+}
+
+.envios > tbody > tr:not(.detalhes) button {
+  padding-block: 2px;
+  font-size: 14px;
+}
+
 .envios > thead th:first-child {
   width: 36%;
 }
@@ -644,7 +659,8 @@ button.abrir-linha:hover:enabled {
 }
 
 .de-fora {
-  display: block;
+  display: inline-block;
+  margin-left: 8px;
   color: var(--apoio);
   font-size: 13px;
 }
