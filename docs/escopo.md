@@ -88,7 +88,7 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
 
 ## Telas do painel
 
-- **Bloco:** controle do sorteio, participantes, resgate e disputas externas. A barra mostra quantos sorteios e vitórias o bloco já teve. Um sorteio conta a partir do primeiro giro, não importa quantos vencedores tenha.
+- **Bloco:** controle do sorteio, participantes, resgate e disputas externas. A barra mostra quantos sorteios e vitórias o bloco já teve. Um sorteio conta a partir do primeiro giro, não importa quantos vencedores tenha. Os ajustes da roleta (tipo, tamanho, tempos, som e lista na tela) ficam nela antes e durante o sorteio.
 - **Rodapé, em todas as telas:** endereço da roleta e o botão que a esconde ou mostra no OBS. O sorteio continua normalmente enquanto ela está escondida. Ao abrir, o programa sempre a mostra.
 - **Lista:** nick, total pendente e o botão "enviado". Quem tem pendência antiga aparece mesmo sem ter vencido hoje. Cada linha abre o que a pessoa ganhou hoje, com o total e cada vitória, para corrigir ou anular. Blocos antigos podem ser consultados, e o programa abre a lista sozinho quando o bloco é encerrado.
 - **Rankings:** tela cheia para mostrar na live, com pódio animado para os 3 primeiros e lista até o 10º. No painel aparece o mesmo quadro, em tamanho menor.
@@ -100,8 +100,8 @@ Os termos usados aqui estão definidos no [glossário](../GLOSSARY.md).
   - Nunca mostra pendentes.
   - Podem ser zerados nas configurações, com confirmação. As vitórias não são apagadas: os rankings e o mural passam a contar só as novas, e dá para voltar atrás.
 - **Histórico:** blocos por data com os seus vencedores, e busca por nick com tudo o que a pessoa já ganhou.
-- **Configurações:** quem fala no chat e com quais textos, conta do canal e do bot, tempo, tamanho e lista da roleta, volume, bloqueados, zerar os rankings, versão do programa e como pôr a roleta no OBS. Os atalhos de prêmio e as regras são ajustados na própria tela do bloco, que lembra os últimos usados.
-- **Viewers:** todo mundo que já entrou em um sorteio, venceu, trocou de sprite ou tem tokens, com busca por nick. A ficha de cada um mostra o sprite, se é sub, a primeira e a última vez que apareceu, os dias na live, os sorteios em que entrou, os que venceu, quantas vezes escapou, as disputas que venceu, o que ganhou e o que falta enviar. É nela que o streamer troca o sprite da pessoa, volta ao inicial ou corrige os tokens.
+- **Configurações:** quem fala no chat e com quais textos, conta do canal e do bot, bloqueados, zerar os rankings, versão do programa e como pôr a roleta no OBS. Os atalhos de prêmio, as regras e os ajustes da roleta ficam na própria tela do bloco, que lembra os últimos usados.
+- **Viewers:** todo mundo que já escreveu no chat com o programa aberto, venceu ou tem tokens, com busca por nick. A ficha de cada um mostra o sprite, se é sub, a primeira e a última vez que apareceu, os dias na live, os sorteios em que entrou, os que venceu, quantas vezes escapou, as disputas que venceu, o que ganhou e o que falta enviar. É nela que o streamer troca o sprite da pessoa, volta ao inicial ou corrige os tokens.
   - Um dia na live é um dia em que a pessoa escreveu no chat enquanto o programa o lia. O dia vira às 6h, para uma live que passa da meia-noite contar uma vez só.
   - Quem já tinha vencido antes dessa contagem começa com os dias em que venceu.
 - **Sprites:** importação dos sprites de uma pasta do streamer, a troca pelo chat e a lista dos que estão em uso.
@@ -110,7 +110,7 @@ O histórico segue a conta da Twitch, então quem troca de nick mantém as vitó
 
 ## Roleta no OBS
 
-Uma fonte de navegador com fundo transparente, servida pelo próprio programa no mesmo PC.
+Uma fonte de navegador com fundo transparente, servida pelo próprio programa no mesmo PC. Ela se recarrega sozinha a cada sorteio novo e quando o programa abre de novo, então uma atualização não exige mexer no OBS.
 
 1. **Aberto:** palavra-chave, prêmio, cronômetro, número de participantes e a última entrada.
 2. **Giro:** faixa horizontal ou roda clássica, à escolha em cada sorteio. O app lembra a última, e dá para trocar entre um giro e outro. A partir de 60 participantes, o painel sugere a faixa.
@@ -151,7 +151,7 @@ Começa desligada. Enquanto está assim, o programa ignora os comandos.
 - Todos começam com zero. O streamer e os moderadores também gastam tokens para trocar.
 - "Todos" são os viewers que o programa já conhece e quem está no chat na hora, mesmo sem ter escrito nada. Quem chegar depois começa com zero.
 - Um pedido que não muda nada, como um sprite que não existe ou que a pessoa já usa, não gasta token.
-- As respostas saem pela conta escolhida nas mensagens do chat. Sem ninguém escolhido, os comandos funcionam em silêncio. Pedidos recusados da mesma pessoa são respondidos no máximo a cada 30 segundos.
+- Cada troca e cada token dado são confirmados no chat, inclusive quando o streamer muda os tokens pela ficha do viewer. As respostas saem pela conta escolhida nas mensagens do chat ou, sem ninguém escolhido, pela do streamer. Pedidos recusados da mesma pessoa são respondidos no máximo a cada 30 segundos.
 - Cada comando dá de 1 a 1.000 tokens, e uma pessoa pode ter até 9.999.
 
 ## Bot no chat

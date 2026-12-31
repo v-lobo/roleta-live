@@ -1,4 +1,5 @@
 import type { EstadoDoChat } from '../../compartilhado/painel'
+import type { TelaDaRoleta } from '../../compartilhado/roleta'
 import {
   descreverChance,
   descreverPremio,
@@ -12,9 +13,9 @@ import {
   type TipoDeRoleta
 } from '../../compartilhado/sorteio'
 import { calcularResto, useAgora } from '../useAgora'
+import { AjustesDaRoleta } from './AjustesDaRoleta'
 import { BotaoComPergunta } from './BotaoComPergunta'
 import { Deslizador } from './Deslizador'
-import { EscolhaDaRoleta } from './EscolhaDaRoleta'
 import type { Pedir } from './Painel'
 
 const ROTULOS_DO_GIRO: Record<Exclude<Fase['tipo'], 'resgate'>, string> = {
@@ -27,12 +28,16 @@ const ROTULOS_DO_GIRO: Record<Exclude<Fase['tipo'], 'resgate'>, string> = {
 export function SorteioAberto({
   sorteio,
   chat,
+  tela,
+  volume,
   mudarRoleta,
   mudarChanceDosSubs,
   pedir
 }: {
   sorteio: Sorteio
   chat: EstadoDoChat
+  tela: TelaDaRoleta
+  volume: number
   mudarRoleta: (roleta: TipoDeRoleta) => void
   mudarChanceDosSubs: (multiplicador: number) => void
   pedir: Pedir
@@ -85,25 +90,6 @@ export function SorteioAberto({
           Aceitar {fase.sorteado.nome} mesmo assim
         </button>
       )}
-      <EscolhaDaRoleta
-        roleta={roleta}
-        impedida={fase.tipo === 'girando'}
-        mudar={mudarRoleta}
-      />
-      {roleta === 'roda' && participantes.length >= MUITA_GENTE_NA_RODA && (
-        <p className="apoio">
-          Com {participantes.length} participantes, os nomes ficam pequenos na roda. A faixa mostra
-          melhor.
-        </p>
-      )}
-      <Deslizador
-        rotulo="Chance dos subs"
-        valor={regras.multiplicadorDeSub}
-        limites={LIMITES.multiplicadorDeSub}
-        impedido={regras.soSubs}
-        descrever={(vezes) => `${vezes}x`}
-        gravar={mudarChanceDosSubs}
-      />
       <BotaoComPergunta
         // Mudar de fase desfaz uma pergunta que ficou para trás.
         key={fase.tipo}
@@ -124,6 +110,30 @@ export function SorteioAberto({
           <strong>{listarVencedores(vencedores)}</strong>
         </p>
       )}
+
+      <AjustesDaRoleta
+        roleta={roleta}
+        girando={fase.tipo === 'girando'}
+        tela={tela}
+        volume={volume}
+        mudarRoleta={mudarRoleta}
+        pedir={pedir}
+      >
+        {roleta === 'roda' && participantes.length >= MUITA_GENTE_NA_RODA && (
+          <p className="apoio">
+            Com {participantes.length} participantes, os nomes ficam pequenos na roda. A faixa mostra
+            melhor.
+          </p>
+        )}
+        <Deslizador
+          rotulo="Chance dos subs"
+          valor={regras.multiplicadorDeSub}
+          limites={LIMITES.multiplicadorDeSub}
+          impedido={regras.soSubs}
+          descrever={(vezes) => `${vezes}x`}
+          gravar={mudarChanceDosSubs}
+        />
+      </AjustesDaRoleta>
     </div>
   )
 }

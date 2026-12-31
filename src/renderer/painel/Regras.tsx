@@ -1,5 +1,4 @@
 import { LIMITES } from '../../compartilhado/sorteio'
-import { EscolhaDaRoleta } from './EscolhaDaRoleta'
 import type { Editar } from './FormularioDoSorteio'
 import type { RascunhoDeSorteio } from './rascunho'
 
@@ -79,7 +78,7 @@ export function Regras({ rascunho, editar }: { rascunho: RascunhoDeSorteio; edit
         </div>
       </div>
       <div>
-        <h2>Giro e resgate</h2>
+        <h2>Chances e resgate</h2>
         <div className="regra">
           <label className={`marcar ${regras.umaVitoriaPorBloco ? 'desligada' : ''}`}>
             <input
@@ -118,7 +117,6 @@ export function Regras({ rascunho, editar }: { rascunho: RascunhoDeSorteio; edit
             ))}
           </select>
         </label>
-        <EscolhaDaRoleta roleta={rascunho.roleta} mudar={(roleta) => editar({ roleta })} />
       </div>
     </section>
   )

@@ -204,8 +204,9 @@ try {
   await abrir()
   await ler('PokeRoleta 0.0.3')
   await ler('Esta é a versão mais nova.')
-  const lerVolume = () => painel.getByRole('slider', { name: 'Volume da roleta' }).inputValue()
-  assert.equal(await lerVolume(), '35')
+  const lerVolume = () =>
+    painel.evaluate<number>('window.pokeroleta.lerEstado().then(({ volume }) => volume)')
+  assert.equal(await lerVolume(), 35)
 
   // À mão: o instalador fecha o programa, mesmo com um bloco aberto, e o bloco continua na volta
   await pedir('iniciarBloco')
@@ -215,7 +216,7 @@ try {
   await fecharProcessos()
   await abrir()
   await ler('PokeRoleta 0.0.4')
-  assert.equal(await lerVolume(), '35')
+  assert.equal(await lerVolume(), 35)
   await painel.getByRole('navigation').getByRole('button', { name: 'Bloco' }).click()
   await painel.getByRole('button', { name: 'Encerrar bloco' }).waitFor()
   await fechar()

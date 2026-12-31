@@ -102,6 +102,8 @@ export interface EstadoDoPainel {
   ultimaConfiguracao: ConfiguracaoDoSorteio | null
   /** Muda sempre que um bloco, uma vitória ou uma entrega muda: hora de refazer as consultas. */
   versaoDosDados: number
+  /** Muda quando alguém escreve no chat pela primeira vez no dia. */
+  versaoDosViewers: number
 }
 
 export type Resposta = { ok: true } | { ok: false; erro: string }

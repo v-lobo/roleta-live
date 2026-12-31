@@ -1,4 +1,4 @@
-import type { EstadoDaConta } from './painel'
+import type { EstadoDaConta, QualConta } from './painel'
 
 /** Os momentos do sorteio que podem ser anunciados no chat. */
 export type Acontecimento = 'aberto' | 'sorteado' | 'capturado' | 'escapou' | 'encerrado'
@@ -55,6 +55,14 @@ export const MENSAGENS_INICIAIS: Mensagens = {
       texto: 'Sorteio de {premio} encerrado. Quem venceu: {vencedores}.'
     }
   }
+}
+
+/**
+ * Quem responde aos comandos do chat. Eles precisam de resposta mesmo quando o streamer não quer que os
+ * sorteios sejam anunciados, e aí ela sai pela conta dele.
+ */
+export function escolherQuemResponde(quemFala: QuemFala): QualConta {
+  return quemFala === 'bot' ? 'bot' : 'streamer'
 }
 
 /** Por que as mensagens não vão sair, ou null se está tudo certo ou se elas estão desligadas. */

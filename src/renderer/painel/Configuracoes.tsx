@@ -2,9 +2,7 @@ import type { EstadoDoPainel } from '../../compartilhado/painel'
 import { Bloqueados } from './Bloqueados'
 import { MensagensDoChat } from './MensagensDoChat'
 import type { Pedir } from './Painel'
-import { TelaDaRoleta } from './TelaDaRoleta'
 import { VersaoDoPrograma } from './VersaoDoPrograma'
-import { VolumeDaRoleta } from './VolumeDaRoleta'
 import { ZerarRankings } from './ZerarRankings'
 
 export function Configuracoes({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
@@ -13,8 +11,6 @@ export function Configuracoes({ estado, pedir }: { estado: EstadoDoPainel; pedir
     <main className="configuracoes">
       <MensagensDoChat estado={estado} pedir={pedir} />
       <div className="preparo">
-        <TelaDaRoleta tela={estado.tela} pedir={pedir} />
-        <VolumeDaRoleta volume={estado.volume} pedir={pedir} />
         <section>
           <h2>Roleta no OBS</h2>
           <ol className="passos">

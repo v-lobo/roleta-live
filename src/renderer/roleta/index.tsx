@@ -27,8 +27,23 @@ function Roleta() {
 
   useEffect(() => {
     const eventos = new EventSource('/eventos')
+    const recarregar = () => {
+      eventos.close()
+      location.reload()
+    }
+    let conectou = false
+    eventos.onopen = () => {
+      // O programa fechou e abriu de novo, talvez em outra versão. Esta página pode não servir mais.
+      if (conectou) recarregar()
+      conectou = true
+    }
+    /** O que estava aberto quando a página carregou. Indefinido até o programa responder. */
+    let sorteio: string | null | undefined
     eventos.onmessage = (evento) => {
       const nova = JSON.parse(evento.data as string) as CenaDaRoleta | null
+      if (sorteio === undefined) sorteio = nova?.id ?? null
+      // Cada sorteio ganha uma página nova, sem nada que tenha dado errado durante a live.
+      if (nova && nova.id !== sorteio) return recarregar()
       if (nova) mudarVolume(nova.volume)
       setCena(nova)
     }

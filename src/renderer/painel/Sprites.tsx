@@ -1,28 +1,17 @@
 import { useState, type FormEvent } from 'react'
-import type { QuemFala } from '../../compartilhado/mensagens'
-import { acharIniciais, type EstadoDosMonstros } from '../../compartilhado/monstros'
+import { acharIniciais } from '../../compartilhado/monstros'
+import type { EstadoDoPainel } from '../../compartilhado/painel'
 import { descreverMomento } from '../../compartilhado/vitorias'
 import { GradeDeSprites } from './GradeDeSprites'
 import type { Pedir } from './Painel'
 import { TrocaPeloChat } from './TrocaPeloChat'
 
-export function Sprites({
-  monstros,
-  comSorteio,
-  trocaPeloChat,
-  quemFala,
-  pedir
-}: {
-  monstros: EstadoDosMonstros
-  comSorteio: boolean
-  trocaPeloChat: boolean
-  quemFala: QuemFala
-  pedir: Pedir
-}) {
-  const { emUso, andamento } = monstros
+export function Sprites({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
+  const { emUso, andamento, pasta: ultimaPasta } = estado.monstros
+  const comSorteio = estado.sorteio !== null
   const { nomes, importadosEm } = emUso
   const iniciais = acharIniciais(nomes)
-  const [pasta, setPasta] = useState(monstros.pasta)
+  const [pasta, setPasta] = useState(ultimaPasta)
 
   const procurar = async () => {
     const escolhida = await window.pokeroleta.procurarPasta(pasta)
@@ -74,7 +63,7 @@ export function Sprites({
         )}
       </section>
 
-      <TrocaPeloChat liberada={trocaPeloChat} quemFala={quemFala} pedir={pedir} />
+      <TrocaPeloChat estado={estado} pedir={pedir} />
 
       <section>
         <h2>
