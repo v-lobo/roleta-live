@@ -69,7 +69,13 @@ function QuemEstaFalando({ estado, pedir }: { estado: EstadoDoPainel; pedir: Ped
   }
 
   if (quemFala === 'ninguem') {
-    return <p className="apoio">O PokeRoleta não escreve nada no chat.</p>
+    return (
+      <p className="apoio">
+        {estado.trocaPeloChat
+          ? 'O PokeRoleta não anuncia os sorteios. Só as respostas da troca de sprites saem, pela sua conta.'
+          : 'O PokeRoleta não escreve nada no chat.'}
+      </p>
+    )
   }
 
   const quem = quemFala === 'bot' ? bot : conta

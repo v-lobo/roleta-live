@@ -7,6 +7,7 @@ import {
   type TipoDeRoleta
 } from '../../compartilhado/sorteio'
 import { descreverData, descreverHora, lerDia, type Bloco } from '../../compartilhado/vitorias'
+import { AjustesDaRoleta } from './AjustesDaRoleta'
 import { BotaoComPergunta } from './BotaoComPergunta'
 import { Conexao } from './Conexao'
 import { FormularioDeVitorias } from './FormularioDeVitorias'
@@ -38,14 +39,15 @@ export function TelaDoBloco({
   oculta,
   pedir,
   abrirLista,
-  abrirConfiguracoes
+  resolverMensagens
 }: {
   estado: EstadoDoPainel
   /** A tela continua montada enquanto outra aparece, para não perder o que foi digitado. */
   oculta: boolean
   pedir: Pedir
   abrirLista: () => void
-  abrirConfiguracoes: () => void
+  /** Abre a aba em que dá para acertar a conta que fala no chat. */
+  resolverMensagens: () => void
 }) {
   const { bloco, conta, bot, mensagens, falhaDaMensagem, sorteio } = estado
   // Sem a conta do canal, a tela inteira já pede para conectar.
@@ -72,7 +74,7 @@ export function TelaDoBloco({
       {semMensagens && (
         <p className="barra aviso" role="status">
           As mensagens não estão saindo no chat. {semMensagens}
-          <button onClick={abrirConfiguracoes}>Resolver</button>
+          <button onClick={resolverMensagens}>Resolver</button>
         </p>
       )}
       <Conteudo estado={estado} pedir={pedir} />
@@ -111,7 +113,7 @@ function BarraDoBloco({
 }
 
 function Conteudo({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
-  const { conta, chat, bloco, sorteio, portaria, atalhos } = estado
+  const { conta, chat, bloco, sorteio, portaria, atalhos, tela, volume } = estado
   // Fica aqui, e não no formulário, para sobreviver enquanto um sorteio está aberto.
   const [rascunho, setRascunho] = useState<RascunhoDeSorteio>(() =>
     criarRascunhoDeSorteio(estado.ultimaConfiguracao)
@@ -141,6 +143,8 @@ function Conteudo({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
           <SorteioAberto
             sorteio={sorteio}
             chat={chat}
+            tela={tela}
+            volume={volume}
             mudarRoleta={(roleta) => void mudarRoleta(roleta)}
             mudarChanceDosSubs={(multiplicador) => void mudarChanceDosSubs(multiplicador)}
             pedir={pedir}
@@ -207,6 +211,13 @@ function Conteudo({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedir }) {
       </section>
       <div className="preparo">
         <Regras rascunho={rascunho} editar={editar} />
+        <AjustesDaRoleta
+          roleta={rascunho.roleta}
+          tela={tela}
+          volume={volume}
+          mudarRoleta={(roleta) => editar({ roleta })}
+          pedir={pedir}
+        />
       </div>
     </main>
   )

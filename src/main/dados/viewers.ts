@@ -20,11 +20,11 @@ export class RegistroDeViewers {
     this.#banco = banco
   }
 
-  /** Conta o dia de quem escreveu no chat. */
-  registrarPresenca({ id, nome, sub }: Participante, agora: number): void {
+  /** Conta o dia de quem escreveu no chat. Devolve falso para quem já tinha escrito hoje. */
+  registrarPresenca({ id, nome, sub }: Participante, agora: number): boolean {
     const dia = lerDia(agora - VIRADA_DO_DIA_MS)
     if (this.#presentes.dia !== dia) this.#presentes = { dia, ids: new Set() }
-    if (this.#presentes.ids.has(id)) return
+    if (this.#presentes.ids.has(id)) return false
     this.#banco
       .prepare(
         `INSERT INTO viewers (id, nome, sub, dias, ultimo_dia, desde, visto_em)
@@ -39,6 +39,7 @@ export class RegistroDeViewers {
       )
       .run({ id, nome, sub: Number(sub), dia, agora })
     this.#presentes.ids.add(id)
+    return true
   }
 
   /** Quem sai e volta ao mesmo sorteio conta uma vez só. */
@@ -66,9 +67,8 @@ export class RegistroDeViewers {
   }
 
   /**
-   * Quem já entrou em um sorteio, venceu, trocou de sprite ou tem tokens, de quem apareceu por
-   * último para quem não aparece há mais tempo. Quem só escreveu no chat fica de fora, mas os seus
-   * dias já estão contados.
+   * Quem já escreveu no chat, venceu ou tem tokens, de quem apareceu por último para quem não aparece
+   * há mais tempo. Fica de fora quem só tinha uma vitória que foi anulada.
    */
   listar(): ViewerConhecido[] {
     return this.#banco
@@ -80,7 +80,8 @@ export class RegistroDeViewers {
                 MAX(COALESCE(w.visto_em, 0), COALESCE(MAX(v.em), 0)) AS ultima_vez
          FROM viewers w LEFT JOIN vitorias v ON v.viewer_id = w.id
          GROUP BY w.id
-         HAVING w.sorteios > 0 OR COUNT(v.id) > 0 OR w.monstro IS NOT NULL OR w.tokens > 0
+         HAVING w.dias > 0 OR w.sorteios > 0 OR COUNT(v.id) > 0 OR w.monstro IS NOT NULL
+                OR w.tokens > 0
          ORDER BY ultima_vez DESC, w.nome COLLATE NOCASE`
       )
       .all()
@@ -127,11 +128,16 @@ export class RegistroDeViewers {
     return Number(linha?.['tokens'] ?? 0)
   }
 
-  mudarTokens(idDoViewer: string, tokens: number): void {
+  /** Devolve o nick da pessoa. */
+  mudarTokens(idDoViewer: string, tokens: number): string {
     if (!Number.isInteger(tokens) || tokens < 0 || tokens > MAXIMO_DE_TOKENS) {
       throw new RegraViolada(`Os tokens vão de 0 a ${MAXIMO_DE_TOKENS}.`)
     }
-    this.#banco.prepare('UPDATE viewers SET tokens = ? WHERE id = ?').run(tokens, idDoViewer)
+    const linha = this.#banco
+      .prepare('UPDATE viewers SET tokens = ? WHERE id = ? RETURNING nome')
+      .get(tokens, idDoViewer)
+    if (!linha) throw new RegraViolada('Este viewer não existe mais.')
+    return String(linha['nome'])
   }
 
   /** Vale também para quem ainda não apareceu na live. */

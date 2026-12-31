@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { acharMonstro } from '../../compartilhado/monstros'
 import type { EstadoDoPainel } from '../../compartilhado/painel'
 import { MAXIMO_DE_TOKENS, type ViewerConhecido } from '../../compartilhado/viewers'
@@ -17,14 +17,17 @@ export function Viewers({ estado, pedir }: { estado: EstadoDoPainel; pedir: Pedi
   const [escolhido, setEscolhido] = useState<string | null>(null)
   const viewers = useConsulta(
     () => window.pokeroleta.listarViewers(),
-    [estado.versaoDosDados, estado.sorteio?.participantes.length]
+    [estado.versaoDosDados, estado.versaoDosViewers, estado.sorteio?.participantes.length]
   )
+  // Quem chega ao chat entra no começo da lista e, sem isto, tomaria o lugar da ficha aberta.
+  const primeiro = viewers?.[0]?.id ?? null
+  useEffect(() => setEscolhido((atual) => atual ?? primeiro), [primeiro])
 
   if (!viewers) return <main className="sozinha" />
   if (viewers.length === 0) {
     return (
       <main className="sozinha">
-        <p className="vazio">Quem entrar em um sorteio ou vencer uma disputa aparece aqui.</p>
+        <p className="vazio">Quem escrever no chat com o PokeRoleta aberto aparece aqui.</p>
       </main>
     )
   }

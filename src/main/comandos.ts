@@ -51,6 +51,13 @@ export class ComandosDoChat {
     return this.#dar(autor, comando.nick, quantos)
   }
 
+  /** O streamer acertou os tokens de alguém pelo painel. */
+  mudarTokens(idDoViewer: string, tokens: number): void {
+    const nome = this.#viewers.mudarTokens(idDoViewer, tokens)
+    this.#aoMudar()
+    this.#responder(`@${nome}, agora você tem ${contar(tokens)}.`)
+  }
+
   #trocarSprite(autor: Autor, pedido: string): void {
     const tokens = this.#viewers.lerTokens(autor.id)
     if (!pedido) {

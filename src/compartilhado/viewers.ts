@@ -1,6 +1,6 @@
 import type { Conta } from './painel'
 
-/** Alguém que já entrou em um sorteio ou venceu alguma vez. */
+/** Alguém que já escreveu no chat, venceu alguma vez ou ganhou tokens. */
 export interface ViewerConhecido extends Conta {
   /** Como estava na última participação. */
   sub: boolean

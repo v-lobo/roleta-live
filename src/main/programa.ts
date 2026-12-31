@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { ENDERECO_DA_ROLETA, PORTA_DA_ROLETA } from '../compartilhado/enderecos'
 import {
+  escolherQuemResponde,
   explicarSilencio,
   type Acontecimento,
   type Mensagem,
@@ -81,6 +82,7 @@ export class Programa {
   #faseCopiada: Fase | null = null
   #bloco: Bloco | null
   #versaoDosDados = 0
+  #versaoDosViewers = 0
   #bloqueados: Conta[]
   #atalhos: Premio[]
   #mensagens: Mensagens
@@ -191,7 +193,7 @@ export class Programa {
       acharConta: (nick) => this.#acharConta(nick),
       listarChat,
       responder: (texto) => {
-        if (this.#mensagens.quemFala !== 'ninguem') void this.#falar(texto).catch(() => undefined)
+        if (this.#trocaPeloChat) void this.#falar(texto).catch(() => undefined)
       },
       aoMudar: () => {
         this.#trocas = this.viewers.lerTrocas()
@@ -231,7 +233,8 @@ export class Programa {
       trocaPeloChat: this.#trocaPeloChat,
       rankingsDesde: this.#rankingsDesde,
       ultimaConfiguracao: this.#ultimaConfiguracao,
-      versaoDosDados: this.#versaoDosDados
+      versaoDosDados: this.#versaoDosDados,
+      versaoDosViewers: this.#versaoDosViewers
     }
   }
 
@@ -462,8 +465,7 @@ export class Programa {
   }
 
   mudarTokens(idDoViewer: string, tokens: number): void {
-    this.viewers.mudarTokens(idDoViewer, tokens)
-    this.#dadosMudaram()
+    this.#comandos.mudarTokens(idDoViewer, tokens)
   }
 
   async importarMonstros(pasta: string): Promise<void> {
@@ -515,7 +517,7 @@ export class Programa {
   }
 
   get #contaQueFala(): ContaTwitch {
-    return this.#mensagens.quemFala === 'bot' ? this.contas.bot : this.contas.streamer
+    return this.contas[escolherQuemResponde(this.#mensagens.quemFala)]
   }
 
   /** Uma falha aqui vira um aviso no painel e nunca atrapalha o sorteio. */
@@ -527,8 +529,8 @@ export class Programa {
 
   async #falar(texto: string): Promise<void> {
     try {
-      const { quemFala } = this.#mensagens
-      const silencio = explicarSilencio(quemFala, this.contas.streamer.estado, this.contas.bot.estado)
+      const quem = escolherQuemResponde(this.#mensagens.quemFala)
+      const silencio = explicarSilencio(quem, this.contas.streamer.estado, this.contas.bot.estado)
       const { estado } = this.#contaQueFala
       if (silencio || estado.tipo !== 'conectada') throw new RegraViolada(silencio ?? '')
       if (!this.#idDoCanal) throw new RegraViolada('Conecte a conta do canal.')
@@ -588,7 +590,10 @@ export class Programa {
         if (this.#locutor.foiDaqui(autor.id, texto)) return
         this.palco.receberMensagem(autor, texto)
         if (this.#acharImpedimento(autor.id)) return
-        this.viewers.registrarPresenca(autor, Date.now())
+        if (this.viewers.registrarPresenca(autor, Date.now())) {
+          this.#versaoDosViewers += 1
+          this.#avisar()
+        }
         if (this.#trocaPeloChat) void this.#comandos.atender(autor, texto).catch(() => undefined)
       },
       aoMudar: (chat) => {

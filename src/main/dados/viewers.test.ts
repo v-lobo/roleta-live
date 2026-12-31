@@ -48,18 +48,24 @@ it('conta cada sorteio uma vez e guarda o nick e o sub mais recentes', () => {
 
 it('conta um dia por live, mesmo depois da meia-noite e de reabrir o programa', () => {
   const as = (dia: number, hora: number) => new Date(2026, 11, dia, hora).getTime()
-  viewers.registrarPresenca(ANA, as(28, 21))
-  viewers.registrarPresenca(ANA, as(28, 23))
+  expect(viewers.registrarPresenca(ANA, as(28, 21))).toBe(true)
+  expect(viewers.registrarPresenca(ANA, as(28, 23)), 'o dia já foi contado').toBe(false)
   viewers.registrarPresenca(ANA, as(29, 2))
   viewers = new RegistroDeViewers(banco)
   viewers.registrarPresenca(ANA, as(29, 3))
   viewers.registrarPresenca(BETO, as(29, 3))
-  expect(viewers.listar(), 'quem só escreveu no chat não aparece').toEqual([])
+  expect(viewers.listar(), 'quem só escreveu no chat também aparece').toMatchObject([
+    { nome: 'Ana', dias: 1, sorteios: 0, primeiraVezEm: as(28, 21) },
+    { nome: 'Beto', dias: 1, sorteios: 0, primeiraVezEm: as(29, 3) }
+  ])
   viewers.registrarPresenca(ANA, as(29, 21))
   viewers.registrarEntrada(ANA, 's1', as(29, 22))
-  expect(viewers.listar()).toMatchObject([
-    { nome: 'Ana', dias: 2, primeiraVezEm: as(28, 21), ultimaVezEm: as(29, 22) }
-  ])
+  expect(viewers.listar()[0]).toMatchObject({
+    nome: 'Ana',
+    dias: 2,
+    primeiraVezEm: as(28, 21),
+    ultimaVezEm: as(29, 22)
+  })
 })
 
 it('mostra quem ganhou tokens sem nunca ter aparecido e limita o total', () => {
@@ -67,13 +73,14 @@ it('mostra quem ganhou tokens sem nunca ter aparecido e limita o total', () => {
   expect(viewers.listar()).toMatchObject([
     { nome: 'Beto', tokens: 3, primeiraVezEm: null, ultimaVezEm: null }
   ])
-  viewers.mudarTokens('beto', 9_998)
+  expect(viewers.mudarTokens('beto', 9_998)).toBe('Beto')
   viewers.darTokensATodos([ANA], 5, 1000)
   expect(viewers.listar()).toMatchObject([
     { nome: 'Ana', tokens: 5, primeiraVezEm: 1000 },
     { nome: 'Beto', tokens: 9_999 }
   ])
   expect(() => viewers.mudarTokens('beto', -1)).toThrow('de 0 a 9999')
+  expect(() => viewers.mudarTokens('ninguem', 1)).toThrow('não existe mais')
 })
 
 it('conta as fugas e desfaz a de quem foi aceito depois', () => {

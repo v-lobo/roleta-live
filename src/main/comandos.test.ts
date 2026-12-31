@@ -93,6 +93,21 @@ it('dá a todos, inclusive a quem está no chat sem escrever', async () => {
   expect(viewers.lerTokens('ana')).toBe(4)
 })
 
+it('confirma cada token dado, pelo chat ou pelo painel', async () => {
+  await falar(MOD, '!token ana 1')
+  await falar(MOD, '!tokenstodos 2')
+  comandos.mudarTokens('ana', 1)
+  const ajuda = 'Para trocar de sprite, digite !sprite e o número dele.'
+  expect(respostas).toEqual([
+    `@Ana ganhou 1 token e agora tem 1! ${ajuda}`,
+    `Todo mundo ganhou 2 tokens! ${ajuda}`,
+    '@Ana, agora você tem 1 token.'
+  ])
+  expect(viewers.lerTokens('ana')).toBe(1)
+  expect(() => comandos.mudarTokens('ana', -1)).toThrow('de 0 a 9999')
+  expect(respostas, 'o que não deu certo não é confirmado').toHaveLength(3)
+})
+
 it('explica o erro de quem dá tokens', async () => {
   await falar(MOD, '!token ninguem 3')
   expect(respostas).toEqual(['@Mod, Não existe uma conta "ninguem" na Twitch.'])

@@ -413,6 +413,25 @@ progress::-webkit-progress-value {
   color: var(--texto);
 }
 
+.ajustes-da-roleta h2 {
+  margin-bottom: 4px;
+}
+
+.andamento .ajustes-da-roleta {
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--linha);
+}
+
+/* Todos os controles deslizantes terminam no mesmo ponto. */
+.ajustes-da-roleta output {
+  min-width: 44px;
+}
+
+.ajustes-da-roleta .apoio {
+  margin-top: 10px;
+}
+
 /* Participantes */
 
 .participantes {
@@ -890,22 +909,6 @@ main.configuracoes {
 
 .campos button {
   margin-left: auto;
-}
-
-.volume {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 4px;
-}
-
-.volume input {
-  flex: 1;
-}
-
-.volume output {
-  min-width: 44px;
-  font-variant-numeric: tabular-nums;
 }
 
 .passos {
