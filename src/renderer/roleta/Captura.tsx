@@ -3,6 +3,7 @@ import type { CenaDaRoleta } from '../../compartilhado/roleta'
 import { descreverChance, descreverTempo, type Fase } from '../../compartilhado/sorteio'
 import { tocar, type Som } from '../sons'
 import { calcularResto, useAgora } from '../useAgora'
+import { Comemoracao } from './Comemoracao'
 import { Icone, Texto } from './Texto'
 
 type FaseDeCaptura = Extract<Fase, { tipo: 'resgate' | 'capturado' | 'escapou' }>
@@ -31,7 +32,7 @@ export function Captura({ cena, fase }: { cena: CenaDaRoleta; fase: FaseDeCaptur
           <Icone nome={resgate ? 'tempo' : ganhou ? 'estrela' : 'fuga'} />
           {resgate ? 'Sorteado' : ganhou ? 'Capturado!' : 'Escapou!'}
         </div>
-        <Texto tamanho={76} altura={100}>
+        <Texto tamanho={112} altura={140} coroa={sorteado.sub}>
           {sorteado.nome}
         </Texto>
         <p>Chance de {descreverChance(chance)}</p>
@@ -52,6 +53,7 @@ export function Captura({ cena, fase }: { cena: CenaDaRoleta; fase: FaseDeCaptur
           </footer>
         )}
       </div>
+      {ganhou && <Comemoracao vencedor={sorteado} />}
     </>
   )
 }

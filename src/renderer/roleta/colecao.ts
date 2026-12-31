@@ -1,17 +1,25 @@
 import * as T from 'three'
-import { escolherPokemon } from '../../compartilhado/pokemon'
-import ciclos from './ciclos.json'
+import type { Ciclo } from '../../compartilhado/monstros'
 
-const pasta = '/assets/champions'
-export const colunas = Math.ceil(Math.sqrt(ciclos.length))
+/** O programa entrega aqui os sprites em uso: os que vêm com ele ou os importados. */
+const PASTA = '/monstros'
 
-export function escolherRetrato(sorteio: string, id: string) {
-  return escolherPokemon(sorteio, id, ciclos.length)
+export interface Colecao {
+  /** O retrato de todos os monstros, em um quadrado com `colunas` de cada lado. */
+  atlas: T.Texture
+  colunas: number
+  ciclos: Ciclo[]
+  nomes: string[]
 }
 
-async function lerTextura(endereco: string, signal?: AbortSignal) {
-  const resposta = await fetch(endereco, { signal: signal ?? null })
-  if (!resposta.ok) throw Error(`Falha ao carregar ${endereco}`)
+async function buscar(nome: string, signal?: AbortSignal) {
+  const resposta = await fetch(`${PASTA}/${nome}`, { signal: signal ?? null })
+  if (!resposta.ok) throw Error(`Falha ao carregar ${nome}`)
+  return resposta
+}
+
+async function lerTextura(nome: string, signal?: AbortSignal) {
+  const resposta = await buscar(nome, signal)
   const imagem = await createImageBitmap(await resposta.blob(), {
     premultiplyAlpha: 'premultiply',
     colorSpaceConversion: 'none'
@@ -24,11 +32,18 @@ async function lerTextura(endereco: string, signal?: AbortSignal) {
   return textura
 }
 
-export function lerAtlas() {
-  return lerTextura(`${pasta}/atlas.webp`)
+export async function lerColecao(): Promise<Colecao> {
+  const ciclos = (await (await buscar('ciclos.json')).json()) as Ciclo[]
+  const atlas = await lerTextura('atlas.webp')
+  return {
+    atlas,
+    colunas: Math.ceil(Math.sqrt(ciclos.length)),
+    ciclos,
+    nomes: ciclos.map(({ nome }) => nome)
+  }
 }
 
-function liberar(textura: T.Texture | undefined) {
+export function liberar(textura: T.Texture | undefined) {
   textura?.image.close()
   textura?.dispose()
 }
@@ -53,7 +68,7 @@ export function criarDestaque(motor: T.WebGLRenderer) {
       if (!numero) return
       pedido = new AbortController()
       const { signal } = pedido
-      void lerTextura(`${pasta}/${numero}.webp`, signal)
+      void lerTextura(`${numero}.webp`, signal)
         .then((textura) => {
           if (signal.aborted) return liberar(textura)
           folha = textura
@@ -69,11 +84,6 @@ export function criarDestaque(motor: T.WebGLRenderer) {
   }
 }
 
-export function quadroDoCiclo(numero: number, agora: number) {
-  const { duracao, grade } = ciclos[numero - 1]!
+export function acharQuadro({ duracao, grade }: Ciclo, agora: number) {
   return duracao ? Math.floor(((agora % duracao) * grade * grade) / duracao) : 0
-}
-
-export function gradeDoCiclo(numero: number) {
-  return ciclos[numero - 1]!.grade
 }

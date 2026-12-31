@@ -7,8 +7,10 @@ import { FonteDoObs } from './FonteDoObs'
 import { Historico } from './Historico'
 import { Lista } from './Lista'
 import { Rankings } from './Rankings'
+import { Sprites } from './Sprites'
 import { TelaDoBloco } from './TelaDoBloco'
 import { AvisoDeAtualizacao } from './VersaoDoPrograma'
+import { Viewers } from './Viewers'
 
 /** Mostra o erro, se houver, e diz se o pedido deu certo. */
 export type Pedir = (acao: Promise<Resposta>) => Promise<boolean>
@@ -72,11 +74,22 @@ export function Painel() {
         <Rankings
           versao={estado.versaoDosDados}
           hoje={estado.bloco?.data ?? lerDia(Date.now())}
+          monstros={estado.monstros}
         />
       )}
       {aba === 'historico' && <Historico versao={estado.versaoDosDados} />}
+      {aba === 'viewers' && <Viewers estado={estado} pedir={pedir} />}
       {aba === 'configuracoes' && <Configuracoes estado={estado} pedir={pedir} />}
-      <FonteDoObs servidor={estado.servidor} pedir={pedir} />
+      {aba === 'sprites' && (
+        <Sprites
+          monstros={estado.monstros}
+          comSorteio={estado.sorteio !== null}
+          trocaPeloChat={estado.trocaPeloChat}
+          quemFala={estado.mensagens.quemFala}
+          pedir={pedir}
+        />
+      )}
+      <FonteDoObs servidor={estado.servidor} visivel={estado.telaVisivel} pedir={pedir} />
     </div>
   )
 }

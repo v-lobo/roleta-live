@@ -1,22 +1,31 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { CenaDaRoleta } from '../../compartilhado/roleta'
 import { mudarVolume } from '../sons'
 import { Cena } from './Cena'
+import { enquadrar } from './quadro'
 import './roleta.css'
 
 function Roleta() {
   const [cena, setCena] = useState<CenaDaRoleta | null>(null)
 
-  useEffect(() => {
+  const comLista = Boolean(cena?.lista)
+
+  useLayoutEffect(() => {
     const ajustar = () => {
-      document.documentElement.style.setProperty(
-        '--escala',
-        String(Math.min(innerWidth / 1600, innerHeight / 900))
-      )
+      const { escala, largura, altura, desvio } = enquadrar(comLista)
+      const { style } = document.documentElement
+      style.setProperty('--escala', String(escala))
+      style.setProperty('--largura', `${largura}px`)
+      style.setProperty('--altura', `${altura}px`)
+      style.setProperty('--desvio', `${desvio}px`)
     }
     ajustar()
     window.addEventListener('resize', ajustar)
+    return () => window.removeEventListener('resize', ajustar)
+  }, [comLista])
+
+  useEffect(() => {
     const eventos = new EventSource('/eventos')
     eventos.onmessage = (evento) => {
       const nova = JSON.parse(evento.data as string) as CenaDaRoleta | null
@@ -24,10 +33,7 @@ function Roleta() {
       setCena(nova)
     }
     eventos.onerror = () => setCena(null)
-    return () => {
-      eventos.close()
-      window.removeEventListener('resize', ajustar)
-    }
+    return () => eventos.close()
   }, [])
 
   return cena && <Cena key={cena.id} cena={cena} />

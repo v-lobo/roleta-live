@@ -15,7 +15,10 @@ import type {
   EstadoDoServidor,
   QualConta
 } from '../compartilhado/painel'
-import { montarCena } from '../compartilhado/roleta'
+import type { Trocas } from '../compartilhado/monstros'
+import { montarCena, type TelaDaRoleta } from '../compartilhado/roleta'
+import type { Criterio, Ranking } from '../compartilhado/ranking'
+import type { Intervalo } from '../compartilhado/periodo'
 import type {
   ConfiguracaoDoSorteio,
   Fase,
@@ -23,15 +26,18 @@ import type {
   Sorteio,
   TipoDeRoleta
 } from '../compartilhado/sorteio'
-import type { Bloco, Origem, VencedorInformado } from '../compartilhado/vitorias'
+import type { Bloco, Origem, VencedorInformado, Vitoria } from '../compartilhado/vitorias'
 import { preencher } from '../nucleo/mensagens'
 import { RegraViolada } from '../nucleo/regra-violada'
 import { conferirConfiguracao } from '../nucleo/sorteio'
 import { Atualizador, type Distribuidor } from './atualizador'
+import { ComandosDoChat } from './comandos'
 import { Ajustes } from './dados/ajustes'
+import { RegistroDeViewers } from './dados/viewers'
 import { RegistroDeVitorias } from './dados/vitorias'
 import { explicar } from './explicar'
 import { Locutor } from './locutor'
+import { Monstros } from './monstros'
 import { Palco } from './palco'
 import { ServidorDaRoleta } from './servidor-roleta'
 import { SugestoesDeNick } from './sugestoes'
@@ -54,12 +60,15 @@ export class Programa {
   readonly contas: Record<QualConta, ContaTwitch>
   readonly palco: Palco
   readonly vitorias: RegistroDeVitorias
+  readonly viewers: RegistroDeViewers
   readonly sugestoes: SugestoesDeNick
   readonly atualizador: Atualizador
   readonly #versao: string
   readonly #ajustes: Ajustes
   readonly #api: ApiDaTwitch
   readonly #locutor: Locutor
+  readonly #monstros: Monstros
+  readonly #comandos: ComandosDoChat
   readonly #servidor: ServidorDaRoleta
   readonly #twitch: EnderecosDaTwitch
   readonly #aoMudar: (estado: EstadoDoPainel) => void
@@ -77,6 +86,12 @@ export class Programa {
   #mensagens: Mensagens
   #falhaDaMensagem: string | null = null
   #volume: number
+  #tela: TelaDaRoleta
+  /** Vale até o programa fechar, para a roleta não começar a próxima live sumida. */
+  #telaVisivel = true
+  #trocas: Trocas
+  #trocaPeloChat: boolean
+  #rankingsDesde: number | null
   #ultimaConfiguracao: ConfiguracaoDoSorteio | null
 
   constructor(opcoes: {
@@ -87,6 +102,10 @@ export class Programa {
     cofres: Record<QualConta, Cofre>
     banco: DatabaseSync
     pastaDaRoleta: string
+    /** Onde ficam os sprites importados. */
+    pastaDosMonstros: string
+    /** Os sprites que vêm com o programa. */
+    monstrosOriginais: string
     paginaDeDesenvolvimento?: string | undefined
     aoMudar: (estado: EstadoDoPainel) => void
   }) {
@@ -95,6 +114,8 @@ export class Programa {
     this.#aoMudar = opcoes.aoMudar
     this.#ajustes = new Ajustes(opcoes.banco)
     this.vitorias = new RegistroDeVitorias(opcoes.banco)
+    this.viewers = new RegistroDeViewers(opcoes.banco)
+    this.#trocas = this.viewers.lerTrocas()
     this.#bloco = this.vitorias.lerBlocoAberto()
     this.atualizador = new Atualizador(opcoes.distribuidor, () => this.#avisar())
     this.atualizador.mudarBloco(this.#bloco !== null)
@@ -102,6 +123,9 @@ export class Programa {
     this.#atalhos = this.#ajustes.lerAtalhos()
     this.#mensagens = this.#ajustes.lerMensagens()
     this.#volume = this.#ajustes.lerVolume()
+    this.#tela = this.#ajustes.lerTela()
+    this.#trocaPeloChat = this.#ajustes.lerTrocaPeloChat()
+    this.#rankingsDesde = this.#ajustes.lerRankingsDesde()
     this.#ultimaConfiguracao = this.#ajustes.lerUltimaConfiguracao()
 
     this.#api = new ApiDaTwitch(opcoes.twitch.api, CLIENT_ID)
@@ -123,14 +147,12 @@ export class Programa {
     this.#locutor = new Locutor((texto) =>
       this.#api.enviarMensagem(this.#contaQueFala, this.#idDoCanal ?? '', texto)
     )
-    this.sugestoes = new SugestoesDeNick(
-      async () => {
-        if (!this.#idDoCanal) return []
-        const noChat = await this.#api.listarChat(this.contas.streamer, this.#idDoCanal)
-        return noChat.filter(({ id }) => !this.#acharImpedimento(id))
-      },
-      () => this.vitorias.listarVencedores()
-    )
+    const listarChat = async () => {
+      if (!this.#idDoCanal) return []
+      const noChat = await this.#api.listarChat(this.contas.streamer, this.#idDoCanal)
+      return noChat.filter(({ id }) => !this.#acharImpedimento(id))
+    }
+    this.sugestoes = new SugestoesDeNick(listarChat, () => this.vitorias.listarVencedores())
     this.palco = new Palco({
       aoMudar: () => {
         this.#copiarSorteio()
@@ -140,15 +162,45 @@ export class Programa {
       acharImpedimento: (id) => this.#acharImpedimento(id),
       jaVenceuNoBloco: (id) =>
         this.#bloco !== null && this.vitorias.venceuNoBloco(id, this.#bloco.id),
+      aoEntrar: (participante, idDoSorteio) =>
+        this.viewers.registrarEntrada(participante, idDoSorteio, Date.now()),
       aoVencer: ({ id, nome }, premio) => {
         const vencedores = [{ viewer: { id, nome }, premio }]
         this.vitorias.registrar(this.#exigirBloco().id, { tipo: 'sorteio' }, vencedores, Date.now())
+        // O streamer aceitou quem já tinha escapado.
+        if (this.palco.sorteio?.fase.tipo === 'escapou') this.viewers.contarFuga(id, -1)
         this.#dadosMudaram()
       },
-      aoAcontecer: (acontecimento, sorteio) => this.#anunciar(acontecimento, sorteio)
+      aoAcontecer: (acontecimento, sorteio) => {
+        if (acontecimento === 'escapou' && sorteio.fase.tipo === 'escapou') {
+          this.viewers.contarFuga(sorteio.fase.sorteado.id, 1)
+          this.#dadosMudaram()
+        }
+        this.#anunciar(acontecimento, sorteio)
+      }
+    })
+    this.#monstros = new Monstros({
+      pasta: opcoes.pastaDosMonstros,
+      originais: opcoes.monstrosOriginais,
+      ajustes: this.#ajustes,
+      aoMudar: () => this.#avisar()
+    })
+    this.#comandos = new ComandosDoChat({
+      viewers: this.viewers,
+      listarSprites: () => this.#monstros.estado.emUso.nomes,
+      acharConta: (nick) => this.#acharConta(nick),
+      listarChat,
+      responder: (texto) => {
+        if (this.#mensagens.quemFala !== 'ninguem') void this.#falar(texto).catch(() => undefined)
+      },
+      aoMudar: () => {
+        this.#trocas = this.viewers.lerTrocas()
+        this.#dadosMudaram()
+      }
     })
     this.#servidor = new ServidorDaRoleta({
       pasta: opcoes.pastaDaRoleta,
+      acharMonstros: () => this.#monstros.pastaEmUso,
       paginaDeDesenvolvimento: opcoes.paginaDeDesenvolvimento,
       aoMudarFontes: (fontesAbertas) => {
         this.#roleta = { tipo: 'no-ar', endereco: ENDERECO_DA_ROLETA, fontesAbertas }
@@ -173,6 +225,11 @@ export class Programa {
       mensagens: this.#mensagens,
       falhaDaMensagem: this.#falhaDaMensagem,
       volume: this.#volume,
+      tela: this.#tela,
+      telaVisivel: this.#telaVisivel,
+      monstros: { ...this.#monstros.estado, trocas: this.#trocas },
+      trocaPeloChat: this.#trocaPeloChat,
+      rankingsDesde: this.#rankingsDesde,
       ultimaConfiguracao: this.#ultimaConfiguracao,
       versaoDosDados: this.#versaoDosDados
     }
@@ -184,6 +241,7 @@ export class Programa {
     this.atualizador.iniciar()
     await Promise.all([
       this.#abrirServidor(),
+      this.#monstros.iniciar(),
       this.contas.streamer.restaurar(),
       this.contas.bot.restaurar()
     ])
@@ -197,6 +255,7 @@ export class Programa {
     this.#copiarSorteioAgora()
     this.atualizador.parar()
     this.palco.parar()
+    this.#monstros.parar()
     this.#leitor?.parar()
     this.contas.streamer.encerrar()
     this.contas.bot.encerrar()
@@ -220,15 +279,40 @@ export class Programa {
 
   abrirSorteio(configuracao: ConfiguracaoDoSorteio): void {
     this.#exigirBloco()
+    this.#esperarImportacao()
     this.palco.abrir(configuracao)
     this.#ultimaConfiguracao = conferirConfiguracao(configuracao)
     this.#ajustes.gravarUltimaConfiguracao(this.#ultimaConfiguracao)
   }
 
+  testarSorteio(configuracao: ConfiguracaoDoSorteio, quantos: number): void {
+    this.#esperarImportacao()
+    this.palco.abrirTeste(configuracao, quantos)
+  }
+
+  girar(): void {
+    const primeiroGiro = this.#sorteioDeVerdade()?.fase.tipo === 'aberto'
+    this.palco.girar(this.#tela.ritmo)
+    if (!primeiroGiro) return
+    // Um sorteio aberto por engano e encerrado sem girar não conta.
+    this.vitorias.contarSorteio()
+    this.#dadosMudaram()
+  }
+
   mudarRoleta(roleta: TipoDeRoleta): void {
     this.palco.mudarRoleta(roleta)
+    this.#lembrar((ultima) => ({ ...ultima, roleta }))
+  }
+
+  mudarChanceDosSubs(multiplicadorDeSub: number): void {
+    this.palco.mudarChanceDosSubs(multiplicadorDeSub)
+    this.#lembrar(({ regras, ...ultima }) => ({ ...ultima, regras: { ...regras, multiplicadorDeSub } }))
+  }
+
+  /** O que muda no meio de um sorteio vale também para o próximo. */
+  #lembrar(mudar: (ultima: ConfiguracaoDoSorteio) => ConfiguracaoDoSorteio): void {
     if (!this.#ultimaConfiguracao) return
-    this.#ultimaConfiguracao = { ...this.#ultimaConfiguracao, roleta }
+    this.#ultimaConfiguracao = mudar(this.#ultimaConfiguracao)
     this.#ajustes.gravarUltimaConfiguracao(this.#ultimaConfiguracao)
   }
 
@@ -336,6 +420,75 @@ export class Programa {
     this.#avisar()
   }
 
+  mudarTela(mudanca: Partial<TelaDaRoleta>): void {
+    this.#ajustes.gravarTela({ ...this.#tela, ...mudanca })
+    this.#tela = this.#ajustes.lerTela()
+    this.#avisar()
+  }
+
+  /** O sorteio continua normalmente enquanto a roleta está escondida. */
+  mostrarTela(visivel: boolean): void {
+    this.#telaVisivel = Boolean(visivel)
+    this.#avisar()
+  }
+
+  /** As vitórias continuam no histórico e na lista de prêmios, então dá para voltar atrás. */
+  zerarRankings(): void {
+    this.#mudarRankingsDesde(Date.now())
+  }
+
+  restaurarRankings(): void {
+    this.#mudarRankingsDesde(null)
+  }
+
+  #mudarRankingsDesde(instante: number | null): void {
+    this.#ajustes.gravarRankingsDesde(instante)
+    this.#rankingsDesde = instante
+    this.#dadosMudaram()
+  }
+
+  lerRanking(criterio: Criterio, intervalo: Intervalo | null): Ranking {
+    return this.vitorias.lerRanking(criterio, intervalo, this.#rankingsDesde ?? 0)
+  }
+
+  lerMural(): Vitoria[] {
+    return this.vitorias.lerMural(this.#rankingsDesde ?? 0)
+  }
+
+  liberarTrocaPeloChat(liberada: boolean): void {
+    this.#ajustes.gravarTrocaPeloChat(liberada)
+    this.#trocaPeloChat = this.#ajustes.lerTrocaPeloChat()
+    this.#avisar()
+  }
+
+  mudarTokens(idDoViewer: string, tokens: number): void {
+    this.viewers.mudarTokens(idDoViewer, tokens)
+    this.#dadosMudaram()
+  }
+
+  async importarMonstros(pasta: string): Promise<void> {
+    if (this.palco.sorteio) {
+      throw new RegraViolada('Encerre o sorteio antes de importar os sprites.')
+    }
+    await this.#monstros.importar(pasta, Date.now())
+  }
+
+  trocarMonstro(idDoViewer: string, nome: string | null): void {
+    if (nome !== null && !this.#monstros.estado.emUso.nomes.includes(nome)) {
+      throw new RegraViolada('Este sprite não está mais em uso.')
+    }
+    this.viewers.trocarMonstro(idDoViewer, nome)
+    this.#trocas = this.viewers.lerTrocas()
+    this.#avisar()
+  }
+
+  /** Trocar os sprites no meio de um sorteio misturaria os antigos com os novos. */
+  #esperarImportacao(): void {
+    if (this.#monstros.estado.andamento) {
+      throw new RegraViolada('Espere os sprites terminarem de ser importados.')
+    }
+  }
+
   /** Um erro de digitação não pode criar um vencedor que não existe. */
   async #acharViewer({ id, nick }: VencedorInformado): Promise<Conta> {
     return id ? { id, nome: nick } : this.#acharConta(nick)
@@ -432,7 +585,11 @@ export class Programa {
       idDoCanal,
       escutar: (idDaSessao) => this.#api.escutarChat(this.contas.streamer, idDoCanal, idDaSessao),
       aoReceber: (autor, texto) => {
-        if (!this.#locutor.foiDaqui(autor.id, texto)) this.palco.receberMensagem(autor, texto)
+        if (this.#locutor.foiDaqui(autor.id, texto)) return
+        this.palco.receberMensagem(autor, texto)
+        if (this.#acharImpedimento(autor.id)) return
+        this.viewers.registrarPresenca(autor, Date.now())
+        if (this.#trocaPeloChat) void this.#comandos.atender(autor, texto).catch(() => undefined)
       },
       aoMudar: (chat) => {
         this.#chat = chat
@@ -467,7 +624,9 @@ export class Programa {
     this.#aviso ??= setTimeout(() => {
       this.#aviso = undefined
       const estado = this.estado
-      this.#servidor.mostrar(montarCena(estado.sorteio, estado.volume))
+      const { tela, volume, telaVisivel } = estado
+      const sorteio = telaVisivel ? estado.sorteio : null
+      this.#servidor.mostrar(montarCena(sorteio, { tela, volume, trocas: this.#trocas }))
       this.#aoMudar(estado)
     }, PAUSA_ENTRE_AVISOS_MS)
   }

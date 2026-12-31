@@ -42,6 +42,18 @@ _Evitar_: Rodada, spin, sorteio
 Os dois formatos da roleta. Na roda, cada participante tem uma fatia do tamanho da sua chance. Na faixa, os participantes passam em cartões por um marcador.
 _Evitar_: Roleta clássica, roleta horizontal
 
+**Monstro**:
+O personagem que representa um viewer na roleta e nos rankings. Cada viewer recebe ao acaso um dos monstros iniciais e fica com ele até o operador trocar ou ele mesmo gastar um token. Não muda a chance.
+_Evitar_: Avatar, mascote, Pokémon (que também pode ser um prêmio especial)
+
+**Sprite**:
+A imagem de um monstro. O operador pode trocar os sprites do programa pelos de uma pasta dele.
+_Evitar_: Skin, figura
+
+**Token**:
+O que um viewer gasta para trocar de sprite pelo chat, um por troca. Todos começam com zero, e só o operador e os moderadores dão tokens. Não muda a chance.
+_Evitar_: Ponto, moeda (que é a do jogo), ficha
+
 **Sub**:
 Um viewer com inscrição paga ativa no canal, de qualquer tier.
 _Evitar_: Inscrito, assinante, membro
@@ -113,5 +125,5 @@ A classificação dos vencedores em um período (diário, semanal, mensal ou all
 _Evitar_: Leaderboard, placar
 
 **Mural de especiais**:
-A lista das vitórias com prêmio especial, da mais recente para a mais antiga. Não é um ranking, porque prêmios especiais não se comparam.
+A lista das vitórias com prêmio especial, da mais recente para a mais antiga. Não é um ranking, porque prêmios especiais não se comparam, mas é zerado junto com eles.
 _Evitar_: Ranking de especiais, ranking extra

@@ -26,8 +26,8 @@ export function Chamada({ cena }: { cena: CenaDaRoleta }) {
       {ultimo && (
         <div className="entrada" key={ultimo.id}>
           <Icone nome="pessoa" />
-          <Texto tamanho={40} altura={54}>
-            {ultimo.nome} entrou!
+          <Texto tamanho={40} altura={54} coroa={ultimo.sub} fim=" entrou!">
+            {ultimo.nome}
           </Texto>
         </div>
       )}

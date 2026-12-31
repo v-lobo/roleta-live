@@ -1,6 +1,8 @@
 import type { Acontecimento, Mensagem, Mensagens, QuemFala } from './mensagens'
+import type { EstadoDosMonstros } from './monstros'
 import type { Intervalo } from './periodo'
 import type { Criterio, Ranking } from './ranking'
+import type { TelaDaRoleta } from './roleta'
 import type {
   Barreira,
   ConfiguracaoDoSorteio,
@@ -8,6 +10,7 @@ import type {
   Sorteio,
   TipoDeRoleta
 } from './sorteio'
+import type { ViewerConhecido } from './viewers'
 import type { Bloco, ListaDoBloco, Origem, Perfil, VencedorInformado, Vitoria } from './vitorias'
 
 export interface Conta {
@@ -87,6 +90,14 @@ export interface EstadoDoPainel {
   falhaDaMensagem: string | null
   /** Dos sons da roleta, de 0 a 100. */
   volume: number
+  tela: TelaDaRoleta
+  /** Falso enquanto o streamer esconde a roleta no OBS. */
+  telaVisivel: boolean
+  monstros: EstadoDosMonstros
+  /** Se os viewers podem gastar tokens para trocar de sprite pelo chat. */
+  trocaPeloChat: boolean
+  /** Quando os rankings foram zerados. Nulo quando eles somam tudo. */
+  rankingsDesde: number | null
   /** A do último sorteio aberto, para o próximo começar igual. */
   ultimaConfiguracao: ConfiguracaoDoSorteio | null
   /** Muda sempre que um bloco, uma vitória ou uma entrega muda: hora de refazer as consultas. */
@@ -110,6 +121,8 @@ export interface Acoes {
   /** Abre um sorteio de teste, com participantes falsos. */
   testarSorteio(configuracao: ConfiguracaoDoSorteio, participantes: number): Promise<Resposta>
   mudarRoleta(roleta: TipoDeRoleta): Promise<Resposta>
+  /** Do sorteio aberto. Durante um giro, vale a partir do seguinte. */
+  mudarChanceDosSubs(multiplicador: number): Promise<Resposta>
   girar(): Promise<Resposta>
   confirmarResgate(): Promise<Resposta>
   encerrarSorteio(): Promise<Resposta>
@@ -125,6 +138,20 @@ export interface Acoes {
   /** Escreve uma mensagem de teste no chat, pela conta escolhida. */
   testarMensagem(): Promise<Resposta>
   gravarVolume(volume: number): Promise<Resposta>
+  /** Só o que mudou. */
+  mudarTela(mudanca: Partial<TelaDaRoleta>): Promise<Resposta>
+  /** Mostra ou esconde a roleta no OBS, sem mexer no sorteio. */
+  mostrarTela(visivel: boolean): Promise<Resposta>
+  zerarRankings(): Promise<Resposta>
+  /** Volta a somar as vitórias de antes de zerar. */
+  restaurarRankings(): Promise<Resposta>
+  /** Traz os sprites de uma pasta para o programa. Só responde quando termina. */
+  importarMonstros(pasta: string): Promise<Resposta>
+  /** O nome é o do sprite. Nulo devolve o monstro inicial da pessoa. */
+  trocarMonstro(idDoViewer: string, nome: string | null): Promise<Resposta>
+  liberarTrocaPeloChat(liberada: boolean): Promise<Resposta>
+  /** Com quantos tokens a pessoa fica. */
+  mudarTokens(idDoViewer: string, tokens: number): Promise<Resposta>
 
   /** Registra vitórias informadas à mão: disputas externas ou algo que ficou esquecido. */
   registrarVitorias(
@@ -153,6 +180,7 @@ export const NOMES_DAS_ACOES = [
   'abrirSorteio',
   'testarSorteio',
   'mudarRoleta',
+  'mudarChanceDosSubs',
   'girar',
   'confirmarResgate',
   'encerrarSorteio',
@@ -165,6 +193,14 @@ export const NOMES_DAS_ACOES = [
   'mudarMensagem',
   'testarMensagem',
   'gravarVolume',
+  'mudarTela',
+  'mostrarTela',
+  'zerarRankings',
+  'restaurarRankings',
+  'importarMonstros',
+  'trocarMonstro',
+  'liberarTrocaPeloChat',
+  'mudarTokens',
   'registrarVitorias',
   'corrigirVitoria',
   'anularVitoria',
@@ -187,7 +223,11 @@ export interface Consultas {
   lerRanking(criterio: Criterio, intervalo: Intervalo | null): Promise<Ranking>
   /** Todas as vitórias com prêmio especial, da mais nova para a mais antiga. */
   lerMural(): Promise<Vitoria[]>
+  /** De quem apareceu por último para quem não aparece há mais tempo. */
+  listarViewers(): Promise<ViewerConhecido[]>
   sugerirContas(texto: string): Promise<Conta[]>
+  /** Abre a janela do Windows para achar uma pasta. Nulo quando o streamer desiste. */
+  procurarPasta(atual: string): Promise<string | null>
 }
 
 export const NOMES_DAS_CONSULTAS = [
@@ -200,7 +240,9 @@ export const NOMES_DAS_CONSULTAS = [
   'lerPerfil',
   'lerRanking',
   'lerMural',
-  'sugerirContas'
+  'listarViewers',
+  'sugerirContas',
+  'procurarPasta'
 ] as const satisfies (keyof Consultas)[]
 
 export interface PonteDoPainel extends Acoes, Consultas {

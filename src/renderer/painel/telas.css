@@ -920,3 +920,190 @@ main.configuracoes {
   padding-left: 4px;
   border: 0;
 }
+
+/* Sprites */
+
+main.sprites {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 32px;
+  overflow-y: auto;
+}
+
+.sprites form {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.sprites .apoio {
+  max-width: 76ch;
+}
+
+.importando {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.grade-de-sprites {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.grade-de-sprites li {
+  min-height: 0;
+  border: 0;
+}
+
+.grade-de-sprites li > * {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 8px 6px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  color: var(--apoio);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.grade-de-sprites button {
+  background: none;
+}
+
+.grade-de-sprites .marcado > * {
+  border-color: var(--amarelo);
+  color: var(--texto);
+}
+
+.grade-de-sprites img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+/* Viewers */
+
+main.viewers {
+  grid-template-columns: minmax(230px, 1fr) minmax(0, 2.6fr);
+  gap: 32px;
+}
+
+.viewers > section {
+  min-height: 0;
+  overflow-y: auto;
+  /* Espaço para o contorno de foco não ser cortado pela rolagem. */
+  padding: 4px;
+}
+
+.viewers > section > input {
+  margin: 12px 0;
+}
+
+.viewers li {
+  min-height: 0;
+  border: 0;
+}
+
+.viewers ul button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px;
+  border-color: transparent;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+}
+
+.viewers ul button:hover,
+.viewers ul button[aria-current] {
+  background: var(--relevo);
+}
+
+.viewers ul img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.viewers ul .nome {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.topo-da-ficha {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.topo-da-ficha > img {
+  width: 128px;
+  height: 128px;
+  object-fit: contain;
+}
+
+.topo-da-ficha h2 {
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+
+.topo-da-ficha .botoes {
+  margin-top: 12px;
+}
+
+.ficha dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px 24px;
+  margin: 24px 0;
+}
+
+.ficha dt {
+  color: var(--apoio);
+}
+
+.ficha dd {
+  margin: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.tokens {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  margin-bottom: 24px;
+}
+
+.troca-pelo-chat dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 20px;
+  margin: 14px 0;
+  color: var(--apoio);
+}
+
+.troca-pelo-chat h2 {
+  margin-bottom: 12px;
+}
+
+.troca-pelo-chat dd {
+  margin: 0;
+}
+
+.visibilidade {
+  margin-left: auto;
+  padding: 5px 14px;
+}

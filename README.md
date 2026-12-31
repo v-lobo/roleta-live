@@ -38,20 +38,20 @@ O programa também sabe se atualizar sozinho, mas isso está desligado: exigiria
 
 Depois de mudar algo na instalação ou na atualização, rode `npm run test:instalador`. Ele instala neste PC um programa separado, "PokeRoleta Teste", atualiza-o sozinho e à mão e desinstala tudo no fim. Leva uns 5 minutos.
 
-## Sprites WebP da roleta
+## Sprites da roleta
 
-A roleta já inclui 424 sprites animados de Champions e funciona sem internet.
-Para trocar a coleção, feche o programa e rode
+O streamer troca os sprites pela aba **Sprites** do programa, sem precisar de uma versão nova.
+
+Os que vêm com o programa são 151. Para trocar essa coleção, feche o programa e rode
 
 ```powershell
-npm run importar:champions -- "C:\caminho\generation-ix\champions"
+npm run importar:originais -- "C:\caminho\monstros\grande"
 npm run dev
 ```
 
-Sem argumento, o importador lê `assets/champions`. Ele aceita nomes como `25.webp` e
-`666-fancy.webp` e ignora subpastas. Guarde os originais fora do Git. O importador
-atualiza os WebP em `src/renderer/public/assets/champions` e a duração e o número
-de quadros em `src/renderer/roleta/ciclos.json`. Rankings e mural mantêm os PNGs.
+O importador aceita nomes como `25.webp` e `25-raro.webp`, ignora subpastas e refaz a pasta
+`src/renderer/public/monstros` inteira: a animação de cada sprite, os retratos do painel e a
+duração dos ciclos. Guarde os originais fora do Git.
 
 ## Onde fica cada coisa
 
@@ -59,11 +59,11 @@ de quadros em `src/renderer/roleta/ciclos.json`. Rankings e mural mantêm os PNG
 |---|---|
 | `src/nucleo` | Regras do sorteio, sem depender de Twitch, tela ou Electron |
 | `src/main` | Programa: login e chat da Twitch, sorteio em andamento e servidor da roleta |
-| `src/main/dados` | Banco de dados: blocos, vitórias, entregas e ajustes |
+| `src/main/dados` | Banco de dados: blocos, vitórias, entregas, viewers e ajustes |
 | `src/renderer/painel` | Painel do streamer |
 | `src/renderer/roleta` | Página que o OBS mostra |
+| `src/main/monstros.ts` | Importação dos sprites do streamer, guardados em `%APPDATA%\PokeRoleta\monstros` |
 | `src/renderer/ranking` | Pódio e mural de especiais |
 | `src/renderer/pixels` | Componentes em pixel art dos rankings e do mural |
-| `src/renderer/public/assets/champions` | Retratos e animações da roleta, gerados por `ferramentas/champions.mjs` |
-| `src/renderer/public/pokemon` | Imagens dos Pokémon, baixadas por `ferramentas/baixar-pokemon.mjs` |
+| `src/renderer/public/monstros` | Sprites que vêm com o programa, gerados por `ferramentas/originais.mjs` |
 | `src/compartilhado` | Tipos e textos usados por mais de uma parte |

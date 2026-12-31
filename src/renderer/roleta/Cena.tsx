@@ -3,10 +3,15 @@ import type { CenaDaRoleta } from '../../compartilhado/roleta'
 import { Captura } from './Captura'
 import { Chamada } from './Chamada'
 import { Giro, type Pintor } from './Giro'
+import { Lista } from './Lista'
 import { montarPalco } from './palco'
+import { ESCALAS } from './quadro'
+
+/** Por quanto tempo o resultado fica na tela antes de ela voltar a chamar gente. */
+const RESULTADO_MS = { capturado: 12_000, escapou: 8_000 }
 
 export function Cena({ cena }: { cena: CenaDaRoleta }) {
-  const fim = 'em' in cena.fase ? cena.fase.em + 8000 : null
+  const fim = 'em' in cena.fase ? cena.fase.em + RESULTADO_MS[cena.fase.tipo] : null
   const [voltou, setVoltou] = useState<number | null>(null)
   useEffect(() => {
     if (fim === null) return
@@ -69,7 +74,15 @@ export function Cena({ cena }: { cena: CenaDaRoleta }) {
     [inicio]
   )
   return (
-    <main className={`cena ${tipo} ${falhou ? 'sem-webgl' : ''}`}>
+    <main
+      className={`cena ${tipo} ${falhou ? 'sem-webgl' : ''}`}
+      style={
+        {
+          '--arena': ESCALAS[dados.tamanho].arena,
+          '--faixa': ESCALAS[dados.tamanho].faixa
+        } as CSSProperties
+      }
+    >
       {tipo !== 'faixa' && (
         <div className="orbita" key={tipo === 'roda' ? 'lateral' : 'campo'}>
           <div className="alvo" />
@@ -95,6 +108,7 @@ export function Cena({ cena }: { cena: CenaDaRoleta }) {
           <Captura fase={fase} cena={dados} />
         )}
       </section>
+      {dados.lista && <Lista participantes={dados.lista} />}
     </main>
   )
 }

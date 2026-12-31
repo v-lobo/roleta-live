@@ -1,5 +1,6 @@
 import '../ranking/ranking.css'
 import { useEffect, useRef, useState } from 'react'
+import type { EstadoDosMonstros } from '../../compartilhado/monstros'
 import { acharIntervalo, type Periodo } from '../../compartilhado/periodo'
 import type { Criterio } from '../../compartilhado/ranking'
 import type { Vitoria } from '../../compartilhado/vitorias'
@@ -34,11 +35,13 @@ interface Vizinhos {
 /** O mesmo quadro aparece no painel e, em tela cheia, na live. */
 export function Rankings({
   versao,
-  hoje
+  hoje,
+  monstros
 }: {
   versao: number
   /** O dia do bloco aberto, que pode ter começado ontem. */
   hoje: string
+  monstros: EstadoDosMonstros
 }) {
   const [quadro, setQuadro] = useState<Criterio | 'especiais'>('KK')
   const [periodo, setPeriodo] = useState<Periodo>('semanal')
@@ -131,6 +134,7 @@ export function Rankings({
             <Podio
               key={`${cheia} ${cena.podio.criterio} ${cena.podio.periodo} ${cena.podio.intervalo?.de}`}
               cena={cena.podio}
+              monstros={monstros}
             />
           )}
           {cena?.tipo === 'mural' && (

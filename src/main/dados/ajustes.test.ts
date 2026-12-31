@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { MENSAGENS_INICIAIS } from '../../compartilhado/mensagens'
+import { TELA_INICIAL } from '../../compartilhado/roleta'
 import { REGRAS_INICIAIS, type ConfiguracaoDoSorteio } from '../../compartilhado/sorteio'
 import { abrirSorteio } from '../../nucleo/sorteio'
 import { Ajustes } from './ajustes'
@@ -77,6 +78,23 @@ it('guarda as mensagens do chat e o volume', () => {
   expect(ajustes.lerMensagens().quemFala).toBe('bot')
   expect(ajustes.lerVolume()).toBe(0)
   expect(() => ajustes.gravarVolume(101)).toThrow('de 0 a 100')
+})
+
+it('guarda como a roleta aparece, a troca pelo chat e quando os rankings foram zerados', () => {
+  expect(ajustes.lerTela()).toEqual(TELA_INICIAL)
+  expect(ajustes.lerTrocaPeloChat()).toBe(false)
+  expect(ajustes.lerRankingsDesde()).toBeNull()
+  const ritmo = { segundosGirando: 20, segundosFreando: 10 }
+  ajustes.gravarTela({ ritmo, tamanho: 'gigante', mostrarParticipantes: true })
+  ajustes.gravarTrocaPeloChat(true)
+  ajustes.gravarRankingsDesde(1234)
+  reabrir()
+  expect(ajustes.lerTela()).toEqual({ ritmo, tamanho: 'gigante', mostrarParticipantes: true })
+  expect(ajustes.lerTrocaPeloChat()).toBe(true)
+  expect(ajustes.lerRankingsDesde()).toBe(1234)
+  expect(() =>
+    ajustes.gravarTela({ ...TELA_INICIAL, ritmo: { ...ritmo, segundosFreando: 0 } })
+  ).toThrow('de 2 a 30 segundos')
 })
 
 it('ignora uma configuração estragada em vez de travar o programa', () => {

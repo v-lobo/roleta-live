@@ -1,10 +1,11 @@
 /** Usa o programa inteiro como o streamer usaria, com uma Twitch de mentira. */
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { _electron, chromium, type Page } from 'playwright-core'
+import sharp from 'sharp'
 import { ENDERECO_DA_ROLETA } from '../src/compartilhado/enderecos.ts'
 import { CANAL, TwitchFalsa } from './twitch-falsa.mts'
 
@@ -38,6 +39,23 @@ const abrirPrograma = () =>
   })
 const falar = (nome: string, texto: string) =>
   twitch.falar({ id: nome, nome, texto, sub: SUBS.includes(nome) })
+
+/** Oito sprites que mudam de tamanho. O 2 não existe, para o nome e a posição não coincidirem. */
+const criarSprites = async (): Promise<string> => {
+  const pasta = join(dados, 'meus sprites')
+  await mkdir(pasta)
+  const desenhar = (cor: string, raio: number) =>
+    Buffer.from(`<svg width="128" height="128"><circle cx="64" cy="64" r="${raio}" fill="${cor}"/></svg>`)
+  for (const numero of [1, 3, 4, 5, 6, 7, 8, 9]) {
+    const cor = { 1: '#2a2', 4: '#e62', 7: '#28e' }[numero] ?? '#888'
+    const quadros = [40, 50, 60].map((raio) => desenhar(cor, raio))
+    await sharp(quadros, { join: { animated: true } })
+      .webp({ delay: 200 })
+      .toFile(join(pasta, `${numero}.webp`))
+  }
+  await writeFile(join(pasta, 'anotações.txt'), '')
+  return pasta
+}
 
 let programa = await abrirPrograma()
 const navegador = await chromium.launch({
@@ -322,7 +340,7 @@ try {
     await resumo.getByText(texto, { exact: true }).waitFor()
   }
   await simples.close()
-  await roleta.getByText('10 participantes').waitFor({ timeout: 10_000 })
+  await roleta.getByText('10 participantes').waitFor({ timeout: 15_000 })
   assert.deepEqual(lerFalas(), [
     'PokeBot: !pokebola vale 1,5 KK!',
     `PokeBot: @${primeiro}, a roleta parou em você! Mande qualquer mensagem em até 15 segundos para ganhar 1,5 KK. Sua chance era de ${SUBS.includes(primeiro) ? '13,3%' : '6,7%'}.`,
@@ -599,6 +617,74 @@ try {
   await painel.getByText('Ninguém com esse nick venceu ainda.').waitFor()
   await clicar('Ver todos os blocos')
   await painel.getByRole('button', { name: '18/06/2025' }).waitFor()
+  await abrirAba('Bloco')
+
+  // Viewers: quem participou ou venceu, e a troca do sprite de um deles
+  await abrirAba('Viewers')
+  await painel.getByRole('searchbox', { name: 'Buscar viewer' }).fill('elisa')
+  const ficha = painel.getByRole('region', { name: 'Ficha de elisa99' })
+  await ficha.getByText(', o inicial').waitFor()
+  await clicar('Trocar sprite')
+  await clicar('Usar o sprite 25')
+  await ficha.getByText('Sprite 25, trocado').waitFor()
+  await fotografar(painel, '24-viewers')
+  await clicar('Voltar ao inicial')
+  await ficha.getByText(', o inicial').waitFor()
+  await painel.getByRole('searchbox', { name: 'Buscar viewer' }).fill('intruso')
+  await painel.getByText('Nenhum viewer com "intruso" no nick.').waitFor()
+  await abrirAba('Bloco')
+
+  // Sprites do streamer: entram na roleta e nos rankings, mas nunca no meio de um sorteio
+  const testarGiro = async () => {
+    await painel.getByLabel('Quantidade de participantes falsos').fill('8')
+    await clicar('Testar')
+    await roleta.getByText('8 participantes').waitFor()
+  }
+  const pastaDosSprites = await criarSprites()
+  await testarGiro()
+  await abrirAba('Sprites')
+  await painel.getByText('Os sprites que vêm com o programa.').waitFor()
+  await preencher('Pasta dos sprites', join(pastaDosSprites, 'nada'))
+  await painel.getByText('Encerre o sorteio para importar.').waitFor()
+  assert.ok(await painel.getByRole('button', { name: 'Importar' }).isDisabled())
+  await abrirAba('Bloco')
+  await clicar('Encerrar sorteio')
+  await abrirAba('Sprites')
+  await preencher('Pasta dos sprites', join(pastaDosSprites, 'nada'))
+  await clicar('Importar')
+  await painel.getByText('Não encontrei a pasta').waitFor()
+  await preencher('Pasta dos sprites', pastaDosSprites)
+  await clicar('Importar')
+  await painel.getByText('Importados em').waitFor({ timeout: 60_000 })
+  assert.equal(await painel.getByRole('alert').count(), 0)
+  const emUso = painel.getByRole('list', { name: 'Sprites em uso' })
+  assert.deepEqual(await emUso.locator('li').allInnerTexts(), ['1', '3', '4', '5', '6', '7', '8', '9'])
+  assert.deepEqual(await emUso.locator('.marcado').allInnerTexts(), ['1', '4', '7'])
+  await fotografar(painel, '25-sprites')
+
+  await abrirAba('Bloco')
+  await testarGiro()
+  await clicar('Girar roleta')
+  await lerRoletaParada()
+  await fotografar(roleta, '26-roleta-com-sprites')
+  assert.equal(await roleta.locator('.sem-webgl').count(), 0, 'a roleta abre os sprites importados')
+  await painel.getByText('Capturado!').waitFor({ timeout: 20_000 })
+  await clicar('Encerrar sorteio')
+
+  await abrirAba('Rankings')
+  await painel.getByRole('radio', { name: 'All time' }).check()
+  await painel.locator('.podio li').nth(2).waitFor()
+  await painel.waitForTimeout(4_000)
+  await fotografar(painel, '27-ranking-com-sprites')
+  assert.deepEqual(
+    await painel.evaluate(`[...document.querySelectorAll('.podio li')].map((li) => {
+      const monstro = li.querySelector('.monstro')
+      const [pe, topo] = [monstro.getBoundingClientRect(), li.querySelector('.degrau').getBoundingClientRect()]
+      return monstro.naturalWidth > 0 && pe.top < topo.top && pe.bottom < topo.top + topo.height / 4
+    })`),
+    [true, true, true],
+    'os monstros importados ficam em cima dos degraus'
+  )
   await abrirAba('Bloco')
 
   // Um bloco sem vitórias não deixa rastro

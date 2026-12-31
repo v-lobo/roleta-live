@@ -67,10 +67,16 @@ export const LIMITES = {
   segundosParaResgatar: { minimo: 5, maximo: 600 }
 } as const
 
+/** A roleta gira na velocidade máxima e depois desacelera até parar. */
+export interface Ritmo {
+  segundosGirando: number
+  segundosFreando: number
+}
+
+export const RITMO_INICIAL: Ritmo = { segundosGirando: 1, segundosFreando: 6 }
+
 /** Um pedaço da roda ou um cartão da faixa. */
-export interface Casa {
-  id: string
-  nome: string
+export interface Casa extends Participante {
   peso: number
 }
 
@@ -82,6 +88,10 @@ export type Fase =
       sorteado: Participante
       chance: number
       inicio: number
+      /** Quando começa a desacelerar. */
+      freiaEm: number
+      paraEm: number
+      /** Um pouco depois da parada, para dar tempo de comemorar o nome. */
       fim: number
       roleta: TipoDeRoleta
       /** Na roda, todos os participantes. Na faixa, uma sequência deles que inclui o sorteado. */

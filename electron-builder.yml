@@ -6,7 +6,8 @@ productName: PokeRoleta
 directories:
   output: dist
 
-# O build já junta tudo o que o programa usa, então node_modules fica de fora.
+# O build já junta tudo o que o programa usa. De node_modules só vai o que está em `dependencies` no
+# package.json: o sharp, que converte os sprites importados e é nativo.
 files:
   - out/**
   - package.json

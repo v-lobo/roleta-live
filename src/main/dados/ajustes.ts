@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { MENSAGENS_INICIAIS, type Mensagens } from '../../compartilhado/mensagens'
 import type { Conta } from '../../compartilhado/painel'
+import { TELA_INICIAL, type TelaDaRoleta } from '../../compartilhado/roleta'
 import {
   REGRAS_INICIAIS,
   type ConfiguracaoDoSorteio,
@@ -11,6 +12,7 @@ import { conferirMensagens } from '../../nucleo/mensagens'
 import { conferirPremio } from '../../nucleo/premio'
 import { RegraViolada } from '../../nucleo/regra-violada'
 import { conferirConfiguracao } from '../../nucleo/sorteio'
+import { conferirTela } from '../../nucleo/tela'
 
 const ATALHOS_INICIAIS: Premio[] = [
   { tipo: 'moeda', moeda: 'KK', quantia: 1 },
@@ -21,7 +23,24 @@ const ATALHOS_INICIAIS: Premio[] = [
 
 const VOLUME_INICIAL = 60
 
-type Nome = 'sorteio' | 'atalhos' | 'sorteio-em-andamento' | 'mensagens' | 'volume'
+type Nome =
+  | 'sorteio'
+  | 'atalhos'
+  | 'sorteio-em-andamento'
+  | 'mensagens'
+  | 'volume'
+  | 'monstros'
+  | 'tela'
+  | 'troca-pelo-chat'
+  | 'rankings-desde'
+
+/** Os sprites que estão em uso no lugar dos originais. */
+export interface ColecaoImportada {
+  /** A pasta que o streamer informou. */
+  origem: string
+  /** Quando foi importada. */
+  em: number
+}
 
 /** As preferências do streamer e o que precisa sobreviver ao programa fechar. */
 export class Ajustes {
@@ -64,6 +83,41 @@ export class Ajustes {
 
   gravarVolume(volume: number): void {
     this.#gravar('volume', conferirVolume(volume))
+  }
+
+  lerTela(): TelaDaRoleta {
+    return this.#ler('tela', conferirTela) ?? TELA_INICIAL
+  }
+
+  gravarTela(tela: TelaDaRoleta): void {
+    this.#gravar('tela', conferirTela(tela))
+  }
+
+  lerTrocaPeloChat(): boolean {
+    return this.#ler('troca-pelo-chat', Boolean) ?? false
+  }
+
+  gravarTrocaPeloChat(liberada: boolean): void {
+    this.#gravar('troca-pelo-chat', Boolean(liberada))
+  }
+
+  /** Nulo quando os rankings somam tudo. */
+  lerRankingsDesde(): number | null {
+    return this.#ler('rankings-desde', (guardado: number | null) =>
+      Number.isInteger(guardado) ? guardado : null
+    )
+  }
+
+  gravarRankingsDesde(instante: number | null): void {
+    this.#gravar('rankings-desde', instante)
+  }
+
+  lerColecao(): ColecaoImportada | null {
+    return this.#ler('monstros', conferirColecao)
+  }
+
+  gravarColecao(colecao: ColecaoImportada): void {
+    this.#gravar('monstros', colecao)
   }
 
   /** O sorteio que estava aberto quando o programa fechou. */
@@ -119,6 +173,11 @@ export class Ajustes {
       )
       .run(nome, JSON.stringify(valor))
   }
+}
+
+function conferirColecao({ origem, em }: ColecaoImportada): ColecaoImportada {
+  if (!Number.isInteger(em)) throw new RegraViolada('A coleção de sprites guardada não é válida.')
+  return { origem: String(origem), em }
 }
 
 function conferirVolume(volume: number): number {

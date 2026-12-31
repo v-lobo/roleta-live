@@ -6,7 +6,6 @@
   "description": "Sorteios da live na Twitch, com roleta no OBS.",
   "main": "./out/main/index.js",
   "scripts": {
-    "importar:champions": "node ferramentas/champions.mjs",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
@@ -14,7 +13,8 @@
     "test": "node testes/rodar.mjs",
     "test:app": "electron-vite build && node testes/app.mts",
     "test:instalador": "electron-vite build && node testes/instalador.mts",
-    "instalador": "electron-vite build && electron-builder --win --publish never"
+    "instalador": "electron-vite build && electron-builder --win --publish never",
+    "importar:originais": "node ferramentas/originais.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/nunito-sans": "^6.0.2",
@@ -32,11 +32,13 @@
     "playwright-core": "^1.66.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sharp": "^0.35.6",
     "three": "^0.180.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2",
     "ws": "^8.23.4"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
   }
 }
